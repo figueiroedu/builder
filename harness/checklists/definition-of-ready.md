@@ -1,0 +1,51 @@
+# Definition of Ready
+
+Mechanical checklist applied to the main plan and to every repository spec. The Plan Analyzer is the gate: its validators own the sections below, as named in each heading. The Gap analyzer runs the same list as an advisory pre-check before the plan leaves refinement; its result never approves the plan. Every item must pass. Any failure is reported with the plan section it refers to.
+
+## Plan structure (Context validator)
+
+- [ ] The main plan is at `runs/<task>/plan.md` and contains every section of the plan template: Context, Objective, Acceptance criteria, Constraints, Test scenarios, Delivery validation, Breakdown, Draft ADRs, Open questions.
+- [ ] Open questions is empty.
+- [ ] One spec exists per repository involved, at `specs/<task>.md` in that repository's main checkout, containing only the scope of that repository.
+
+## Context and scope (Context validator)
+
+- [ ] The context matches the task and the epic (when there is one).
+- [ ] Every requirement of the task became an acceptance criterion, and no criterion was invented: each one traces to the task, the epic or a user answer.
+- [ ] Out of scope is explicit and does not cut anything the task asks for.
+- [ ] The specs, taken together, cover the main plan, and the contracts between repositories match (for example, the field the front expects is the field the backend returns).
+- [ ] The plan does not conflict with other tasks of the same epic.
+
+## Ambiguity (Ambiguity hunter)
+
+- [ ] No vague terms (for example "improve", "fast", "adequate", "if necessary").
+- [ ] No missing numbers or limits: sizes, timeouts, pagination, formats.
+- [ ] Error behavior is defined for every criterion.
+- [ ] It is clear who uses each feature and with which permission.
+- [ ] Every assumption was turned into a question and answered.
+
+## Acceptance criteria (Criteria validator)
+
+- [ ] Every criterion uses the Given/When/Then format.
+- [ ] Every criterion covers or is accompanied by error and edge cases.
+- [ ] Every criterion is verifiable by a test or a command, with the expected result stated.
+- [ ] No criterion depends on judgment (for example "nice screen", or "good performance" without a number).
+- [ ] Every criterion has a validator (test-runner, test-executor or task-validator) and an expected evidence.
+
+## Test scenarios (Test scenario validator)
+
+- [ ] Every criterion has at least one scenario (criterion x scenario table is complete).
+- [ ] Each scenario has an ID, criterion, level, file and data.
+- [ ] Levels are right: unit for business rules, integration for contracts, BFF and API, e2e for critical journeys.
+- [ ] Happy path, error, edge and regression scenarios exist.
+- [ ] Scenarios describe behavior, not implementation.
+- [ ] The TDD cycle contains only unit and integration scenarios, ordered one criterion at a time from integration to unit.
+- [ ] End-to-end scenarios are separate from the TDD cycle. "Not applicable" is accepted only with a justification; a repository with a front end requires e2e for critical journeys.
+- [ ] Scenarios can run in the repository: test infrastructure and test data exist.
+
+## ADRs and patterns (Context validator)
+
+- [ ] The plan respects the repository ADRs.
+- [ ] Every architecture decision references an ADR or a pattern (PR or file).
+- [ ] Where no ADR covers a decision, a draft ADR was asked in the question round and approved by the user, and its full text is in the plan's Draft ADRs section.
+- [ ] Build, test and lint commands are identified from the ADRs (or, when the user chose to proceed without ADRs, from the repository's scripts, named as such).

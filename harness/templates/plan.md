@@ -1,0 +1,83 @@
+# Plan: <task id> - <title>
+
+## Context
+
+- Task: <link to the task in the task manager>
+- Epic: <link and one-line objective, or "none">
+- Summary: <what the task asks and where it fits>
+- Out of scope: <explicit list>
+- Repositories involved: <sibling repository directory, role, target branch and absolute spec path, one per line>
+
+## Objective
+
+<one paragraph>
+
+## Acceptance criteria
+
+Each criterion is verifiable by a test or a command. Cover error and edge cases.
+
+### AC1 - <short name>
+
+- Given <context>
+- When <action>
+- Then <verifiable outcome>
+
+### AC2 - <short name>
+
+- Given <context>
+- When <action>
+- Then <verifiable outcome>
+
+## Constraints
+
+Each constraint references the ADR (and section) or the pattern (PR or file) it comes from.
+
+- <constraint> - <ADR reference | pattern reference>
+
+## Test scenarios
+
+### TDD scenarios (unit and integration)
+
+Ordered for TDD: one criterion at a time, from integration to unit.
+
+| ID | Criterion | Level | File | Data |
+|----|-----------|-------|------|------|
+| SC-01 | AC1 | integration | <path> | <test data> |
+| SC-02 | AC1 | unit | <path> | <test data> |
+
+Scenarios describe behavior, not implementation, and cover happy path, error, edge cases and regressions.
+
+### End-to-end scenarios (outside the TDD cycle)
+
+| ID | Criterion | Level | File | Data |
+|----|-----------|-------|------|------|
+| SC-10 | AC1 | e2e | <path> | <test data> |
+
+"Not applicable" for e2e requires a justification (for example an infra repository or a backend without a user journey).
+
+## Delivery validation
+
+Validator is one of: test-runner (automated suites), test-executor (application running: browser or API client), task-validator (requirement coverage only).
+
+| Criterion | Validator | Expected evidence |
+|-----------|-----------|-------------------|
+| AC1 | <test-runner, test-executor or task-validator> | <test or command and expected result> |
+| AC2 | <test-runner, test-executor or task-validator> | <test or command and expected result> |
+
+## Breakdown
+
+Independently testable parts, in delivery order, when the task is large. Otherwise state "single delivery". Parts are an implementation order inside the same task: there is still one branch and one draft PR per repository.
+
+| Order | Part | Repository | Depends on (contract) |
+|-------|------|------------|-----------------------|
+| 1 | <part> | <repo> | <contract or none> |
+
+## Draft ADRs
+
+Draft ADRs the user approved in the question round, with their full text, or "none". The Documenter turns each one into an ADR file in the same PR.
+
+- <repo>: <title> - <full text or path inside this plan>
+
+## Open questions
+
+None.

@@ -1,0 +1,603 @@
+{
+  "version": 1,
+  "root": {
+    "name": "root",
+    "model": "session",
+    "children": [
+      "feature-refiner",
+      "plan-analyzer",
+      "engineer",
+      "reviewer",
+      "security-auditor",
+      "tester",
+      "task-finisher",
+      "harness-improver"
+    ]
+  },
+  "pipeline": [
+    "feature-refiner",
+    "plan-analyzer",
+    "engineer",
+    "reviewer",
+    "security-auditor",
+    "tester",
+    "task-finisher"
+  ],
+  "user_gate_after": "plan-analyzer",
+  "leaders": {
+    "feature-refiner": {
+      "model": "opus",
+      "color": "cyan",
+      "phase": "planning",
+      "strike_limit": null,
+      "executors": [
+        "task-analyzer",
+        "us-analyzer",
+        "code-explorer",
+        "pattern-reader",
+        "architect",
+        "gap-analyzer",
+        "test-planner",
+        "plan-writer"
+      ],
+      "steps": [
+        [
+          "task-analyzer",
+          "us-analyzer"
+        ],
+        [
+          "code-explorer",
+          "pattern-reader"
+        ],
+        [
+          "architect"
+        ],
+        [
+          "gap-analyzer"
+        ],
+        [
+          "test-planner"
+        ],
+        [
+          "plan-writer"
+        ],
+        [
+          "gap-analyzer"
+        ]
+      ],
+      "on_demand": [],
+      "returns_to": [],
+      "per_repo": false
+    },
+    "plan-analyzer": {
+      "model": "opus",
+      "color": "pink",
+      "phase": "planning",
+      "strike_limit": null,
+      "executors": [
+        "context-validator",
+        "ambiguity-hunter",
+        "criteria-validator",
+        "test-scenario-validator"
+      ],
+      "steps": [
+        [
+          "context-validator",
+          "ambiguity-hunter",
+          "criteria-validator",
+          "test-scenario-validator"
+        ]
+      ],
+      "on_demand": [],
+      "returns_to": [
+        "feature-refiner"
+      ],
+      "per_repo": false
+    },
+    "engineer": {
+      "model": "opus",
+      "color": "green",
+      "phase": "execution",
+      "strike_limit": 3,
+      "executors": [
+        "test-writer",
+        "coder",
+        "coder-simplifier",
+        "documenter"
+      ],
+      "steps": [
+        [
+          "test-writer"
+        ],
+        [
+          "coder"
+        ],
+        [
+          "coder-simplifier"
+        ],
+        [
+          "documenter"
+        ]
+      ],
+      "on_demand": [],
+      "returns_to": [],
+      "per_repo": true
+    },
+    "reviewer": {
+      "model": "opus",
+      "color": "red",
+      "phase": "execution",
+      "strike_limit": 3,
+      "executors": [
+        "tests-validator",
+        "pattern-validator",
+        "adrs-validator",
+        "performance-validator",
+        "documentation-validator",
+        "accessibility-validator",
+        "semantic-validator"
+      ],
+      "steps": [
+        [
+          "tests-validator",
+          "pattern-validator",
+          "adrs-validator",
+          "performance-validator",
+          "documentation-validator",
+          "accessibility-validator",
+          "semantic-validator"
+        ]
+      ],
+      "on_demand": [],
+      "returns_to": [
+        "engineer"
+      ],
+      "per_repo": false
+    },
+    "security-auditor": {
+      "model": "opus",
+      "color": "orange",
+      "phase": "execution",
+      "strike_limit": 3,
+      "executors": [
+        "access-controller",
+        "secret-hunter",
+        "dependency-analyzer",
+        "vulnerability-hunter"
+      ],
+      "steps": [
+        [
+          "access-controller",
+          "secret-hunter",
+          "dependency-analyzer",
+          "vulnerability-hunter"
+        ]
+      ],
+      "on_demand": [],
+      "returns_to": [
+        "engineer"
+      ],
+      "per_repo": false
+    },
+    "tester": {
+      "model": "opus",
+      "color": "blue",
+      "phase": "execution",
+      "strike_limit": 3,
+      "executors": [
+        "test-runner",
+        "test-executor",
+        "task-validator"
+      ],
+      "steps": [
+        [
+          "test-runner",
+          "test-executor"
+        ],
+        [
+          "task-validator"
+        ]
+      ],
+      "on_demand": [],
+      "returns_to": [
+        "engineer"
+      ],
+      "per_repo": false
+    },
+    "task-finisher": {
+      "model": "opus",
+      "color": "purple",
+      "phase": "execution",
+      "strike_limit": 3,
+      "executors": [
+        "committer",
+        "pr-opener",
+        "conflict-resolver",
+        "comment-analyzer"
+      ],
+      "steps": [
+        [
+          "committer"
+        ],
+        [
+          "pr-opener"
+        ],
+        [
+          "conflict-resolver"
+        ]
+      ],
+      "on_demand": [
+        "comment-analyzer"
+      ],
+      "returns_to": [
+        "engineer"
+      ],
+      "per_repo": false
+    }
+  },
+  "support": {
+    "harness-improver": {
+      "model": "opus",
+      "called_by": "root",
+      "when": "end-of-task"
+    }
+  },
+  "edges": [
+    {
+      "from": "feature-refiner",
+      "to": "plan-analyzer",
+      "kind": "forward"
+    },
+    {
+      "from": "plan-analyzer",
+      "to": "engineer",
+      "kind": "forward"
+    },
+    {
+      "from": "reviewer",
+      "to": "security-auditor",
+      "kind": "forward"
+    },
+    {
+      "from": "tester",
+      "to": "task-finisher",
+      "kind": "forward"
+    },
+    {
+      "from": "security-auditor",
+      "to": "tester",
+      "kind": "forward"
+    },
+    {
+      "from": "plan-analyzer",
+      "to": "feature-refiner",
+      "kind": "return"
+    },
+    {
+      "from": "reviewer",
+      "to": "engineer",
+      "kind": "return"
+    },
+    {
+      "from": "security-auditor",
+      "to": "engineer",
+      "kind": "return"
+    },
+    {
+      "from": "engineer",
+      "to": "reviewer",
+      "kind": "forward"
+    },
+    {
+      "from": "engineer",
+      "to": "test-writer",
+      "kind": "forward"
+    },
+    {
+      "from": "test-writer",
+      "to": "coder",
+      "kind": "forward"
+    },
+    {
+      "from": "coder",
+      "to": "coder-simplifier",
+      "kind": "forward"
+    },
+    {
+      "from": "reviewer",
+      "to": "tests-validator",
+      "kind": "forward"
+    },
+    {
+      "from": "reviewer",
+      "to": "pattern-validator",
+      "kind": "forward"
+    },
+    {
+      "from": "reviewer",
+      "to": "adrs-validator",
+      "kind": "forward"
+    },
+    {
+      "from": "reviewer",
+      "to": "performance-validator",
+      "kind": "forward"
+    },
+    {
+      "from": "security-auditor",
+      "to": "access-controller",
+      "kind": "forward"
+    },
+    {
+      "from": "security-auditor",
+      "to": "secret-hunter",
+      "kind": "forward"
+    },
+    {
+      "from": "security-auditor",
+      "to": "dependency-analyzer",
+      "kind": "forward"
+    },
+    {
+      "from": "tester",
+      "to": "test-runner",
+      "kind": "forward"
+    },
+    {
+      "from": "tester",
+      "to": "test-executor",
+      "kind": "forward"
+    },
+    {
+      "from": "tester",
+      "to": "task-validator",
+      "kind": "forward"
+    },
+    {
+      "from": "reviewer",
+      "to": "documentation-validator",
+      "kind": "forward"
+    },
+    {
+      "from": "reviewer",
+      "to": "accessibility-validator",
+      "kind": "forward"
+    },
+    {
+      "from": "reviewer",
+      "to": "semantic-validator",
+      "kind": "forward"
+    },
+    {
+      "from": "tester",
+      "to": "engineer",
+      "kind": "return"
+    },
+    {
+      "from": "coder-simplifier",
+      "to": "documenter",
+      "kind": "forward"
+    },
+    {
+      "from": "task-finisher",
+      "to": "engineer",
+      "kind": "return"
+    },
+    {
+      "from": "task-finisher",
+      "to": "committer",
+      "kind": "forward"
+    },
+    {
+      "from": "task-finisher",
+      "to": "comment-analyzer",
+      "kind": "optional"
+    },
+    {
+      "from": "plan-analyzer",
+      "to": "context-validator",
+      "kind": "forward"
+    },
+    {
+      "from": "plan-analyzer",
+      "to": "ambiguity-hunter",
+      "kind": "forward"
+    },
+    {
+      "from": "plan-analyzer",
+      "to": "criteria-validator",
+      "kind": "forward"
+    },
+    {
+      "from": "plan-analyzer",
+      "to": "test-scenario-validator",
+      "kind": "forward"
+    },
+    {
+      "from": "feature-refiner",
+      "to": "task-analyzer",
+      "kind": "forward"
+    },
+    {
+      "from": "feature-refiner",
+      "to": "us-analyzer",
+      "kind": "forward"
+    },
+    {
+      "from": "task-analyzer",
+      "to": "code-explorer",
+      "kind": "forward"
+    },
+    {
+      "from": "us-analyzer",
+      "to": "pattern-reader",
+      "kind": "forward"
+    },
+    {
+      "from": "code-explorer",
+      "to": "architect",
+      "kind": "forward"
+    },
+    {
+      "from": "pattern-reader",
+      "to": "architect",
+      "kind": "forward"
+    },
+    {
+      "from": "architect",
+      "to": "gap-analyzer",
+      "kind": "forward"
+    },
+    {
+      "from": "gap-analyzer",
+      "to": "test-planner",
+      "kind": "forward"
+    },
+    {
+      "from": "test-planner",
+      "to": "plan-writer",
+      "kind": "forward"
+    },
+    {
+      "from": "gap-analyzer",
+      "to": "task-analyzer",
+      "kind": "return"
+    },
+    {
+      "from": "plan-writer",
+      "to": "gap-analyzer",
+      "kind": "return"
+    },
+    {
+      "from": "security-auditor",
+      "to": "vulnerability-hunter",
+      "kind": "forward"
+    },
+    {
+      "from": "committer",
+      "to": "pr-opener",
+      "kind": "forward"
+    },
+    {
+      "from": "pr-opener",
+      "to": "conflict-resolver",
+      "kind": "forward"
+    },
+    {
+      "from": "root",
+      "to": "harness-improver",
+      "kind": "optional"
+    }
+  ],
+  "git": {
+    "provider_clis": [
+      "gh",
+      "glab",
+      "az"
+    ],
+    "product_repo_actors": [
+      "committer",
+      "pr-opener",
+      "conflict-resolver"
+    ],
+    "builder_repo_actors": [
+      "harness-improver"
+    ],
+    "commit_actors": [
+      "committer",
+      "conflict-resolver",
+      "harness-improver",
+      "builder-config"
+    ],
+    "requires": [
+      "plan_approved",
+      "tester_approved"
+    ],
+    "always_forbidden": [
+      "rebase",
+      "force-push",
+      "pr-merge",
+      "pr-ready",
+      "stage-specs",
+      "harness-mention"
+    ],
+    "builder_as_target": {
+      "allowed": true,
+      "state_flag": "builder",
+      "note": "When the task explicitly targets the builder repository, Root registers it in state.repos with builder:true and its worktree; flow actors then treat that worktree like a product repo. The running checkout is never edited."
+    },
+    "attribution_patterns": [
+      "co-authored-by",
+      "generated with",
+      "🤖"
+    ],
+    "harness_mention_patterns": [
+      "\\bthe harness\\b",
+      "\\bclaude[- ]code\\b",
+      "\\b(builder|executor|leader)[- ]result\\b",
+      "\\bsub-?agents?\\b",
+      "\\bbuilder (harness|agents?|flow|pipeline)\\b",
+      "\\b(written|generated|created|authored) (by|with|using) (an? )?(ai|llm|assistant|agent|claude|gpt|codex|copilot|opus|sonnet|haiku)\\b"
+    ],
+    "fail_closed_hooks": [
+      "enforce-git",
+      "enforce-graph"
+    ],
+    "mention_scope": {
+      "product_repos": [
+        "attribution_patterns",
+        "harness_mention_patterns"
+      ],
+      "builder_repo": [
+        "attribution_patterns"
+      ]
+    }
+  },
+  "paths": {
+    "root": [
+      "runs/"
+    ],
+    "plan-writer": [
+      "specs/",
+      "runs/<task>/plan.md",
+      ".git/info/exclude"
+    ],
+    "comment-analyzer": [
+      "specs/"
+    ],
+    "harness-improver": [
+      "<builder worktree>",
+      "runs/*/report.md"
+    ],
+    "test-executor": [
+      "specs/<task>/evidence/ (through Bash)"
+    ]
+  },
+  "limits": {
+    "execution_consecutive_rejections": 3,
+    "leader_result_max_blocks": 3
+  },
+  "maintenance": {
+    "agent": "builder-config",
+    "model": "opus",
+    "launch": "claude --agent builder-config",
+    "still_enforced": [
+      "rebase",
+      "force-push",
+      "pr-merge",
+      "pr-ready",
+      "attribution",
+      "stage-specs"
+    ]
+  },
+  "skills": {
+    "accessibility": [
+      "accessibility-validator",
+      "test-executor"
+    ],
+    "browser-testing": [
+      "test-executor",
+      "tester"
+    ]
+  }
+}
