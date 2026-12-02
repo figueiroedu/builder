@@ -1,0 +1,355 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { UNKNOWN_CALLER, activeTask, callerOf, classifyPath, currentBranch, repoIdentity, denyTool, isBuilderTarget, isMaintenance, loadFlow, loadState, patterns, run, verdictOf } from './lib.mjs';
+
+const WRAPPERS = new Set(['env', 'command', 'sudo', 'time', 'nohup', 'exec', 'builtin']);
+const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash']);
+const TEXT_SUBCOMMANDS = new Set(['commit', 'commit-tree', 'tag', 'notes']);
+const PROTECTED_BRANCHES = new Set(['main', 'master', 'trunk', 'develop']);
+const FILE_FLAGS = new Set(['-F', '--file', '--body-file', '--message-file', '--description-file']);
+
+function stripHeredocs(command) {
+  let out = command;
+  for (;;) {
+    const match = out.match(/<<-?\s*(['"]?)([A-Za-z_]\w*)\1/);
+    if (!match) return out;
+    const afterMarker = match.index + match[0].length;
+    const lineEnd = out.indexOf('\n', afterMarker);
+    if (lineEnd === -1) return out.slice(0, afterMarker);
+    const lines = out.slice(lineEnd + 1).split('\n');
+    const endIndex = lines.findIndex((line) => line.trim() === match[2]);
+    const rest = endIndex === -1 ? '' : lines.slice(endIndex + 1).join('\n');
+    out = `${out.slice(0, afterMarker)}${out.slice(afterMarker, lineEnd)}\n${rest}`.replace(match[0], '');
+  }
+}
+
+function tokenize(command) {
+  const segments = [];
+  let tokens = [];
+  let current = '';
+  let has = false;
+  let quote = null;
+  const pushToken = () => {
+    if (has) tokens.push(current);
+    current = '';
+    has = false;
+  };
+  const pushSegment = () => {
+    pushToken();
+    if (tokens.length) segments.push(tokens);
+    tokens = [];
+  };
+  for (let i = 0; i < command.length; i += 1) {
+    const c = command[i];
+    if (quote) {
+      if (c === quote) quote = null;
+      else if (quote === '"' && c === '\\' && i + 1 < command.length) current += command[(i += 1)];
+      else current += c;
+      continue;
+    }
+    if (c === "'" || c === '"') {
+      quote = c;
+      has = true;
+    } else if (c === '\\' && i + 1 < command.length) {
+      current += command[(i += 1)];
+      has = true;
+    } else if (c === ' ' || c === '\t') {
+      pushToken();
+    } else if (c === '\n' || c === ';') {
+      pushSegment();
+    } else if (c === '&' || c === '|') {
+      if (command[i + 1] === c) i += 1;
+      pushSegment();
+    } else {
+      current += c;
+      has = true;
+    }
+  }
+  pushSegment();
+  return segments;
+}
+
+function nestedCommands(command) {
+  const inner = [];
+  for (const match of command.matchAll(/\$\(([^()]*)\)|`([^`]*)`/g)) inner.push(match[1] ?? match[2]);
+  return inner;
+}
+
+function parse(command, depth = 0) {
+  const out = [];
+  if (depth > 3) return out;
+  const stripped = stripHeredocs(command);
+  for (const tokens of tokenize(stripped)) {
+    let i = 0;
+    while (i < tokens.length && (/^[A-Za-z_]\w*=/.test(tokens[i]) || WRAPPERS.has(tokens[i]))) i += 1;
+    const words = tokens.slice(i);
+    if (!words.length) continue;
+    out.push(words);
+    const shell = path.basename(words[0]);
+    const flag = words.indexOf('-c');
+    if (SHELLS.has(shell) && flag > 0 && words[flag + 1]) out.push(...parse(words[flag + 1], depth + 1));
+    if (shell === 'eval' && words[1]) out.push(...parse(words.slice(1).join(' '), depth + 1));
+  }
+  for (const inner of nestedCommands(stripped)) out.push(...parse(inner, depth + 1));
+  return out;
+}
+
+function gitInfo(words) {
+  if (path.basename(words[0]) !== 'git') return null;
+  let dir = null;
+  const config = [];
+  let i = 1;
+  while (i < words.length) {
+    const word = words[i];
+    if (word === '-C') {
+      dir = words[i + 1];
+      i += 2;
+    } else if (word === '-c') {
+      config.push(words[i + 1] || '');
+      i += 2;
+    } else if (word.startsWith('--work-tree=')) {
+      dir = word.slice('--work-tree='.length);
+      i += 1;
+    } else if (word.startsWith('-')) {
+      i += 1;
+    } else {
+      break;
+    }
+  }
+  return { sub: words[i], args: words.slice(i + 1), dir, config };
+}
+
+function providerInfo(words) {
+  const [cli, ...rest] = words;
+  const positional = rest.filter((word) => !word.startsWith('-'));
+  if (cli === 'gh' && positional[0] === 'pr') return { cli, sub: positional[1], args: rest, kind: 'pr' };
+  if (cli === 'glab' && ['mr', 'merge-request'].includes(positional[0])) return { cli, sub: positional[1], args: rest, kind: 'pr' };
+  if (cli === 'az' && positional[0] === 'repos' && positional[1] === 'pr') return { cli, sub: positional[2], args: rest, kind: 'pr' };
+  if (['gh', 'glab', 'az'].includes(cli) && ['api', 'rest'].includes(positional[0])) return { cli, sub: positional[0], args: rest, kind: 'api' };
+  return null;
+}
+
+function hasFlagValue(args, flag, value) {
+  const index = args.findIndex((arg) => arg === flag || arg.startsWith(`${flag}=`));
+  if (index === -1) return false;
+  const inline = args[index].includes('=') ? args[index].split('=')[1] : args[index + 1];
+  return String(inline).toLowerCase() === value;
+}
+
+function isRebase(info) {
+  if (info.sub === 'rebase') return true;
+  if (info.sub !== 'pull') return false;
+  if (info.config.some((entry) => /^pull\.rebase=(true|merges|interactive)$/i.test(entry))) return true;
+  return info.args.some((arg) => arg === '-r' || (arg.startsWith('--rebase') && arg !== '--rebase=false'));
+}
+
+function pullWithoutExplicitMerge(info) {
+  if (info.sub !== 'pull') return false;
+  if (info.config.some((entry) => /^pull\.rebase=false$/i.test(entry))) return false;
+  return !info.args.some((arg) => ['--no-rebase', '--rebase=false', '--ff-only'].includes(arg));
+}
+
+function isForcePush(info) {
+  if (info.sub !== 'push') return false;
+  return info.args.some((arg) => arg.startsWith('--force') || /^-[A-Za-z]*f[A-Za-z]*$/.test(arg) || /^\+|:\+/.test(arg));
+}
+
+function isMerge(provider) {
+  if (provider.kind === 'api') return provider.args.some((arg) => /\/merge(\/|\?|$)/.test(arg));
+  if (provider.sub === 'merge') return true;
+  if (provider.cli === 'az' && provider.sub === 'update') {
+    return provider.args.includes('--auto-complete') || hasFlagValue(provider.args, '--status', 'completed');
+  }
+  return false;
+}
+
+function isReady(provider) {
+  if (provider.kind !== 'pr') return false;
+  if (provider.cli === 'gh') return provider.sub === 'ready' && !provider.args.includes('--undo');
+  if (provider.cli === 'glab') return provider.sub === 'update' && provider.args.includes('--ready');
+  return provider.sub === 'update' && hasFlagValue(provider.args, '--draft', 'false');
+}
+
+function isDraftCreate(provider) {
+  const { args, cli } = provider;
+  if (cli === 'gh' && args.some((arg) => arg === '-d' || /^-[A-Za-z]*d[A-Za-z]*$/.test(arg))) return true;
+  const index = args.findIndex((arg) => arg === '--draft' || arg.startsWith('--draft='));
+  if (index === -1) return false;
+  return !hasFlagValue(args, '--draft', 'false') && String(args[index + 1]).toLowerCase() !== 'false';
+}
+
+function stagesSpecs(info, cwd) {
+  if (!['add', 'stage'].includes(info.sub)) return false;
+  const identity = fs.existsSync(cwd) ? repoIdentity(cwd) : null;
+  const top = identity ? identity.checkout || identity.root : cwd;
+  return info.args.some((arg) => {
+    if (arg.startsWith('-')) return false;
+    const rel = path.relative(top, path.resolve(cwd, arg.replace(/^:\(top\)/, top + path.sep)));
+    return /^specs([\\/]|$)/.test(rel);
+  });
+}
+
+function pushesProtected(info, extra = []) {
+  const blocked = new Set([...PROTECTED_BRANCHES, ...extra]);
+  return info.args.some((arg) => {
+    if (arg.startsWith('-')) return false;
+    const target = arg.includes(':') ? arg.split(':').pop() : arg;
+    return blocked.has(target.replace(/^refs\/heads\//, ''));
+  });
+}
+
+function pushesTarget(state, write) {
+  const targets = Object.values(state.repos || {}).map((repo) => repo?.target).filter(Boolean);
+  const branch = currentBranch(write.target);
+  const positional = write.git.args.filter((arg) => !arg.startsWith('-'));
+  const blocked = new Set([...PROTECTED_BRANCHES, ...targets]);
+  if (positional.length <= 1 && branch && blocked.has(branch)) return true;
+  return pushesProtected(write.git, targets);
+}
+
+const MESSAGE_FLAGS = new Set(['-m', '--message', '-t', '--title', '-b', '--body', '--description', '-f', '--field', '--raw-field']);
+
+function messageTexts(words) {
+  const texts = [];
+  words.forEach((word, i) => {
+    if (word.startsWith('--') && word.includes('=')) {
+      const [flag, ...rest] = word.split('=');
+      if (MESSAGE_FLAGS.has(flag)) texts.push(rest.join('='));
+      return;
+    }
+    if (MESSAGE_FLAGS.has(word) && words[i + 1] !== undefined) {
+      texts.push(words[i + 1]);
+      return;
+    }
+    const short = word.match(/^-([mtb])(.+)$/);
+    if (short) texts.push(short[2]);
+  });
+  return texts;
+}
+
+function heredocBodies(command) {
+  const bodies = [];
+  for (const match of command.matchAll(/<<-?\s*(['"]?)([A-Za-z_]\w*)\1[^\n]*\n([\s\S]*?)\n\s*\2\s*(\n|$)/g)) bodies.push(match[3]);
+  return bodies;
+}
+
+function fileTexts(words, cwd) {
+  const texts = [];
+  words.forEach((word, i) => {
+    const inline = word.includes('=') ? word.split('=') : null;
+    const flag = inline ? inline[0] : word;
+    const file = inline ? inline.slice(1).join('=') : words[i + 1];
+    if (FILE_FLAGS.has(flag) && file && file !== '-') {
+      try {
+        texts.push(fs.readFileSync(path.resolve(cwd, file), 'utf8'));
+      } catch {
+        return;
+      }
+    }
+  });
+  return texts;
+}
+
+function mentionPatterns(flow, dir) {
+  const builderRepo = classifyPath(dir).kind !== 'other';
+  const keys = builderRepo ? flow.git.mention_scope.builder_repo : flow.git.mention_scope.product_repos;
+  return keys.flatMap((key) => patterns(flow.git[key]));
+}
+
+function findMention(flow, dir, texts) {
+  const list = mentionPatterns(flow, dir);
+  for (const body of texts) {
+    for (const pattern of list) if (pattern.test(body)) return pattern.source;
+  }
+  return null;
+}
+
+function requirementMet(flow, state, requirement) {
+  if (requirement === 'plan_approved') return state.plan_approved === true;
+  if (requirement.endsWith('_approved')) {
+    return verdictOf(flow, state, requirement.slice(0, -'_approved'.length).replace(/_/g, '-')) === 'approved';
+  }
+  return false;
+}
+
+function analyze(input, flow) {
+  const command = String(input.tool_input?.command || '');
+  const caller = callerOf(input);
+  const maintenance = isMaintenance(input, flow);
+  const task = activeTask();
+  const state = task && !maintenance ? loadState(task) : null;
+  let cwd = input.cwd || process.cwd();
+  const writes = [];
+
+  for (const words of parse(command)) {
+    if (words[0] === 'cd' && words[1]) {
+      cwd = path.resolve(cwd, words[1]);
+      continue;
+    }
+    const git = gitInfo(words);
+    const provider = git ? null : providerInfo(words);
+    if (!git && !provider) continue;
+
+    if (git) {
+      if (isRebase(git)) return 'rebase is forbidden';
+      if (pullWithoutExplicitMerge(git)) return 'git pull must not depend on the pull.rebase setting; use git pull --no-rebase origin <branch>';
+      if (isForcePush(git)) return 'force push is forbidden';
+      const target = git.dir ? path.resolve(cwd, git.dir) : cwd;
+      if (stagesSpecs(git, target)) return 'specs/ must never be staged';
+      if (TEXT_SUBCOMMANDS.has(git.sub)) {
+        const hit = findMention(flow, target, [...messageTexts(words), ...fileTexts(words, target), ...heredocBodies(command)]);
+        if (hit) return `the harness or the model must never be mentioned (matched ${hit})`;
+      }
+      if (['commit', 'push'].includes(git.sub)) writes.push({ action: git.sub, target, git, provider: null, words });
+      continue;
+    }
+
+    if (isMerge(provider)) return 'merging a pull request is forbidden';
+    if (isReady(provider)) return 'marking a pull request ready for review is forbidden';
+    const hit = findMention(flow, cwd, [...messageTexts(words), ...fileTexts(words, cwd), ...heredocBodies(command)]);
+    if (hit) return `the harness or the model must never be mentioned (matched ${hit})`;
+    if (provider.kind === 'pr' && ['create', 'edit', 'update'].includes(provider.sub)) {
+      writes.push({ action: `pr ${provider.sub}`, target: cwd, git: null, provider, words });
+    }
+  }
+
+  if (!state) return null;
+  for (const write of writes) {
+    const problem = gateWrite(flow, state, caller, write);
+    if (problem) return problem;
+  }
+  return null;
+}
+
+function gateWrite(flow, state, caller, write) {
+  const { kind, abs } = classifyPath(write.target);
+  const target = kind === 'builder-worktree' && isBuilderTarget(state, abs);
+  if (kind.startsWith('builder') && !target) {
+    if (caller !== UNKNOWN_CALLER && !flow.git.builder_repo_actors.includes(caller)) return `"${caller}" cannot ${write.action} in the builder repository`;
+    if (kind === 'builder-main') return `${write.action} in the running builder checkout is forbidden; use a separate worktree and branch`;
+    const branch = currentBranch(abs);
+    if (write.action === 'commit' && branch && PROTECTED_BRANCHES.has(branch)) return `commit on "${branch}" is forbidden; use a dedicated branch`;
+    if (write.action === 'push') {
+      const positional = write.git.args.filter((arg) => !arg.startsWith('-'));
+      const implicit = positional.length <= 1 && branch && PROTECTED_BRANCHES.has(branch);
+      if (implicit || pushesProtected(write.git)) {
+        return 'push to a protected branch is forbidden; changes reach the builder only through a pull request';
+      }
+    }
+    return null;
+  }
+  if (caller !== UNKNOWN_CALLER && !flow.git.product_repo_actors.includes(caller)) {
+    return `"${caller}" cannot ${write.action} in a product repository; only ${flow.git.product_repo_actors.join(', ')} can`;
+  }
+  const missing = flow.git.requires.filter((requirement) => !requirementMet(flow, state, requirement));
+  if (missing.length) return `${write.action} requires: ${missing.join(', ')}`;
+  if (write.action === 'push' && pushesTarget(state, write)) return 'push to the target or a protected branch is forbidden; push the task branch and open a pull request';
+  if (write.action === 'pr create' && !isDraftCreate(write.provider)) return 'pull requests must be opened as draft';
+  return null;
+}
+
+run((input) => {
+  if (input.tool_name && input.tool_name !== 'Bash') return;
+  const problem = analyze(input, loadFlow());
+  if (problem) denyTool(problem);
+}, { failClosed: true });

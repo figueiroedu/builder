@@ -1,0 +1,45 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { activeLine, activeTask, addContext, loadFlow, loadState, run, runDir, verdictOf } from './lib.mjs';
+
+const STALE_MS = 24 * 60 * 60 * 1000;
+
+function ageMs(task) {
+  try {
+    return Date.now() - fs.statSync(path.join(runDir(task), 'state.json')).mtimeMs;
+  } catch {
+    return Infinity;
+  }
+}
+
+run((input) => {
+  const task = activeTask();
+  if (!task) {
+    const line = activeLine();
+    if (line) addContext('SessionStart', `runs/.active contains "${line.slice(0, 80)}", which is not a valid task ID (letters, digits, dot, underscore, hyphen), so every flow gate is off. Rewrite runs/.active with the normalized task ID that names the runs/<ID>/ directory.`);
+    return;
+  }
+  const flow = loadFlow();
+  const state = loadState(task);
+  const lines = [
+    `Active run: ${task}`,
+    `Current stage: ${state.stage ?? 'none yet'}`,
+    `Plan approved: ${state.plan_approved}`,
+    `Awaiting user: ${state.awaiting_user}`,
+    `Report written: ${state.report_written}; harness-improver called: ${state.harness_improver_called}`,
+    `Repos: ${Object.keys(state.repos).join(', ') || 'none'}`,
+    'Stages:'
+  ];
+  for (const stage of flow.pipeline) {
+    const entry = state.stages[stage] || {};
+    lines.push(`- ${stage}: verdict=${verdictOf(flow, state, stage) ?? 'none'} rounds=${entry.rounds ?? 0} consecutive_rejections=${entry.consecutive_rejections ?? 0}${entry.last_reason ? ` last_reason=${entry.last_reason}` : ''}`);
+  }
+  if (state.deviations.length) lines.push(`Deviations recorded: ${state.deviations.length}`);
+  const old = input.source === 'startup' || ageMs(task) > STALE_MS;
+  if (old) {
+    lines.push(`This run comes from an earlier session. Before doing anything else, ask the user whether to continue run ${task} or close it.`);
+  } else {
+    lines.push(`Resume run ${task} from the current stage using runs/${task}/state.json and log.md.`);
+  }
+  addContext('SessionStart', lines.join('\n'));
+});
