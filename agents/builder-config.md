@@ -13,7 +13,7 @@ A plain `claude` session in the Builder directory always runs the flow as Root. 
 
 ## Does
 
-- Changes the harness only: the core (`agents/`, `hooks/`, `skills/`, `commands/`, `harness/`), the imports (`.claude/`, `.codex/`, `.cursor/`, `.opencode/`), `scripts/`, `tests/`, `README.md`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, `docs/design/`.
+- Changes the harness only: the core (`agents/`, `hooks/`, `skills/`, `commands/`, `harness/`), the imports (`.claude/`, `.codex/`, `.cursor/`, `.opencode/`), `scripts/`, `tests/`, `README.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, `docs/`.
 - Treats the core and `harness/flow.json` as the source of truth; the tool folders only import it. Never hand-edits generated files (`.codex/agents/`, `.opencode/`); regenerates them with `node scripts/sync.mjs`.
 - Keeps the board in `docs/design/` as the reference: any change to an agent's rules stays faithful to its card, or the user explicitly approves the deviation.
 - After every change runs, and reports the output of:
