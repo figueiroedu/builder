@@ -71,6 +71,47 @@ function steps(info) {
   return parts.length ? parts.join(' → ') : info.executors.map(label).join(', ');
 }
 
+function agentMap(flow) {
+  const leaders = flow.pipeline;
+  const lines = ['flowchart TB', '  user(["You"])', `  root(["Root<br/>talks to you, drives the flow"])`, '  user <--> root'];
+  leaders.forEach((name, i) => {
+    const info = flow.leaders[name];
+    lines.push(`  ${id(name)}["${i + 1}. ${label(name)}"]`);
+    const executors = [...new Set([...info.executors, ...(info.on_demand || [])])].map(label).join('<br/>');
+    lines.push(`  ${id(name)}_x["${executors}"]`);
+    lines.push(`  ${id(name)} --- ${id(name)}_x`);
+  });
+  lines.push(`  root ==> ${id(leaders[0])}`);
+  for (let i = 1; i < leaders.length; i += 1) {
+    const gate = leaders[i - 1] === flow.user_gate_after ? '|"you approve the plan"|' : '';
+    lines.push(`  ${id(leaders[i - 1])} -->${gate} ${id(leaders[i])}`);
+  }
+  for (const edge of flow.edges) {
+    if (edge.kind === 'return' && leaders.includes(edge.from) && leaders.includes(edge.to)) lines.push(`  ${id(edge.from)} -.->|"return"| ${id(edge.to)}`);
+  }
+  for (const name of Object.keys(flow.support || {})) {
+    lines.push(`  ${id(name)}["${label(name)}<br/>proposes improvements as PRs"]`, `  root -.->|"end of every task"| ${id(name)}`);
+  }
+  lines.push('  classDef executors fill:#f8f9fa,stroke:#adb5bd,color:#495057,font-size:12px');
+  for (const name of leaders) {
+    const color = HEX[flow.leaders[name].color] || '#1e1e1e';
+    lines.push(`  style ${id(name)} fill:${color},color:#fff,stroke:${color}`, `  class ${id(name)}_x executors`);
+  }
+  lines.push('  style root fill:#1e1e1e,color:#fff,stroke:#1e1e1e');
+  return lines.join('\n');
+}
+
+const README_START = '<!-- agent-flow:start -->';
+const README_END = '<!-- agent-flow:end -->';
+
+export function renderReadme(flow, text) {
+  const start = text.indexOf(README_START);
+  const end = text.indexOf(README_END);
+  if (start === -1 || end === -1 || end < start) return null;
+  const block = `${README_START}\n\n\`\`\`mermaid\n${agentMap(flow)}\n\`\`\`\n\n${README_END}`;
+  return text.slice(0, start) + block + text.slice(end + README_END.length);
+}
+
 export function renderFlowDoc(flow) {
   const out = [
     '# Builder flow',
@@ -98,17 +139,28 @@ export function renderFlowDoc(flow) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const flow = JSON.parse(fs.readFileSync(path.join(ROOT, 'harness', 'flow.json'), 'utf8'));
-  const content = renderFlowDoc(flow);
-  const file = path.join(ROOT, OUT);
-  if (process.argv.includes('--check')) {
+  const targets = [[OUT, () => renderFlowDoc(flow)], ['README.md', (current) => renderReadme(flow, current)]];
+  const check = process.argv.includes('--check');
+  let stale = false;
+  for (const [rel, render] of targets) {
+    const file = path.join(ROOT, rel);
     const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-    if (current !== content) {
-      process.stderr.write(`${OUT} is out of date; run node scripts/diagram.mjs\n`);
-      process.exit(1);
+    const content = render(current);
+    if (content === null) {
+      process.stderr.write(`${rel} has no agent-flow markers\n`);
+      stale = true;
+      continue;
     }
-    process.stdout.write(`${OUT} is up to date\n`);
-  } else {
-    fs.writeFileSync(file, content);
-    process.stdout.write(`diagram: wrote ${OUT}\n`);
+    if (check) {
+      if (current !== content) {
+        process.stderr.write(`${rel} is out of date; run node scripts/diagram.mjs\n`);
+        stale = true;
+      }
+    } else if (current !== content) {
+      fs.writeFileSync(file, content);
+      process.stdout.write(`diagram: wrote ${rel}\n`);
+    }
   }
+  if (stale) process.exit(1);
+  if (check) process.stdout.write('diagrams are up to date\n');
 }
