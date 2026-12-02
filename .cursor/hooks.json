@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "node hooks/adapters/cursor.mjs resume-context"
+      }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "command": "node hooks/adapters/cursor.mjs log-events"
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "node hooks/adapters/cursor.mjs enforce-git",
+        "failClosed": true
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "node hooks/adapters/cursor.mjs enforce-paths",
+        "matcher": "Write|Delete"
+      }
+    ],
+    "subagentStart": [
+      {
+        "command": "node hooks/adapters/cursor.mjs enforce-graph",
+        "failClosed": true
+      },
+      {
+        "command": "node hooks/adapters/cursor.mjs log-events"
+      }
+    ],
+    "subagentStop": [
+      {
+        "command": "node hooks/adapters/cursor.mjs enforce-leader-result"
+      },
+      {
+        "command": "node hooks/adapters/cursor.mjs log-events"
+      }
+    ],
+    "stop": [
+      {
+        "command": "node hooks/adapters/cursor.mjs guard-root-stop"
+      }
+    ]
+  }
+}
