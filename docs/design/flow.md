@@ -50,7 +50,7 @@ flowchart LR
 
 ## Feature refiner
 
-Executors, in order (`+` runs in parallel): Task analyzer + US analyzer → Code explorer + Pattern reader → Architect → Gap analyzer → Test planner → Plan writer → Gap analyzer.
+Executors, in order (`+` runs in parallel): Task analyzer + US analyzer → Code explorer + Pattern reader → Architect → Gap analyzer → Test planner → Plan writer → Gap analyzer (pre-check).
 
 ```mermaid
 flowchart TD

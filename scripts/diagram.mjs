@@ -67,38 +67,60 @@ function stage(flow, leader) {
 }
 
 function steps(info) {
-  const parts = (info.steps || []).map((group) => group.map(label).join(' + '));
+  const seen = new Set();
+  const named = (name) => {
+    const text = seen.has(name) ? `${label(name)} (pre-check)` : label(name);
+    seen.add(name);
+    return text;
+  };
+  const parts = (info.steps || []).map((group) => group.map(named).join(' + '));
   return parts.length ? parts.join(' → ') : info.executors.map(label).join(', ');
 }
 
 function agentMap(flow) {
   const leaders = flow.pipeline;
-  const lines = ['flowchart TB', '  user(["You"])', `  root(["Root<br/>talks to you, drives the flow"])`, '  user <--> root'];
+  const lines = ['flowchart TB', '  user(["You"])', '  root(["Root<br/>talks to you and drives the flow"])', '  user <--> root'];
   leaders.forEach((name, i) => {
     const info = flow.leaders[name];
-    lines.push(`  ${id(name)}["${i + 1}. ${label(name)}"]`);
-    const executors = [...new Set([...info.executors, ...(info.on_demand || [])])].map(label).join('<br/>');
-    lines.push(`  ${id(name)}_x["${executors}"]`);
-    lines.push(`  ${id(name)} --- ${id(name)}_x`);
+    const members = new Set([name, ...info.executors, ...(info.on_demand || [])]);
+    lines.push(`  subgraph ${id(name)}_stage["${i + 1}. ${label(name)}"]`, '    direction TB');
+    lines.push(`    ${id(name)}(["${label(name)}"])`);
+    for (const executor of new Set([...info.executors, ...(info.on_demand || [])])) lines.push(`    ${id(executor)}["${label(executor)}"]`);
+    for (const edge of flow.edges) {
+      if (members.has(edge.from) && members.has(edge.to)) lines.push(`    ${id(edge.from)} ${arrow(edge.kind)} ${id(edge.to)}`);
+    }
+    lines.push('  end');
   });
   lines.push(`  root ==> ${id(leaders[0])}`);
   for (let i = 1; i < leaders.length; i += 1) {
-    const gate = leaders[i - 1] === flow.user_gate_after ? '|"you approve the plan"|' : '';
-    lines.push(`  ${id(leaders[i - 1])} -->${gate} ${id(leaders[i])}`);
+    const gate = leaders[i - 1] === flow.user_gate_after ? 'you approve the plan' : '';
+    lines.push(`  ${id(leaders[i - 1])}_stage ${arrow('forward', gate)} ${id(leaders[i])}_stage`);
   }
   for (const edge of flow.edges) {
-    if (edge.kind === 'return' && leaders.includes(edge.from) && leaders.includes(edge.to)) lines.push(`  ${id(edge.from)} -.->|"return"| ${id(edge.to)}`);
+    if (edge.kind === 'return' && leaders.includes(edge.from) && leaders.includes(edge.to)) lines.push(`  ${id(edge.from)} ${arrow('return', 'return via Root')} ${id(edge.to)}`);
   }
   for (const name of Object.keys(flow.support || {})) {
-    lines.push(`  ${id(name)}["${label(name)}<br/>proposes improvements as PRs"]`, `  root -.->|"end of every task"| ${id(name)}`);
-  }
-  lines.push('  classDef executors fill:#f8f9fa,stroke:#adb5bd,color:#495057,font-size:12px');
-  for (const name of leaders) {
-    const color = HEX[flow.leaders[name].color] || '#1e1e1e';
-    lines.push(`  style ${id(name)} fill:${color},color:#fff,stroke:${color}`, `  class ${id(name)}_x executors`);
+    lines.push(`  ${id(name)}["${label(name)}<br/>proposes improvements as PRs"]`, `  root ${arrow('optional', 'end of every task')} ${id(name)}`);
   }
   lines.push('  style root fill:#1e1e1e,color:#fff,stroke:#1e1e1e');
+  for (const name of leaders) {
+    const color = HEX[flow.leaders[name].color] || '#1e1e1e';
+    lines.push(`  style ${id(name)} fill:${color},color:#fff,stroke:${color}`, `  style ${id(name)}_stage stroke:${color},stroke-width:2px`);
+  }
   return lines.join('\n');
+}
+
+function orderTable(flow) {
+  const rows = ['| Stage | Executors, in order (`+` = in parallel) | Returns to |', '|-------|------------------------------------------|------------|'];
+  flow.pipeline.forEach((name, i) => {
+    const info = flow.leaders[name];
+    let order = steps(info);
+    if (info.on_demand?.length) order += `; on demand: ${info.on_demand.map(label).join(', ')}`;
+    if (info.per_repo) order += ' (one Engineer per repository)';
+    const returns = (info.returns_to || []).map(label).join(', ') || '—';
+    rows.push(`| ${i + 1}. ${label(name)} | ${order} | ${returns} |`);
+  });
+  return rows.join('\n');
 }
 
 const README_START = '<!-- agent-flow:start -->';
@@ -108,7 +130,7 @@ export function renderReadme(flow, text) {
   const start = text.indexOf(README_START);
   const end = text.indexOf(README_END);
   if (start === -1 || end === -1 || end < start) return null;
-  const block = `${README_START}\n\n\`\`\`mermaid\n${agentMap(flow)}\n\`\`\`\n\n${README_END}`;
+  const block = `${README_START}\n\n\`\`\`mermaid\n${agentMap(flow)}\n\`\`\`\n\n${orderTable(flow)}\n\nSolid arrows move the flow forward. Dashed arrows are returns, the Gap analyzer's pre-check loop, or calls that only happen on demand. The Engineer stage runs once per repository involved, and every other stage covers every repository.\n\n${README_END}`;
   return text.slice(0, start) + block + text.slice(end + README_END.length);
 }
 
