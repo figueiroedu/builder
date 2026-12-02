@@ -13,7 +13,7 @@ Run the `root` agent from this directory. It is the only agent that talks to the
 
 Maintenance of the harness itself uses `claude --agent builder-config`, and exists in Claude Code only.
 
-The guard hooks enforce the flow; see README.md, "Hooks".
+The guard hooks enforce the flow; see docs/usage.md, "Hooks". To contribute, see CONTRIBUTING.md.
 
 ## Core
 
