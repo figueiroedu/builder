@@ -1,0 +1,130 @@
+# Using the Builder
+
+The complete guide to running the Builder in an organization. The [README](../README.md) has the short version.
+
+## Setting it up in an organization
+
+The Builder sits next to the product repositories, as a sibling:
+
+```text
+~/org/
+  builder/          this repository
+  api/              product repositories
+  web/
+  infra/
+```
+
+1. Clone the product repositories and the Builder into the same folder.
+2. Run `claude` inside `builder/`. `.claude/settings.json` grants access to the sibling folders (`additionalDirectories: ["../"]`) and starts the session as Root.
+3. On the first run, approve the MCP servers from `.mcp.json`, then log in with `/mcp`:
+
+| Server | Used for | Login |
+|--------|----------|-------|
+| `atlassian` | Jira and Confluence (read) | `/mcp`, then authenticate |
+| `linear` | Linear (read) | `/mcp`, then authenticate |
+| `figma` | Figma designs (not used by any agent yet) | `/mcp`, then authenticate |
+| `playwright` | Browser tests by the Test executor | none |
+| `chrome-devtools` | Browser inspection by the Test executor | none |
+
+Keep the server names in `.mcp.json` as they are: agent tool lists refer to them (for example `mcp__playwright__browser_navigate`). If you disable a server in `.claude/settings.local.json`, the agents that need it lose those tools.
+
+## Preparing each product repository
+
+The Builder learns each repository from what the repository states. Before the first task, each repository needs:
+
+- **ADRs** covering architecture, what must and must not be done (with examples), and the workflow: branches, target branch, commits and PRs.
+- **An ADR with the build, test and lint commands**, so the agents know how to validate the code.
+- **Tests**: unit, integration and e2e.
+- **A testing manual**: how to run the application locally, how to log in, test users and test data. Only test credentials, never production ones.
+- **A PR template.** Without one, the flow writes a template and its ADR in the same PR.
+- **CI** validating build, tests, lint and security, and **pre-commit hooks** validating lint and types.
+- Optionally, an `AGENTS.md` that only points to the ADRs.
+
+If a repository has no ADRs, the Feature refiner asks you whether to proceed on its code and recent PRs only, or to draft a baseline ADR that goes in the same PR.
+
+## Running a task
+
+```bash
+cd ~/org/builder
+claude
+> PROJ-123
+```
+
+Give Root a task ID or link. An epic is context, not a task: Root asks for the task to deliver.
+
+Root runs the stages in order. You are asked only when the flow cannot decide for you:
+
+- the Feature refiner's questions, all in one round, with options and a suggestion;
+- the plan, to approve or refuse;
+- a manual login (and 2FA) in the browser window the Test executor left open, when the testing manual has no test credentials;
+- a real secret found in the change (you must revoke it);
+- a new comment on the task that changes what was agreed;
+- a doubt while resolving conflicts with the target branch;
+- 3 consecutive rejections of the same stage;
+- the planning loop repeating the same gaps.
+
+When the flow ends you get:
+
+- one **draft PR** per repository, never merged and never marked ready for review;
+- `runs/<task>/report.md`, a short summary of the run;
+- possibly a **Harness improver PR** on this repository.
+
+## Where things live
+
+| Path | Content |
+|------|---------|
+| `runs/.active` | The task ID of the active run. Empty when no run is active. |
+| `runs/<task>/plan.md` | The main plan you approved. |
+| `runs/<task>/log.md`, `report.md` | The execution record and the end-of-session report. |
+| `runs/<task>/state.json`, `events.jsonl` | Run state and the log of what actually ran. |
+| `runs/<task>/refinement/` | Each refinement Executor's deliverable. |
+| `runs/<task>/security-notes.md` | Medium and low security findings, for the PR description. |
+| `runs/<task>/baseline/<repo>` | Read-only worktrees at the target branch, for comparisons. |
+| `runs/<task>/worktrees/` | The Builder's own task worktree when a task targets the Builder, and the Harness improver's worktree. |
+| `<repo>/specs/<task>.md` | The repository's spec, in its main checkout. Never committed (`.git/info/exclude`). |
+| `<repo>/specs/<task>/evidence/` | The Tester's evidence. Never committed. |
+| Task worktrees | One per repository, created by the Engineer (by Root for the Builder itself), listed in `report.md`. |
+
+`runs/` is local and outside git. After a PR is merged, remove its worktrees with `git worktree remove <path>`.
+
+## After the PR
+
+- **PR comments.** Tell Root that the PR has comments; it never looks for them on its own. It reopens the run and evaluates each comment. Once you confirm, it resumes from the Engineer with an adjustment spec and updates the same PR.
+- **A paused run.** When Root is waiting for you, the run stays active in `runs/.active`. A new session shows its state and asks whether to continue or close it.
+- **Abandoning a run.** Tell Root to close it, or empty `runs/.active`.
+
+## Other tools
+
+The core lives at the repository root. Each tool only imports it, and nothing is installed into any tool.
+
+| Core | Claude Code | Cursor | Codex | OpenCode |
+|---|---|---|---|---|
+| `agents/` | `.claude/agents` → `../agents` | reads `.claude/agents` | `.codex/agents/*.toml`, generated | `.opencode/agents/*.md`, generated |
+| `skills/` | `.claude/skills` → `../skills` | reads `.claude/skills`, `.agents/skills` | `.agents/skills` → `../skills` | reads `.claude/skills`, `.agents/skills` |
+| `commands/` | `.claude/commands` → `../commands` | — | — | — |
+| `hooks/` | `.claude/settings.json` | `.cursor/hooks.json` | `.codex/hooks.json` (trusted projects) | not yet |
+
+Run `node scripts/sync.mjs` after cloning, and after changing `agents/`, when you use Codex or OpenCode. The generated files are not committed. In OpenCode, Root is the default agent. In Codex, start the session and ask for the `root` agent.
+
+## Hooks
+
+The hooks enforce the flow during a run:
+- the graph: who may call whom, and stage gates;
+- the git rules: no rebase, no force push, no merge, no ready-for-review, no staging `specs/`, no attribution or harness mention in messages, no push to the target branch;
+- path limits per agent;
+- the Leader result block;
+- the Root stop guard;
+- the run log.
+
+`enforce-git` and `enforce-graph` fail closed: if they crash during an active run, the action is blocked and logged.
+
+Writes made through Bash are not path-guarded. Codex and Cursor do not say which agent made a tool call. There the rules that depend on the caller are not enforced: who may touch git, who may write specs, which Leader may call which Executor. Everything else still holds.
+
+The hooks are wired in `.claude/settings.json` (`hooks`), `.cursor/hooks.json` and `.codex/hooks.json` (Codex runs them in trusted projects). Outside an active run most guards stay silent; the always-forbidden git rules hold everywhere.
+
+## Troubleshooting
+
+- **A hook denied something.** The reason is in the tool result. The run's `runs/<task>/events.jsonl` has the details.
+- **"runs/.active is not a valid task ID".** Rewrite it with the normalized ID that names `runs/<ID>/`.
+- **An agent behaves like a generic skill.** A global skill with the same name is shadowing the Builder's.
+- **Codex or OpenCode do not see an agent change.** Run `node scripts/sync.mjs`.
