@@ -791,10 +791,11 @@ Ensure the tests prove what they claim to prove.
 The change, the repository's spec and the Engineer's report.
 
 **Must do:**
-- Check that every scenario of the spec has a test, including the e2e
+- Check that every scenario of the spec has a test, including the e2e; a `TDD only` scenario has its red and green output in the Engineer's report instead
 - Look for tests that pass without proving anything: weak or missing asserts, skipped tests (skip or only), a mock that replaces the code under test itself
 - Check that the tests verify behavior, not internal details
-- Check that no existing test was deleted or loosened
+- Check that no existing test was deleted or loosened, except a test that only covered code the task removes
+- Flag, as blocking, a shipped test that names what the task removes, even to assert that it is gone
 - Check the coverage of the changed code when the ADRs define a target
 
 **Deliverable:**
@@ -1080,7 +1081,7 @@ The worktrees of each changed repository, the baseline worktrees at the target b
 **Must do:**
 - Before running, read the testing ADRs (commands, coverage, environment)
 - Run each repository's full suite with its commands: unit, integration and e2e, not only the task's tests; never open the browser (that belongs to the Test executor)
-- Ensure nothing was loosened: no test skipped (skip, only, todo), deleted or disabled, no assert commented out, no coverage target or lint rule lowered
+- Ensure nothing was loosened: no test skipped (skip, only, todo), deleted or disabled (a test removed together with the only code it covered is not loosening), no assert commented out, no coverage target or lint rule lowered
 - Treat a flaky test as a failure: do not rerun until it passes
 - Compare with the target branch: a test that passed there and fails here is a regression
 
