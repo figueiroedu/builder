@@ -498,7 +498,8 @@ The deliverables of all the previous executors.
 - Before asking, look for the answer in the Task manager, the code, the ADRs and the latest merged PRs
 - Merge every executor's questions with its own into a single round, with options and a suggestion for each
 - After the answers, say which executors need to run again
-- In the final pre-check, after the Plan writer, check the finished plan against the mechanical checklist (Definition of Ready); the pre-check is advisory, the Plan Analyzer is the gate
+- In the final pre-check, after the Plan writer, check the finished plan against the mechanical checklist (Definition of Ready), failing only on blocking findings; the pre-check is advisory, the Plan Analyzer is the gate
+- After a Plan Analyzer rejection, the pre-check checks only that the rejection's gaps closed and nothing passing broke
 
 **Deliverable:**
 
