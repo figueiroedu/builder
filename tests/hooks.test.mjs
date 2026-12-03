@@ -497,6 +497,16 @@ test('log: an answer while awaiting the user clears awaiting_user and is not a c
   assert.equal(events(ctx).filter((e) => e.event === 'user_prompt')[1].kind, 'correction');
 });
 
+test('log: hand-backs and task notifications are neither answers nor corrections', () => {
+  const ctx = fixture({ state: { awaiting_user: true, stages: { reviewer: { verdict: 'rejected', rounds: 3, consecutive_rejections: 3 } } } });
+  hook(ctx, 'log-events', { hook_event_name: 'UserPromptSubmit', prompt: '<task-notification>\n<task-id>b1</task-id>' });
+  hook(ctx, 'log-events', { hook_event_name: 'UserPromptSubmit', prompt: '<agent-message from="a1">\n[Subagent hand-back] done' });
+  const state = readState(ctx);
+  assert.equal(state.awaiting_user, true);
+  assert.equal(state.stages.reviewer.consecutive_rejections, 3);
+  assert.deepEqual(events(ctx).map((e) => e.event), ['notification', 'notification']);
+});
+
 test('resume: an invalid runs/.active is reported', () => {
   const ctx = fixture({ active: false });
   fs.writeFileSync(path.join(ctx.builder, 'runs', '.active'), 'https://jira/browse/PROJ-1\n');
