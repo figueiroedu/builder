@@ -1,4 +1,4 @@
-import { activeTask, appendEvent, blockStop, extractResult, isMaintenance, leaderResultText, loadFlow, loadState, run, saveState, stageOf } from './lib.mjs';
+import { activeTask, appendEvent, blockStop, extractResult, isMaintenance, leaderResultText, loadFlow, loadState, run, runningChildren, saveState, stageOf } from './lib.mjs';
 
 const STATUSES = ['approved', 'rejected', 'blocked'];
 
@@ -86,6 +86,12 @@ run((input) => {
   if (!flow.leaders[leader] || isMaintenance(input, flow)) return;
   const task = activeTask();
   if (!task) return;
+  const running = runningChildren(task, flow.leaders[leader].executors, input.agent_id);
+  if (running.length) {
+    appendEvent(task, { event: 'leader_waiting', agent: leader, running });
+    blockStop(`Your Executors are still running: ${running.join(', ')}. Wait for their results, then end with the builder-result block built on them. This stop does not count as an attempt.`);
+    return;
+  }
   const state = loadState(task);
   const { problems, result } = validate(flow, leader, extractResult(leaderResultText(input)), state);
 

@@ -222,6 +222,30 @@ test('leader result: missing executors list is blocked, third failure is convert
   assert.equal(state.leader_blocks['plan-analyzer'], 0);
 });
 
+test('leader result: a stop while its executors run waits without spending an attempt', () => {
+  const ctx = fixture();
+  const start = (agent, id) => hook(ctx, 'log-events', { hook_event_name: 'SubagentStart', agent_type: agent, agent_id: id });
+  const end = (agent, id) => hook(ctx, 'log-events', { hook_event_name: 'SubagentStop', agent_type: agent, agent_id: id });
+  start('context-validator', 'old');
+  start('plan-analyzer', 'a1');
+  start('context-validator', 'v1');
+  start('ambiguity-hunter', 'v2');
+  end('ambiguity-hunter', 'v2');
+  for (let i = 0; i < 4; i += 1) {
+    const res = hook(ctx, 'enforce-leader-result', stop('plan-analyzer', i % 2 ? resultText('plan-analyzer', { status: 'rejected', reason: 'partial', return_to: 'feature-refiner' }) : 'waiting'));
+    assert.ok(blocked(res));
+    assert.match(res.json.reason, /still running: context-validator/);
+  }
+  const state = readState(ctx);
+  assert.equal(state.leader_blocks['plan-analyzer'] ?? 0, 0);
+  assert.equal(state.stages['plan-analyzer'], undefined);
+  end('context-validator', 'v1');
+  assert.ok(blocked(hook(ctx, 'enforce-leader-result', stop('plan-analyzer', 'waiting'))));
+  assert.equal(readState(ctx).leader_blocks['plan-analyzer'], 1);
+  assert.equal(hook(ctx, 'enforce-leader-result', stop('plan-analyzer', resultText('plan-analyzer'))).json, null);
+  assert.equal(readState(ctx).stages['plan-analyzer'].verdict, 'approved');
+});
+
 test('leader result: each invalid shape is blocked', () => {
   const cases = {
     'no block': 'I am done.',
