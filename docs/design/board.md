@@ -528,6 +528,7 @@ The acceptance criteria, the code map (with the existing tests) and the rules.
 - Order them for the TDD, which uses only unit and integration tests: one criterion at a time, from integration down to unit
 - Keep the e2e scenarios separate: they stay outside the TDD cycle and serve to guarantee the delivery and protect against future regressions
 - Size the scenarios to the change; a criterion proven by a command gets the command and its expected result in one line, while starting, waiting for and polling the application is the Tester's work
+- Prove a removal without shipping a test about it: a command (search or absent path), or a scenario marked `TDD only` that is deleted once it passes; a behavior that must remain is tested on what still exists, and a test that only covers removed code goes with it
 
 **Deliverable:**
 
@@ -651,7 +652,8 @@ Ensure the test scenarios cover the criteria at the right level.
 The acceptance criteria, the test scenarios and each repository's spec.
 
 **Must do:**
-- Build the criterion × scenario table: every criterion has at least one scenario
+- Build the criterion × scenario table: every criterion has at least one scenario, except a criterion that only removes something, which may be proven by a command
+- Check that no shipped scenario names what the task removes, and never ask for a test of a removed path to close a gap
 - Check the level: unit for business rules, integration for contracts, API and BFF, e2e for critical journeys
 - Check that the TDD cycle uses only unit and integration tests and that the e2e tests are separate
 - Accept "not applicable" for e2e only with a justification (e.g. an infra or backend repository with no user journey); a repository with a front end requires e2e on the critical journeys

@@ -18,7 +18,8 @@ Acceptance criteria, test scenarios and the specs of each repository.
 
 ## Must do
 
-- Build the criterion x scenario table: every criterion has at least one scenario
+- Build the criterion x scenario table: every criterion has at least one scenario, except a criterion that only removes something, which may be proven by a command in Delivery validation
+- Check that no shipped scenario names what the task removes: a removal is proven by a command or a `TDD only` scenario, and a behavior that must remain is tested on what still exists. Never ask for a test of a removed path to close a gap
 - Check the level: unit for business rules, integration for contract, API and BFF, e2e for critical journey
 - Check that the TDD cycle uses only unit and integration and that the e2e are separate
 - Accept "not applicable" for e2e only with a justification (e.g.: infra repository or backend without a user journey); a repository with a front end requires e2e in the critical journeys
