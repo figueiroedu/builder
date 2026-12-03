@@ -3,6 +3,8 @@ import { activeTask, appendEvent, callerOf, loadFlow, loadState, run, saveState 
 const PROVIDER_COMMAND = /(^|[;&|\s(`])(git|gh|glab|az)\s/;
 const PROMPT_LIMIT = 2000;
 const COMMAND_LIMIT = 500;
+const NOTIFICATION_LIMIT = 200;
+const SYSTEM_PROMPT = /^\s*<(agent-message|task-notification)[\s>]/;
 
 run((input) => {
   const task = activeTask();
@@ -20,6 +22,11 @@ run((input) => {
     return;
   }
   if (name === 'UserPromptSubmit') {
+    const prompt = String(input.prompt || '');
+    if (SYSTEM_PROMPT.test(prompt)) {
+      appendEvent(task, { event: 'notification', stage: state.stage, prompt: prompt.slice(0, NOTIFICATION_LIMIT) });
+      return;
+    }
     const answering = state.awaiting_user === true;
     appendEvent(task, {
       event: 'user_prompt',

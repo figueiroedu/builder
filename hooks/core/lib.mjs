@@ -177,6 +177,34 @@ export function appendEvent(task, event) {
   }
 }
 
+export function runningChildren(task, names, ownerId) {
+  if (!ownerId) return [];
+  let lines;
+  try {
+    lines = fs.readFileSync(path.join(runDir(task), 'events.jsonl'), 'utf8').split('\n').filter(Boolean);
+  } catch {
+    return [];
+  }
+  const open = new Map();
+  let owned = false;
+  for (const line of lines) {
+    let event;
+    try {
+      event = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (!owned) {
+      owned = event.event === 'subagent_start' && event.agent_id === ownerId;
+      continue;
+    }
+    if (!event.agent_id || !names.includes(event.agent)) continue;
+    if (event.event === 'subagent_start') open.set(event.agent_id, event.agent);
+    if (event.event === 'subagent_stop') open.delete(event.agent_id);
+  }
+  return [...new Set(open.values())];
+}
+
 export function denyTool(reason) {
   outcome = { decision: 'deny', reason };
 }
