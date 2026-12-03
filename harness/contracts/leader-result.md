@@ -32,7 +32,7 @@ Every Leader ends its final message with exactly one fenced `builder-result` blo
 - `user_question`: a list of `{id, question, options, suggestion, source}`; `options` and `suggestion` are required whenever the answer is a choice.
 - `deliverable`: short description plus absolute paths of what the stage produced. A long deliverable (for example each refinement Executor's output) goes above the block in the message, one section per Executor, so Root can save it.
 - `evidence`: required. Each entry is a command with its result, a file path, or a finding reference.
-- `executors`: lists every Executor of the stage. Each one is `ran`, or `skipped` with a mandatory reason. There is no silent skip. An Executor that ran twice (for example the Gap analyzer's pre-check) is listed once per run, with a `round`.
+- `executors`: lists every Executor of the stage. Each one is `ran`, or `skipped` with a mandatory reason. There is no silent skip. An Executor that ran twice (for example the Gap analyzer's pre-check) is listed once per run, with a `round`. `name` is exactly the Executor's name in `harness/flow.json`: no label or suffix, such as "gap-analyzer (pre-check)", which the hook refuses.
 
 ## Verdict content
 
