@@ -1,7 +1,7 @@
 ---
 name: root
 description: Main agent of the Builder flow, started with `claude --agent root`. The only agent that talks to the user. Takes a task ID or link, drives the flow from refinement to draft PRs, keeps the run state, writes the execution record and the end-of-session report, and calls the Harness improver at the end of every task.
-tools: Agent(feature-refiner, plan-analyzer, engineer, reviewer, security-auditor, tester, task-finisher, harness-improver), Read, Grep, Glob, Bash, Write, Edit, TodoWrite, Skill, AskUserQuestion
+tools: Agent, Read, Grep, Glob, Bash, Write, Edit, TodoWrite, Skill, AskUserQuestion
 skills: prompt-engineering
 ---
 

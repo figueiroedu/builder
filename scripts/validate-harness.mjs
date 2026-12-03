@@ -157,10 +157,8 @@ function checkAgent(name, info, file, flow, errors) {
     if (!splitTools(data.skills).includes('prompt-engineering')) errors.push(`${label}: ${info.layer} must preload the prompt-engineering skill`);
     if (!fs.existsSync(path.join(ROOT, 'skills', 'prompt-engineering', 'SKILL.md'))) errors.push('skills/prompt-engineering/SKILL.md is missing');
   }
-  if (info.layer === 'root' && agentTool) {
-    const listed = (agentTool.match(/^Agent\((.*)\)$/)?.[1] || '').split(',').map((s) => s.trim()).filter(Boolean).sort();
-    const expected = [...flow.root.children].sort();
-    if (JSON.stringify(listed) !== JSON.stringify(expected)) errors.push(`${label}: Agent allowlist must equal flow.json root.children`);
+  if (info.layer === 'root' && agentTool && agentTool !== 'Agent') {
+    errors.push(`${label}: root must declare plain Agent; an Agent(...) allowlist on the main thread hides every executor from the leaders (enforce-graph limits root to flow.json root.children)`);
   }
   if (info.layer === 'leader') {
     for (const tool of tools) if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) errors.push(`${label}: leaders must not have ${tool}`);
