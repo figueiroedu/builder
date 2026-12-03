@@ -200,7 +200,7 @@ Code and tests on the working branch, with a report per acceptance criterion: wh
 
 **Executors:**
 
-Test writer, Coder, Coder simplifier and Documenter, in this order
+Test writer, Coder, Coder simplifier and Documenter, in this order; the Test writer is called again after the Coder to delete the `TDD only` tests
 
 **May:**
 - Create the branch, following the workflow ADR, and work in its own git worktree (no limit of worktrees)
@@ -291,7 +291,7 @@ Prove, with evidence, that the delivery meets the plan's acceptance criteria.
 
 **Validates the input:**
 - A delivery approved by the Reviewer and by the Security Auditor
-- Every scenario of the plan has a corresponding test, including the e2e tests (which stay outside the Engineer's TDD)
+- Every scenario of the plan has a corresponding test, including the e2e tests (which stay outside the Engineer's TDD), except the `TDD only` scenarios, whose evidence is the red and green output in the Engineer's report
 - A testing manual is available (login, data)
 
 **Deliverable:**
@@ -687,6 +687,7 @@ The repository's spec (scenarios with ID, level, file and data) and the rules (A
 - Run those tests and confirm they fail for the right reason (the behavior does not exist yet), and not because of a syntax, import or configuration error
 - Write the e2e tests outside the TDD cycle: they can be written at the start, but must be ready by the end of the stage, to guarantee the delivery and protect against future regressions
 - Do not put the scenario ID (e.g. SC-03) in the test name or in the code; if tracing is needed, at most a comment, following the repository's comment pattern. The test × scenario link stays in the deliverable
+- Write the `TDD only` scenarios and confirm they fail like the others; after the Coder makes them pass, delete them and keep their red and green output in the deliverable. Never ship a test that names what the task removes
 - Do not write production code, only tests and test data
 - On returns from the Tester, first write the test that reproduces the problem
 - Fix the test when the Coder points out that it does not match the spec's scenario

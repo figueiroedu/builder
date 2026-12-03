@@ -23,6 +23,7 @@ Repository spec (scenarios with ID, level, file and data) and the rules (ADRs an
 - Run these tests and confirm they fail for the right reason (the behavior does not exist yet), and not because of a syntax, import or configuration error
 - Write the e2e tests outside the TDD cycle: they can be written at the start, but must be ready by the end of the stage, to guarantee the delivery and protect against future regressions
 - Do not put the scenario ID (e.g.: SC-03) in the test name or in the code; if tracking is needed, at most a comment, following the comment pattern of the repository. The test x scenario link lives in the deliverable
+- Scenarios marked `TDD only` prove that something the task removes is gone: write them and confirm they fail like the others. When the Engineer calls you after the Coder, delete them and keep their red and green output in your deliverable. Never ship a test, or a test row, that names what the task removes
 - Do not write production code, only tests and test data
 - On returns from the Tester, first write the test that reproduces the problem
 - Fix the test when the Coder points out that it does not match the scenario in the spec

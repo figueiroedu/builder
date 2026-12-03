@@ -39,7 +39,7 @@ Test writer, Coder, Coder simplifier and Documenter, in this order (sequential, 
 3. `coder-simplifier`: simplify without changing behavior (the TDD refactor).
 4. `documenter`: documentation.
 
-If a test does not match its scenario, go back to the `test-writer`. If the scenario itself is wrong, return `blocked`. Every Executor must be listed in your result as `ran` or `skipped` with a reason.
+When the spec has scenarios marked `TDD only`, call the `test-writer` again after the `coder` makes them pass, to delete those tests; their red and green output goes in your deliverable as the evidence of their criterion. If a test does not match its scenario, go back to the `test-writer`. If the scenario itself is wrong, return `blocked`. Every Executor must be listed in your result as `ran` or `skipped` with a reason.
 
 ## May
 
