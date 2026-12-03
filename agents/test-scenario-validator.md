@@ -28,7 +28,7 @@ Acceptance criteria, test scenarios and the specs of each repository.
 
 ## Deliverable
 
-Coverage table and gaps.
+Coverage table and gaps, each gap marked "blocking" or "advisory" under the Severity section of the Definition of Ready (`harness/checklists/definition-of-ready.md` in the builder repository).
 
 ## Tools
 

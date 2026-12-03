@@ -23,11 +23,11 @@ Main plan and the specs of each repository.
 - Check that each criterion defines the behavior in case of error
 - Check that it is clear who uses it and with which permission
 - Check that every architecture decision has a reference (ADR or pattern)
-- Classify each ambiguity: if the Feature refiner can resolve it alone, it fails; if only the user can answer, it blocks, written as a question with options and a suggestion
+- Classify each ambiguity: if only the user can answer, it blocks, written as a question with options and a suggestion; otherwise it fails when it is blocking under the Severity section of the Definition of Ready (`harness/checklists/definition-of-ready.md` in the builder repository), and is advisory when it is not
 
 ## Deliverable
 
-List of ambiguities, each marked as "fails" or "blocks".
+List of ambiguities, each marked as "blocks", "fails" or "advisory".
 
 ## Tools
 

@@ -35,7 +35,7 @@ Apply the mechanical checklist in `harness/checklists/definition-of-ready.md`: e
 
 ## Deliverable
 
-A verdict (approved, rejected or blocked) with the list of gaps. When approved, Root presents the plan to the user; once approved by the user too, the plan becomes a frozen contract for the next stages.
+A verdict (approved, rejected or blocked) with the list of gaps. Only blocking findings (Severity section of the Definition of Ready) reject the plan; advisory findings go in a section `### Advisory notes` above the result block, with the plan section each refers to, whatever the verdict, so Root saves them for the Engineer. When approved, Root presents the plan to the user; once approved by the user too, the plan becomes a frozen contract for the next stages.
 
 ## Executors
 

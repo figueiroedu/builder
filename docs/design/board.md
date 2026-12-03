@@ -164,7 +164,7 @@ Entry gate of execution (Definition of Ready): ensures the plan is complete, una
 
 **Deliverable:**
 
-A verdict (approved, rejected or blocked) with the list of gaps. When approved, Root presents the plan to the user; once the user also approves it, the plan becomes a frozen contract for the next stages.
+A verdict (approved, rejected or blocked) with the list of gaps. Only blocking findings reject the plan; advisory findings (wording, the exact form of a verification command, the final text of a comment or document the user did not dictate) go with the verdict as notes for the Engineer. When approved, Root presents the plan to the user; once the user also approves it, the plan becomes a frozen contract for the next stages.
 
 **Executors:**
 
@@ -603,11 +603,11 @@ The main plan and each repository's spec.
 - Check that each criterion defines the behavior in case of error
 - Check that it is clear who uses it and with which permission
 - Check that every architecture decision has a reference (ADR or pattern)
-- Classify each ambiguity: if the Feature refiner can resolve it alone, reject; if only the user can answer, block
+- Classify each ambiguity: if only the user can answer, block; otherwise reject when it is blocking under the Definition of Ready severity, and mark it advisory when it is not
 
 **Deliverable:**
 
-A list of ambiguities, each marked as "reject" or "block".
+A list of ambiguities, each marked as "reject", "block" or "advisory".
 
 **Tools:**
 

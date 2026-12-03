@@ -2,6 +2,15 @@
 
 Mechanical checklist applied to the main plan and to every repository spec. The Plan Analyzer is the gate: its validators own the sections below, as named in each heading. The Gap analyzer runs the same list as an advisory pre-check before the plan leaves refinement; its result never approves the plan. Every item must pass. Any failure is reported with the plan section it refers to.
 
+## Severity
+
+Every finding is classified, by the validators, the pre-check and the gate alike:
+
+- **Blocking**: the plan contradicts the task, a criterion, an ADR or a user decision; a criterion has no test or command that can prove it, or no expected result; a question that changes scope or behavior is open; or the Engineer could not build or verify the change from the plan as written.
+- **Advisory**: anything else, such as wording, the exact flags or polling of a verification command, line numbers that may drift, or the final text of a comment or document the user did not dictate. Advisory findings never reject the plan: they go with the verdict as notes for the Engineer, and the execution gates (Reviewer and Tester) check the result.
+
+Only blocking findings fail an item of this list.
+
 ## Plan structure (Context validator)
 
 - [ ] The main plan is at `runs/<task>/plan.md` and contains every section of the plan template: Context, Objective, Acceptance criteria, Constraints, Test scenarios, Delivery validation, Breakdown, Draft ADRs, Open questions.

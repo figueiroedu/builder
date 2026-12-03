@@ -27,7 +27,7 @@ Main plan and the specs of each repository.
 
 ## Deliverable
 
-List of divergences, each with the plan section.
+List of divergences, each with the plan section and marked "blocking" or "advisory" under the Severity section of the Definition of Ready (`harness/checklists/definition-of-ready.md` in the builder repository).
 
 ## Tools
 
