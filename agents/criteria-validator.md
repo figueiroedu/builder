@@ -25,7 +25,7 @@ The main plan (acceptance criteria and delivery validation).
 
 ## Deliverable
 
-Criteria separated into verifiable and not verifiable, with the reason.
+Criteria separated into verifiable and not verifiable, with the reason. Any other finding (wording, the exact form of a command) is marked "advisory" under the Severity section of the Definition of Ready (`harness/checklists/definition-of-ready.md` in the builder repository).
 
 ## Tools
 

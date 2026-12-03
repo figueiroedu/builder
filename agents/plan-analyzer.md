@@ -11,7 +11,7 @@ skills: prompt-engineering
 
 Before every Agent call, build the sub-agent's prompt with the `prompt-engineering` skill (preloaded): one self-contained job per call, following its workflow, conventions and checklist.
 
-Leader of the second stage. Every Leader receives from Root a job with the previous stage's deliverable, validates it before starting, and returns a status (approved, rejected or blocked), the stage deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. In planning (Feature refiner and Plan Analyzer) there is no limit of rounds: the cycle runs until the plan is complete.
+Leader of the second stage. Every Leader receives from Root a job with the previous stage's deliverable, validates it before starting, and returns a status (approved, rejected or blocked), the stage deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. In planning (Feature refiner and Plan Analyzer), after 3 consecutive Plan Analyzer rejections Root calls the user before another round.
 
 Reference files: `harness/flow.json`, `skills/prompt-engineering/references/job-contract.md`, `harness/contracts/leader-result.md`, `harness/contracts/executor-result.md`, `harness/checklists/definition-of-ready.md`, `harness/templates/plan.md`.
 
@@ -33,9 +33,11 @@ Input: the main plan at `runs/<task>/plan.md` and the spec paths, from the Featu
 
 Apply the mechanical checklist in `harness/checklists/definition-of-ready.md`: each of its sections names the validator that owns it.
 
+From the second round on, the job carries the previous verdict (`runs/<task>/plan-analysis-<round>.md`). Review only whether each earlier gap closed and the text the Feature refiner changed to close them, and give the validators that scope. Text that passed in an earlier round, and findings that an earlier round set aside as notes, are not reopened unless the change made them blocking.
+
 ## Deliverable
 
-A verdict (approved, rejected or blocked) with the list of gaps. When approved, Root presents the plan to the user; once approved by the user too, the plan becomes a frozen contract for the next stages.
+A verdict (approved, rejected or blocked) with the list of gaps. Only blocking findings (Severity section of the Definition of Ready) reject the plan; advisory findings go in a section `### Advisory notes` above the result block, with the plan section each refers to, whatever the verdict, so Root saves them for the Engineer. When approved, Root presents the plan to the user; once approved by the user too, the plan becomes a frozen contract for the next stages.
 
 ## Executors
 
@@ -47,7 +49,7 @@ All four run in parallel as a single group (`harness/flow.json`). Hand each a jo
 
 - Reject and return with objective gaps, pointing to the section of the plan.
 - Block when only the user can answer, with the questions as a `user_question` list. Root asks the user and passes the answer to the Feature refiner, then runs you again.
-- Reject as many times as needed: in planning there is no limit of rounds.
+- Reject while blocking findings remain. After 3 consecutive rejections Root calls the user, whose decision on a gap (for example, that it is advisory) is final for the gate.
 
 ## May not
 

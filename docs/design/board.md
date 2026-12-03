@@ -70,7 +70,7 @@ Main agent, orchestrated by Claude Code. It runs on the model of the user's sess
 - At the end of each task, calls the Harness improver
 - Only advances when the stage's Leader returns approved, with evidence
 - Handles the returns (e.g. if the Reviewer rejects, the work goes back to the Engineer with the reason)
-- Calls the user when an execution stage is rejected 3 times in a row (in planning there is no limit of rounds), when a real secret is found, or when a new comment on the task changes what was agreed
+- Calls the user when an execution stage or the Plan Analyzer rejects 3 times in a row, when a real secret is found, or when a new comment on the task changes what was agreed
 
 **Does not:**
 - Generate or edit code, commit or open a PR
@@ -110,7 +110,7 @@ Sub-agents with a single responsibility.
 
 ## Leaders
 
-Every Leader receives from Root a job with the previous stage's deliverable, validates that deliverable before starting, and returns a status (approved, rejected or blocked), the stage's deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. In execution, after 3 consecutive rounds, Root calls the user; in planning (Feature refiner and Plan Analyzer) there is no limit: the cycle runs until the plan is complete.
+Every Leader receives from Root a job with the previous stage's deliverable, validates that deliverable before starting, and returns a status (approved, rejected or blocked), the stage's deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. After 3 consecutive rejections, in execution or by the Plan Analyzer, Root calls the user. From its second round on, the Plan Analyzer reviews only whether the earlier gaps closed and the text changed to close them.
 
 ### Feature refiner
 
@@ -164,7 +164,7 @@ Entry gate of execution (Definition of Ready): ensures the plan is complete, una
 
 **Deliverable:**
 
-A verdict (approved, rejected or blocked) with the list of gaps. When approved, Root presents the plan to the user; once the user also approves it, the plan becomes a frozen contract for the next stages.
+A verdict (approved, rejected or blocked) with the list of gaps. Only blocking findings reject the plan; advisory findings (wording, the exact form of a verification command, the final text of a comment or document the user did not dictate) go with the verdict as notes for the Engineer. When approved, Root presents the plan to the user; once the user also approves it, the plan becomes a frozen contract for the next stages.
 
 **Executors:**
 
@@ -173,7 +173,7 @@ Context validator, Ambiguity hunter, Criteria validator and Test scenario valida
 **May:**
 - Reject and return with objective gaps, pointing to the section of the plan
 - Block when only the user can answer
-- Reject as many times as needed: in planning there is no limit of rounds
+- Reject while blocking findings remain; after 3 consecutive rejections Root calls the user, whose decision on a gap is final for the gate
 
 **May not:**
 - Rewrite or complete the plan
@@ -498,7 +498,8 @@ The deliverables of all the previous executors.
 - Before asking, look for the answer in the Task manager, the code, the ADRs and the latest merged PRs
 - Merge every executor's questions with its own into a single round, with options and a suggestion for each
 - After the answers, say which executors need to run again
-- In the final pre-check, after the Plan writer, check the finished plan against the mechanical checklist (Definition of Ready); the pre-check is advisory, the Plan Analyzer is the gate
+- In the final pre-check, after the Plan writer, check the finished plan against the mechanical checklist (Definition of Ready), failing only on blocking findings; the pre-check is advisory, the Plan Analyzer is the gate
+- After a Plan Analyzer rejection, the pre-check checks only that the rejection's gaps closed and nothing passing broke
 
 **Deliverable:**
 
@@ -526,6 +527,7 @@ The acceptance criteria, the code map (with the existing tests) and the rules.
 - State the file and the test data, following the existing tests and the testing manual
 - Order them for the TDD, which uses only unit and integration tests: one criterion at a time, from integration down to unit
 - Keep the e2e scenarios separate: they stay outside the TDD cycle and serve to guarantee the delivery and protect against future regressions
+- Size the scenarios to the change; a criterion proven by a command gets the command and its expected result in one line, while starting, waiting for and polling the application is the Tester's work
 
 **Deliverable:**
 
@@ -546,7 +548,8 @@ Assemble the main plan and each repository's spec.
 The deliverables of all the executors.
 
 **Must do:**
-- Fill each section of the template from the deliverables, without inventing new content
+- Fill each section of the template from the deliverables, without inventing new content or sections
+- Give exact final text only where the user dictated it or for a contract; for other comments and documents, state what must change
 - Keep the links: each criterion points to its scenarios and to who validates it; each decision points to its ADR or pattern
 - Write the main plan to `runs/<task>/plan.md`, which Root presents to the user to approve or refuse
 - Write one spec per repository involved (e.g. front, backend and infra), with only that repository's scope, in `specs/<task>.md` at its root
@@ -603,11 +606,11 @@ The main plan and each repository's spec.
 - Check that each criterion defines the behavior in case of error
 - Check that it is clear who uses it and with which permission
 - Check that every architecture decision has a reference (ADR or pattern)
-- Classify each ambiguity: if the Feature refiner can resolve it alone, reject; if only the user can answer, block
+- Classify each ambiguity: if only the user can answer, block; otherwise reject when it is blocking under the Definition of Ready severity, and mark it advisory when it is not
 
 **Deliverable:**
 
-A list of ambiguities, each marked as "reject" or "block".
+A list of ambiguities, each marked as "reject", "block" or "advisory".
 
 **Tools:**
 
