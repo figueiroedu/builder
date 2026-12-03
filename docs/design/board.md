@@ -200,7 +200,7 @@ Code and tests on the working branch, with a report per acceptance criterion: wh
 
 **Executors:**
 
-Test writer, Coder, Coder simplifier and Documenter, in this order
+Test writer, Coder, Coder simplifier and Documenter, in this order; the Test writer is called again after the Coder to delete the `TDD only` tests
 
 **May:**
 - Create the branch, following the workflow ADR, and work in its own git worktree (no limit of worktrees)
@@ -291,7 +291,7 @@ Prove, with evidence, that the delivery meets the plan's acceptance criteria.
 
 **Validates the input:**
 - A delivery approved by the Reviewer and by the Security Auditor
-- Every scenario of the plan has a corresponding test, including the e2e tests (which stay outside the Engineer's TDD)
+- Every scenario of the plan has a corresponding test, including the e2e tests (which stay outside the Engineer's TDD), except the `TDD only` scenarios, whose evidence is the red and green output in the Engineer's report
 - A testing manual is available (login, data)
 
 **Deliverable:**
@@ -528,6 +528,7 @@ The acceptance criteria, the code map (with the existing tests) and the rules.
 - Order them for the TDD, which uses only unit and integration tests: one criterion at a time, from integration down to unit
 - Keep the e2e scenarios separate: they stay outside the TDD cycle and serve to guarantee the delivery and protect against future regressions
 - Size the scenarios to the change; a criterion proven by a command gets the command and its expected result in one line, while starting, waiting for and polling the application is the Tester's work
+- Prove a removal without shipping a test about it: a command (search or absent path), or a scenario marked `TDD only` that is deleted once it passes; a behavior that must remain is tested on what still exists, and a test that only covers removed code goes with it
 
 **Deliverable:**
 
@@ -651,7 +652,8 @@ Ensure the test scenarios cover the criteria at the right level.
 The acceptance criteria, the test scenarios and each repository's spec.
 
 **Must do:**
-- Build the criterion × scenario table: every criterion has at least one scenario
+- Build the criterion × scenario table: every criterion has at least one scenario, except a criterion that only removes something, which may be proven by a command
+- Check that no shipped scenario names what the task removes, and never ask for a test of a removed path to close a gap
 - Check the level: unit for business rules, integration for contracts, API and BFF, e2e for critical journeys
 - Check that the TDD cycle uses only unit and integration tests and that the e2e tests are separate
 - Accept "not applicable" for e2e only with a justification (e.g. an infra or backend repository with no user journey); a repository with a front end requires e2e on the critical journeys
@@ -685,6 +687,7 @@ The repository's spec (scenarios with ID, level, file and data) and the rules (A
 - Run those tests and confirm they fail for the right reason (the behavior does not exist yet), and not because of a syntax, import or configuration error
 - Write the e2e tests outside the TDD cycle: they can be written at the start, but must be ready by the end of the stage, to guarantee the delivery and protect against future regressions
 - Do not put the scenario ID (e.g. SC-03) in the test name or in the code; if tracing is needed, at most a comment, following the repository's comment pattern. The test × scenario link stays in the deliverable
+- Write the `TDD only` scenarios and confirm they fail like the others; after the Coder makes them pass, delete them and keep their red and green output in the deliverable. Never ship a test that names what the task removes
 - Do not write production code, only tests and test data
 - On returns from the Tester, first write the test that reproduces the problem
 - Fix the test when the Coder points out that it does not match the spec's scenario
@@ -788,10 +791,11 @@ Ensure the tests prove what they claim to prove.
 The change, the repository's spec and the Engineer's report.
 
 **Must do:**
-- Check that every scenario of the spec has a test, including the e2e
+- Check that every scenario of the spec has a test, including the e2e; a `TDD only` scenario has its red and green output in the Engineer's report instead
 - Look for tests that pass without proving anything: weak or missing asserts, skipped tests (skip or only), a mock that replaces the code under test itself
 - Check that the tests verify behavior, not internal details
-- Check that no existing test was deleted or loosened
+- Check that no existing test was deleted or loosened, except a test that only covered code the task removes
+- Flag, as blocking, a shipped test that names what the task removes, even to assert that it is gone
 - Check the coverage of the changed code when the ADRs define a target
 
 **Deliverable:**
@@ -1077,7 +1081,7 @@ The worktrees of each changed repository, the baseline worktrees at the target b
 **Must do:**
 - Before running, read the testing ADRs (commands, coverage, environment)
 - Run each repository's full suite with its commands: unit, integration and e2e, not only the task's tests; never open the browser (that belongs to the Test executor)
-- Ensure nothing was loosened: no test skipped (skip, only, todo), deleted or disabled, no assert commented out, no coverage target or lint rule lowered
+- Ensure nothing was loosened: no test skipped (skip, only, todo), deleted or disabled (a test removed together with the only code it covered is not loosening), no assert commented out, no coverage target or lint rule lowered
 - Treat a flaky test as a failure: do not rerun until it passes
 - Compare with the target branch: a test that passed there and fails here is a regression
 

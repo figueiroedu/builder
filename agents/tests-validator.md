@@ -18,10 +18,11 @@ The change, the repository spec and the Engineer's report.
 
 ## Must do
 
-- Check that every scenario in the spec has a test, including the e2e ones
+- Check that every scenario in the spec has a test, including the e2e ones; a `TDD only` scenario has its red and green output in the Engineer's report instead, and its test is gone
 - Look for tests that pass without proving anything: weak or missing asserts, skipped tests (skip or only), mocks that replace the very code under test
 - Check that the tests verify behavior, not internal details
-- Check that no test that already existed was deleted or loosened
+- Check that no test that already existed was deleted or loosened, except a test or test row that only covered code the task removes
+- Flag, as blocking, a shipped test or test row that names what the task removes (a removed path, class or option), even to assert that it is gone
 - Check the coverage of the changed code when the ADRs define a target
 
 ## Deliverable

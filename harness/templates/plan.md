@@ -47,6 +47,8 @@ Ordered for TDD: one criterion at a time, from integration to unit.
 
 Scenarios describe behavior, not implementation, and cover happy path, error, edge cases and regressions.
 
+A scenario that only proves that something the task removes is gone is marked `TDD only` in its Level (for example `integration, TDD only`): it is written and run red then green during the cycle, then deleted, and its recorded runs are its evidence. Shipped tests never name what the task removes.
+
 ### End-to-end scenarios (outside the TDD cycle)
 
 | ID | Criterion | Level | File | Data |

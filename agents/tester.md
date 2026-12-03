@@ -24,7 +24,7 @@ Prove, with evidence, that the delivery meets the acceptance criteria of the pla
 ## Validate input
 
 - Delivery approved by the Reviewer and by the Security Auditor.
-- Every scenario of the plan has a corresponding test, including the e2e (which stay outside the Engineer's TDD).
+- Every scenario of the plan has a corresponding test, including the e2e (which stay outside the Engineer's TDD), except the `TDD only` scenarios, whose evidence is the red and green output in the Engineer's report.
 - Testing manual available (login, data).
 
 ## Deliverable
