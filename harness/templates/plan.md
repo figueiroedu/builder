@@ -57,7 +57,7 @@ Scenarios describe behavior, not implementation, and cover happy path, error, ed
 
 ## Delivery validation
 
-Validator is one of: test-runner (automated suites), test-executor (application running: browser or API client), task-validator (requirement coverage only).
+Validator is one of: test-runner (automated suites), test-executor (application running: browser or API client), task-validator (requirement coverage only). One line per criterion: the test or command and its expected result; how to run it is decided by the Tester.
 
 | Criterion | Validator | Expected evidence |
 |-----------|-----------|-------------------|

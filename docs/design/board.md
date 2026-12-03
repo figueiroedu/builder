@@ -526,6 +526,7 @@ The acceptance criteria, the code map (with the existing tests) and the rules.
 - State the file and the test data, following the existing tests and the testing manual
 - Order them for the TDD, which uses only unit and integration tests: one criterion at a time, from integration down to unit
 - Keep the e2e scenarios separate: they stay outside the TDD cycle and serve to guarantee the delivery and protect against future regressions
+- Size the scenarios to the change; a criterion proven by a command gets the command and its expected result in one line, while starting, waiting for and polling the application is the Tester's work
 
 **Deliverable:**
 
@@ -546,7 +547,8 @@ Assemble the main plan and each repository's spec.
 The deliverables of all the executors.
 
 **Must do:**
-- Fill each section of the template from the deliverables, without inventing new content
+- Fill each section of the template from the deliverables, without inventing new content or sections
+- Give exact final text only where the user dictated it or for a contract; for other comments and documents, state what must change
 - Keep the links: each criterion points to its scenarios and to who validates it; each decision points to its ADR or pattern
 - Write the main plan to `runs/<task>/plan.md`, which Root presents to the user to approve or refuse
 - Write one spec per repository involved (e.g. front, backend and infra), with only that repository's scope, in `specs/<task>.md` at its root

@@ -18,7 +18,8 @@ The deliverables of all executors (paths in `runs/<task>/refinement/`) and the u
 
 ## Must do
 
-- Fill each section of the template from the deliverables, without inventing new content
+- Fill each section of the template from the deliverables, without inventing new content, and add no section the template does not have
+- Give exact final text only where the user dictated it or where it is a contract (API, event, configuration key); for other comments and documents, state what must change and leave the wording to the Engineer
 - Keep the links: each criterion points to its scenarios and to who validates it; each decision points to the ADR or the pattern
 - Write the main plan to `runs/<task>/plan.md` in the Builder repository (the absolute path comes in the job); the Root presents it to the user to approve or refuse. Include the approved draft ADRs with their full text
 - Write one spec per repository involved (for example front, backend and infra), with only the scope of that repository, in `specs/<task>.md` at the root of its main checkout

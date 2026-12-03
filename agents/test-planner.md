@@ -25,6 +25,8 @@ Acceptance criteria, code map (with the existing tests) and rules.
 - Indicate the file and the test data, following the existing tests and the test manual (its path comes from the Pattern reader)
 - Order for the TDD, which uses only unit and integration: one criterion at a time, from integration to unit
 - Separate the e2e scenarios: they stay outside the TDD cycle and serve to guarantee the delivery and protect against future regressions
+- Size the scenarios to the change: the behaviors the task changes and the regressions the Code explorer named. What the task only deletes needs one check that it is gone, not a scenario per file
+- When a criterion is proven by a command, give the command and its expected result in one line. How to start the application, wait for it, poll a check or set timeouts is the Tester's work during execution, not part of the plan
 
 ## Deliverable
 
