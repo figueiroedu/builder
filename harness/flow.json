@@ -73,7 +73,7 @@
       "model": "opus",
       "color": "pink",
       "phase": "planning",
-      "strike_limit": null,
+      "strike_limit": 3,
       "executors": [
         "context-validator",
         "ambiguity-hunter",

@@ -185,15 +185,17 @@ test('strikes: three consecutive execution rejections block redispatch until a u
   assert.equal(prompt.kind, 'correction');
 });
 
-test('strikes: planning stages never accumulate consecutive rejections', () => {
+test('strikes: three consecutive plan analyzer rejections wait for a user prompt', () => {
   const ctx = fixture({ state: { stages: approved('feature-refiner') } });
-  for (let i = 0; i < 5; i += 1) {
+  for (let i = 0; i < 3; i += 1) {
     assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'plan-analyzer'))));
     hook(ctx, 'enforce-leader-result', stop('plan-analyzer', resultText('plan-analyzer', { status: 'rejected', reason: 'CA2 ambiguous', return_to: 'feature-refiner' })));
   }
   const entry = readState(ctx).stages['plan-analyzer'];
-  assert.equal(entry.consecutive_rejections, 0);
+  assert.equal(entry.consecutive_rejections, 3);
   assert.equal(entry.verdict, 'rejected');
+  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'plan-analyzer'))));
+  hook(ctx, 'log-events', { hook_event_name: 'UserPromptSubmit', prompt: 'treat G5 to G8 as notes' });
   assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'plan-analyzer'))));
 });
 

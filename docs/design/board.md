@@ -70,7 +70,7 @@ Main agent, orchestrated by Claude Code. It runs on the model of the user's sess
 - At the end of each task, calls the Harness improver
 - Only advances when the stage's Leader returns approved, with evidence
 - Handles the returns (e.g. if the Reviewer rejects, the work goes back to the Engineer with the reason)
-- Calls the user when an execution stage is rejected 3 times in a row (in planning there is no limit of rounds), when a real secret is found, or when a new comment on the task changes what was agreed
+- Calls the user when an execution stage or the Plan Analyzer rejects 3 times in a row, when a real secret is found, or when a new comment on the task changes what was agreed
 
 **Does not:**
 - Generate or edit code, commit or open a PR
@@ -110,7 +110,7 @@ Sub-agents with a single responsibility.
 
 ## Leaders
 
-Every Leader receives from Root a job with the previous stage's deliverable, validates that deliverable before starting, and returns a status (approved, rejected or blocked), the stage's deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. In execution, after 3 consecutive rounds, Root calls the user; in planning (Feature refiner and Plan Analyzer) there is no limit: the cycle runs until the plan is complete.
+Every Leader receives from Root a job with the previous stage's deliverable, validates that deliverable before starting, and returns a status (approved, rejected or blocked), the stage's deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. After 3 consecutive rejections, in execution or by the Plan Analyzer, Root calls the user. From its second round on, the Plan Analyzer reviews only whether the earlier gaps closed and the text changed to close them.
 
 ### Feature refiner
 
@@ -173,7 +173,7 @@ Context validator, Ambiguity hunter, Criteria validator and Test scenario valida
 **May:**
 - Reject and return with objective gaps, pointing to the section of the plan
 - Block when only the user can answer
-- Reject as many times as needed: in planning there is no limit of rounds
+- Reject while blocking findings remain; after 3 consecutive rejections Root calls the user, whose decision on a gap is final for the gate
 
 **May not:**
 - Rewrite or complete the plan
