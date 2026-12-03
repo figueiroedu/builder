@@ -113,6 +113,7 @@ const stop = (leader, text) => ({ hook_event_name: 'SubagentStop', agent_type: l
 test('graph: calls outside flow.json are denied for every caller kind', () => {
   const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN) } });
   assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'task-analyzer'))));
+  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'general-purpose'))));
   assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('feature-refiner', 'reviewer'))));
   assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('reviewer', 'task-analyzer'))));
   assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('coder', 'tester'))));
