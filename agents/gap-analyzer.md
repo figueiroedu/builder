@@ -21,6 +21,7 @@ The deliverables of all previous executors (paths in `runs/<task>/refinement/`),
 - First run (before the Test planner): check the sections already produced (context, objective, acceptance criteria, constraints, solution design, breakdown) against what the executors delivered; test scenarios and delivery validation are not expected yet
 - Before asking, look for the answer in the task manager, the code, the ADRs and the latest merged PRs
 - Merge every question raised by the executors (assumptions, ADR conflicts, draft ADRs, repositories without ADRs) with your own into one list, each with an id, options and a suggestion
+- One decision per question: never bundle several decisions in one question, and never fold a decision into an "accept the rest" option. A question that approves a draft ADR or an amendment lists each rule it adds or changes, one per line, so the user approves rules, not a title
 - After the answers, say which executors need to run again
 - Pre-check run (after the Plan writer): check the written plan and specs against the Definition of Ready; for each failed item, name the plan section and the executors to run again. The pre-check is advisory: the Plan Analyzer is the gate. Report only blocking failures (Severity section of the Definition of Ready); list advisory ones as notes
 - Pre-check after a Plan Analyzer rejection: check only that each gap of the rejection closed and that the changes did not break a passing item; do not audit the rest of the plan again
