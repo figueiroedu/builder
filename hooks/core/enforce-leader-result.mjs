@@ -1,4 +1,4 @@
-import { activeTask, appendEvent, blockStop, extractResult, isMaintenance, leaderResultText, loadFlow, loadState, run, runningChildren, saveState, stageOf } from './lib.mjs';
+import { activeTask, appendEvent, blockStop, extractResult, isMaintenance, leaderResultText, loadFlow, loadState, resultRecorded, run, runningChildren, saveState, stageOf } from './lib.mjs';
 
 const STATUSES = ['approved', 'rejected', 'blocked'];
 
@@ -86,6 +86,7 @@ run((input) => {
   if (!flow.leaders[leader] || isMaintenance(input, flow)) return;
   const task = activeTask();
   if (!task) return;
+  if (resultRecorded(task, input.agent_id)) return;
   const running = runningChildren(task, flow.leaders[leader].executors, input.agent_id);
   if (running.length) {
     appendEvent(task, { event: 'leader_waiting', agent: leader, running });
@@ -99,7 +100,7 @@ run((input) => {
     state.leader_blocks[leader] = 0;
     record(flow, state, leader, result);
     saveState(task, state);
-    appendEvent(task, { event: 'leader_result', agent: leader, status: result.status, repo: result.repo ?? null });
+    appendEvent(task, { event: 'leader_result', agent: leader, agent_id: input.agent_id ?? null, status: result.status, repo: result.repo ?? null });
     return;
   }
 
@@ -120,5 +121,5 @@ run((input) => {
   state.leader_blocks[leader] = 0;
   state.deviations.push({ at: new Date().toISOString(), stage: leader, type: 'leader_result_converted_to_blocked', detail: reason });
   saveState(task, state);
-  appendEvent(task, { event: 'leader_result_converted', agent: leader, problems });
+  appendEvent(task, { event: 'leader_result_converted', agent: leader, agent_id: input.agent_id ?? null, problems });
 });
