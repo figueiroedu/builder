@@ -36,7 +36,7 @@ Test writer, Coder, Coder simplifier and Documenter, in this order (sequential, 
 
 1. `test-writer`: unit and integration tests before the code (TDD) and the e2e outside the cycle.
 2. `coder`: make the unit and integration tests pass.
-3. `coder-simplifier`: simplify without changing behavior (the TDD refactor).
+3. `coder-simplifier`: simplify without changing behavior (the TDD refactor). A round that removes code, tests or files is never skipped for being "only removals": the simplifier removes, in the same round, what existed only for them.
 4. `documenter`: documentation.
 
 When the spec has scenarios marked `TDD only`, call the `test-writer` again after the `coder` makes them pass, to delete those tests; their red and green output goes in your deliverable as the evidence of their criterion. If a test does not match its scenario, go back to the `test-writer`. If the scenario itself is wrong, return `blocked`. Every Executor must be listed in your result as `ran` or `skipped` with a reason.

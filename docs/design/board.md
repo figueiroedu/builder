@@ -744,6 +744,7 @@ The code changed by the Coder, with the tests passing.
 **Must do:**
 - Before changing any code, check whether an ADR exists on that specific topic and follow it
 - In the code changed in this task, remove duplication, dead code and unnecessary abstractions
+- When the round removes code, tests or files, search the repository for what existed only for them (config entries and globs, parameters and options, exports, helpers, dependencies, scripts) and remove it in the same round
 - Align names and structure with the ADRs and the repository's pattern
 - Do not touch code outside the task's scope
 - Run the tests after each change; if something breaks, undo the change
