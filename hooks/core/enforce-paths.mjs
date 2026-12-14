@@ -2,7 +2,7 @@ import path from 'node:path';
 import { UNKNOWN_CALLER, activeTask, builderRoot, callerOf, classifyPath, denyTool, isBuilderTarget, isMaintenance, loadFlow, loadState, realResolve, repoIdentity, run } from './lib.mjs';
 
 const EXCLUDE = /[\\/]\.git[\\/]info[\\/]exclude$/;
-const PROTECTED_STATE_KEYS = ['"stages"', '"verdict"', 'rounds', 'consecutive_rejections', 'by_repo', 'leader_blocks', 'harness_improver_called'];
+const PROTECTED_STATE_KEYS = ['"stages"', '"verdict"', 'rounds', 'consecutive_rejections', 'returned_to', 'by_repo', 'leader_blocks', 'harness_improver_called'];
 
 function targetOf(input) {
   const toolInput = input.tool_input || {};

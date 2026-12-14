@@ -18,10 +18,11 @@ function gateProblem(flow, state, child) {
     if (index === gateIndex + 1 && !state.plan_approved) {
       return `the plan is not approved by the user yet, so "${child}" cannot be dispatched`;
     }
-    const entry = state.stages[child];
-    const limit = flow.leaders[child].strike_limit;
-    if (limit && entry && entry.consecutive_rejections >= limit) {
-      return `stage "${child}" has ${entry.consecutive_rejections} consecutive rejections; ask the user and wait for a user prompt before dispatching it again`;
+    for (const [stage, config] of Object.entries(flow.leaders)) {
+      const entry = state.stages[stage];
+      if (config.strike_limit && entry?.returned_to === child && entry.consecutive_rejections >= config.strike_limit) {
+        return `stage "${stage}" rejected ${entry.consecutive_rejections} consecutive times; ask the user and wait for their answer before sending the work back to "${child}"`;
+      }
     }
     return null;
   }

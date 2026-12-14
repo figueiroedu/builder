@@ -74,7 +74,10 @@ function record(flow, state, leader, result) {
     entry.by_repo = { ...(entry.by_repo || {}), [result.repo]: result.status };
   }
   if (config.strike_limit) {
-    if (result.status === 'rejected') entry.consecutive_rejections += 1;
+    if (result.status === 'rejected') {
+      entry.consecutive_rejections += 1;
+      entry.returned_to = result.return_to;
+    }
     if (result.status === 'approved') entry.consecutive_rejections = 0;
   }
   if (!entry.rounds) entry.rounds = 1;

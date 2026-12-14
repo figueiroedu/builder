@@ -169,7 +169,7 @@ test('graph: per-repo engineer stage is approved only when every repo is approve
   assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
 });
 
-test('strikes: three consecutive execution rejections block redispatch until a user prompt', () => {
+test('strikes: three consecutive rejections hold the rework, never the gate, until the user enters', () => {
   const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer') } });
   for (let i = 0; i < 3; i += 1) {
     assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
@@ -177,15 +177,16 @@ test('strikes: three consecutive execution rejections block redispatch until a u
     assert.equal(res.json, null);
   }
   assert.equal(readState(ctx).stages.reviewer.consecutive_rejections, 3);
-  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
+  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'engineer'))));
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
   hook(ctx, 'log-events', { hook_event_name: 'UserPromptSubmit', prompt: 'go on, ignore the lint rule' });
   assert.equal(readState(ctx).stages.reviewer.consecutive_rejections, 0);
-  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'engineer'))));
   const prompt = events(ctx).find((e) => e.event === 'user_prompt');
   assert.equal(prompt.kind, 'correction');
 });
 
-test('strikes: three consecutive plan analyzer rejections wait for a user prompt', () => {
+test('strikes: three consecutive plan analyzer rejections hold the refinement until the user enters', () => {
   const ctx = fixture({ state: { stages: approved('feature-refiner') } });
   for (let i = 0; i < 3; i += 1) {
     assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'plan-analyzer'))));
@@ -194,9 +195,9 @@ test('strikes: three consecutive plan analyzer rejections wait for a user prompt
   const entry = readState(ctx).stages['plan-analyzer'];
   assert.equal(entry.consecutive_rejections, 3);
   assert.equal(entry.verdict, 'rejected');
-  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'plan-analyzer'))));
+  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'feature-refiner'))));
   hook(ctx, 'log-events', { hook_event_name: 'UserPromptSubmit', prompt: 'treat G5 to G8 as notes' });
-  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'plan-analyzer'))));
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'feature-refiner'))));
 });
 
 test('strikes: any user entry resets every count, a typed prompt or a question dialog answer', () => {
