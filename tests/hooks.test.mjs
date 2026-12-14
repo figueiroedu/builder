@@ -199,6 +199,22 @@ test('strikes: three consecutive plan analyzer rejections wait for a user prompt
   assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'plan-analyzer'))));
 });
 
+test('strikes: any user entry resets every count, a typed prompt or a question dialog answer', () => {
+  const rejected = (n) => ({ verdict: 'rejected', rounds: n, consecutive_rejections: n, last_reason: null });
+  const ctx = fixture({ state: { stages: { 'plan-analyzer': rejected(1), reviewer: rejected(2) } } });
+  hook(ctx, 'log-events', { hook_event_name: 'UserPromptSubmit', prompt: 'keep going' });
+  let { stages } = readState(ctx);
+  assert.equal(stages['plan-analyzer'].consecutive_rejections, 0);
+  assert.equal(stages.reviewer.consecutive_rejections, 0);
+  writeState(ctx, { stages: { reviewer: rejected(2) } });
+  hook(ctx, 'log-events', { hook_event_name: 'PostToolUse', tool_name: 'AskUserQuestion', tool_input: {}, tool_response: { answers: { Q1: 'A' } } });
+  ({ stages } = readState(ctx));
+  assert.equal(stages.reviewer.consecutive_rejections, 0);
+  const answer = events(ctx).filter((e) => e.event === 'user_prompt').pop();
+  assert.equal(answer.kind, 'question_answer');
+  assert.match(answer.prompt, /Q1/);
+});
+
 test('leader result: valid blocks record the verdict, approval clears strikes', () => {
   const ctx = fixture({ state: { stages: { ...approved(...PLAN, 'engineer'), reviewer: { verdict: 'rejected', rounds: 2, consecutive_rejections: 2 } } } });
   const res = hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer')));
