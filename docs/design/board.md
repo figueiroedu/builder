@@ -473,6 +473,7 @@ The code map (Code explorer) and the rules (Pattern reader).
 - Decide where each part goes, which contracts are new or change, and the structure, in each repository involved
 - Justify each decision with the corresponding ADR or pattern
 - When no ADR covers a decision, write a draft of a new ADR and mark it as a question for the user; if approved, the ADR goes in the same PR as the task
+- A draft ADR holds only the rules the task needs; it never adds a rule requiring shipped tests of tooling, configuration or the delivery
 - Break large tasks into parts that can be delivered and tested independently
 
 **Deliverable:**
@@ -529,6 +530,7 @@ The acceptance criteria, the code map (with the existing tests) and the rules.
 - Keep the e2e scenarios separate: they stay outside the TDD cycle and serve to guarantee the delivery and protect against future regressions
 - Size the scenarios to the change; a criterion proven by a command gets the command and its expected result in one line, while starting, waiting for and polling the application is the Tester's work
 - Prove a removal without shipping a test about it: a command (search or absent path), or a scenario marked `TDD only` that is deleted once it passes; a behavior that must remain is tested on what still exists, and a test that only covers removed code goes with it
+- Shipped tests cover the product's behavior; configuration, tooling and the state of the setup are proven by commands in Delivery validation, never by shipped tests or fixtures
 
 **Deliverable:**
 
@@ -654,6 +656,7 @@ The acceptance criteria, the test scenarios and each repository's spec.
 **Must do:**
 - Build the criterion × scenario table: every criterion has at least one scenario, except a criterion that only removes something, which may be proven by a command
 - Check that no shipped scenario names what the task removes, and never ask for a test of a removed path to close a gap
+- Check that every shipped scenario tests product behavior; configuration, tooling and setup state belong in Delivery validation
 - Check the level: unit for business rules, integration for contracts, API and BFF, e2e for critical journeys
 - Check that the TDD cycle uses only unit and integration tests and that the e2e tests are separate
 - Accept "not applicable" for e2e only with a justification (e.g. an infra or backend repository with no user journey); a repository with a front end requires e2e on the critical journeys
@@ -796,6 +799,7 @@ The change, the repository's spec and the Engineer's report.
 - Check that the tests verify behavior, not internal details
 - Check that no existing test was deleted or loosened, except a test that only covered code the task removes
 - Flag, as blocking, a shipped test that names what the task removes, even to assert that it is gone
+- Flag, as blocking, a shipped test or fixture whose subject is configuration, tooling or the state of the setup
 - Check the coverage of the changed code when the ADRs define a target
 
 **Deliverable:**

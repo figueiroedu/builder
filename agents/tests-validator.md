@@ -23,6 +23,7 @@ The change, the repository spec and the Engineer's report.
 - Check that the tests verify behavior, not internal details
 - Check that no test that already existed was deleted or loosened, except a test or test row that only covered code the task removes
 - Flag, as blocking, a shipped test or test row that names what the task removes (a removed path, class or option), even to assert that it is gone
+- Flag, as blocking, a shipped test, test row or fixture whose subject is configuration, tooling or the state of the setup (a file or script exists, a config value or script string, CI or README text, version pins, a page that renders nothing, the shape of a class): proving the delivery is the Tester's job, through Delivery validation
 - Check the coverage of the changed code when the ADRs define a target
 
 ## Deliverable
