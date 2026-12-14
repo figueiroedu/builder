@@ -1087,6 +1087,7 @@ The worktrees of each changed repository, the baseline worktrees at the target b
 - Before running, read the testing ADRs (commands, coverage, environment)
 - Run each repository's full suite with its commands: unit, integration and e2e, not only the task's tests; never open the browser (that belongs to the Test executor)
 - Ensure nothing was loosened: no test skipped (skip, only, todo), deleted or disabled (a test removed together with the only code it covered is not loosening), no assert commented out, no coverage target or lint rule lowered
+- Run the gates on a clean copy of the delivery after a fresh install, so a generated or ignored file left in the checkout cannot make a gate pass
 - Treat a flaky test as a failure: do not rerun until it passes
 - Compare with the target branch: a test that passed there and fails here is a regression
 

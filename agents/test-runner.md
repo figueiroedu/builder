@@ -21,6 +21,7 @@ The worktrees of each changed repository, the baseline worktree of each one at t
 - Before running, read the testing ADRs (commands, coverage, environment)
 - Run the full suite of each repository with the repository's commands: unit, integration and e2e, not only the task's tests. Never open the browser yourself: browser checks belong to the Test executor
 - Ensure nothing is loosened: no skipped test (skip, only, todo), deleted or disabled test (a test removed together with the only code it covered is not loosening), no commented-out assert, no coverage target or lint rule lowered
+- Run the gates on a clean copy of the delivery (the files git would commit, then a fresh install such as `npm ci`), never on the working checkout alone: a generated or ignored file left there (build output, generated type declarations, caches) can make a gate pass that fails on a fresh clone and in CI
 - Treat a flaky test as a failure: do not rerun until it passes
 - Compare with the target branch by running the failing tests in the baseline worktree: a test that passed there and fails here is a regression
 
