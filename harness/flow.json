@@ -29,7 +29,6 @@
       "model": "opus",
       "color": "cyan",
       "phase": "planning",
-      "strike_limit": null,
       "executors": [
         "task-analyzer",
         "us-analyzer",
@@ -73,7 +72,6 @@
       "model": "opus",
       "color": "pink",
       "phase": "planning",
-      "strike_limit": 3,
       "executors": [
         "context-validator",
         "ambiguity-hunter",
@@ -98,7 +96,6 @@
       "model": "opus",
       "color": "green",
       "phase": "execution",
-      "strike_limit": 3,
       "executors": [
         "test-writer",
         "coder",
@@ -127,7 +124,6 @@
       "model": "opus",
       "color": "red",
       "phase": "execution",
-      "strike_limit": 3,
       "executors": [
         "tests-validator",
         "pattern-validator",
@@ -158,7 +154,6 @@
       "model": "opus",
       "color": "orange",
       "phase": "execution",
-      "strike_limit": 3,
       "executors": [
         "access-controller",
         "secret-hunter",
@@ -183,7 +178,6 @@
       "model": "opus",
       "color": "blue",
       "phase": "execution",
-      "strike_limit": 3,
       "executors": [
         "test-runner",
         "test-executor",
@@ -208,7 +202,6 @@
       "model": "opus",
       "color": "purple",
       "phase": "execution",
-      "strike_limit": 3,
       "executors": [
         "committer",
         "pr-opener",
@@ -574,7 +567,8 @@
     ]
   },
   "limits": {
-    "execution_consecutive_rejections": 3,
+    "stall_attempts": 2,
+    "rejection_ceiling": 8,
     "leader_result_max_blocks": 3
   },
   "maintenance": {

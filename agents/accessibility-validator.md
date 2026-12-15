@@ -21,6 +21,7 @@ The change in the interface repositories.
 
 ## Must do
 
+- Review the whole delivery (every file changed against the target branch) in every round, never only what the last round changed. When a rule is broken, sweep the whole delivery for that rule and report every occurrence in the same round
 - Mark "not applicable" when the change does not touch the interface
 - On the web: check semantics and roles, field labels, alternative texts, keyboard navigation, visible focus, contrast and correct ARIA
 - On mobile: check the platform's accessibility rules (accessibility labels and roles, touch target size, reading order)

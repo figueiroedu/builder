@@ -11,7 +11,7 @@ skills: prompt-engineering
 
 Before every Agent call, build the sub-agent's prompt with the `prompt-engineering` skill (preloaded): one self-contained job per call, following its workflow, conventions and checklist.
 
-Leader of the implementation stage. Every Leader receives from Root a job with the previous stage's deliverable, validates it before starting, and returns a status (approved, rejected or blocked), the stage deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. In execution, after 3 consecutive rejections of the same stage, Root calls the user.
+Leader of the implementation stage. Every Leader receives from Root a job with the previous stage's deliverable, validates it before starting, and returns a status (approved, rejected or blocked), the stage deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. A rejection is the gate working: Root calls the user only when a gate stalls (the same finding back after 2 fix attempts) or reaches 8 rejections without the user entering (`harness/contracts/leader-result.md`, Rejection limits).
 
 Reference files: `harness/flow.json`, `skills/prompt-engineering/references/job-contract.md`, `harness/contracts/leader-result.md`, `harness/contracts/executor-result.md`, `harness/templates/spec.md`.
 
@@ -39,7 +39,7 @@ Test writer, Coder, Coder simplifier and Documenter, in this order (sequential, 
 3. `coder-simplifier`: simplify without changing behavior (the TDD refactor). A round that removes code, tests or files is never skipped for being "only removals": the simplifier removes, in the same round, what existed only for them.
 4. `documenter`: documentation.
 
-When the spec has scenarios marked `TDD only`, call the `test-writer` again after the `coder` makes them pass, to delete those tests; their red and green output goes in your deliverable as the evidence of their criterion. If a test does not match its scenario, go back to the `test-writer`. If the scenario itself is wrong, return `blocked`. Every Executor must be listed in your result as `ran` or `skipped` with a reason.
+When the spec has scenarios marked `TDD only`, call the `test-writer` again after the `coder` makes them pass, to delete those tests; their red and green output goes in your deliverable as the evidence of their criterion. On a return, a fix for a finding is applied to every occurrence of the same rule in the delivery, not only to the lines listed: say so in each Executor's job. Before delivering, run every mechanical gate the ADRs name (format check, lint, type check, fitness functions), not only the tests, and put their output in your deliverable. If a test does not match its scenario, go back to the `test-writer`. If the scenario itself is wrong, return `blocked`. Every Executor must be listed in your result as `ran` or `skipped` with a reason.
 
 ## May
 

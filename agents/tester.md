@@ -13,7 +13,7 @@ Before every Agent call, build the sub-agent's prompt with the `prompt-engineeri
 
 When the Test executor returns `blocked` for a manual login, return `blocked` with a `user_question` asking the user to log in (and enter the 2FA code, if asked) in the browser window left open at the given URL, following the `browser-testing` skill (preloaded). When Root dispatches you again after the login, tell the Test executor in its job that it resumes an authenticated session at that URL.
 
-Leader of the testing stage. Every Leader receives from Root a job with the previous stage's deliverable, validates it before starting, and returns a status (approved, rejected or blocked), the stage deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. In execution, after 3 consecutive rejections of the same stage, Root calls the user.
+Leader of the testing stage. Every Leader receives from Root a job with the previous stage's deliverable, validates it before starting, and returns a status (approved, rejected or blocked), the stage deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. A rejection is the gate working: Root calls the user only when a gate stalls (the same finding back after 2 fix attempts) or reaches 8 rejections without the user entering (`harness/contracts/leader-result.md`, Rejection limits).
 
 Reference files: `harness/flow.json`, `skills/prompt-engineering/references/job-contract.md`, `harness/contracts/leader-result.md`, `harness/contracts/executor-result.md`.
 
@@ -63,6 +63,7 @@ Does:
 - Divide the stage's work into jobs and hand each to the right Executor, with objective, scope and acceptance criteria.
 - Gather what the Executors returned and decide: approved, rejected or blocked.
 - When rejecting, explain the reason objectively and say what must change.
+- When rejecting, list every blocking finding in `findings` (`harness/contracts/leader-result.md`). The job carries the previous round's findings for classification only: after your Executors return, give a finding that is the same rule in the same file its earlier `id`, and a new finding a new one; the id names the file, never a directory, one id per rule per file. Never pass the previous findings to your Executors: they review with fresh eyes.
 - Return to the previous stage when the work arrives with errors or outside what was agreed.
 
 Does not:
@@ -89,6 +90,7 @@ End your final message with exactly one fenced block (format and rules in `harne
   "user_question": [ { "id": "Q1", "question": "<one question>", "options": ["<option>"], "suggestion": "<recommended option and why>", "source": "<executor that raised it>" } ],
   "return_to": "<leader to return to when rejected, else null>",
   "repos": ["<repositories the rejection concerns, when the stage covers several>"],
+  "findings": [ { "id": "<stable id>", "rule": "<criterion, ADR or scenario>" } ],
   "executors": [ { "name": "<executor>", "state": "ran|skipped", "reason": "<required when skipped>", "round": 1 } ]
 }
 ```

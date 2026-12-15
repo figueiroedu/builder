@@ -2,7 +2,7 @@ import path from 'node:path';
 import { UNKNOWN_CALLER, activeTask, builderRoot, callerOf, classifyPath, denyTool, isBuilderTarget, isMaintenance, loadFlow, loadState, realResolve, repoIdentity, run } from './lib.mjs';
 
 const EXCLUDE = /[\\/]\.git[\\/]info[\\/]exclude$/;
-const PROTECTED_STATE_KEYS = ['"stages"', '"verdict"', 'rounds', 'consecutive_rejections', 'returned_to', 'by_repo', 'leader_blocks', 'harness_improver_called'];
+const PROTECTED_STATE_KEYS = ['"stages"', '"verdict"', 'rounds', 'rejections', 'stalled', 'finding_rounds', 'returned_to', 'by_repo', 'leader_blocks', 'harness_improver_called'];
 
 function targetOf(input) {
   const toolInput = input.tool_input || {};
@@ -43,13 +43,13 @@ function stateProblem(input, abs, task) {
     const defaults = { stages: {}, leader_blocks: {}, harness_improver_called: false };
     const same = (key) => JSON.stringify(canonical(next[key] ?? defaults[key])) === JSON.stringify(canonical(current[key] ?? defaults[key]));
     if (!Object.keys(defaults).every(same)) {
-      return 'verdicts, rounds and strikes in state.json are written only by hooks';
+      return 'verdicts, rounds and rejection counts in state.json are written only by hooks';
     }
     return null;
   }
   const touched = `${toolInput.old_string || ''}${toolInput.new_string || ''}`;
   if (PROTECTED_STATE_KEYS.some((key) => touched.includes(key))) {
-    return 'verdicts, rounds and strikes in state.json are written only by hooks';
+    return 'verdicts, rounds and rejection counts in state.json are written only by hooks';
   }
   return null;
 }

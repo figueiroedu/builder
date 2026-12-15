@@ -33,7 +33,7 @@ Every dispatch in the Builder is a job: the unit of work handed from one layer t
 
 **Full reasons on re-runs.** When a stage runs again, copy the rejecting Leader's reason verbatim, together with the criterion, ADR or finding it is tied to, the round number, and what must not regress. Do not summarize a rejection.
 
-**Fresh eyes on review.** Reviewer, Security Auditor and Tester executors start every round without the previous round's opinions. Give them the change, the plan and the rules, never the earlier verdicts. Only the Engineer side receives the rejection reasons.
+**Fresh eyes on review.** Reviewer, Security Auditor and Tester executors start every round without the previous round's opinions. Give them the change, the plan and the rules, never the earlier verdicts or findings. Only the Engineer side receives the rejection reasons. A gate's Leader (Plan Analyzer, Reviewer, Security Auditor, Tester, Task finisher), on a round after its own rejection, receives the previous round's `findings` in `input`, `id` and `rule` only, for one purpose: keeping the `id` of a finding that is the same rule in the same file (the plan section, for the Plan Analyzer). It compares only after its Executors return and never forwards them. It does not receive the previous verdict's reasoning, improvements or opinions; the Plan Analyzer keeps receiving its previous verdict, as its own definition says.
 
 **Exact return format.** End every prompt by naming the block the sub-agent must end with: `builder-result` for a Leader (`harness/contracts/leader-result.md`) or `executor-result` for an Executor (`harness/contracts/executor-result.md`). Ask for evidence (commands and outputs, files and lines), not for a narrative.
 
@@ -49,7 +49,7 @@ Every dispatch in the Builder is a job: the unit of work handed from one layer t
 - [ ] Acceptance criteria or scenario IDs are copied, not paraphrased.
 - [ ] Every path is concrete and exists, or is the path to create.
 - [ ] Outside material is wrapped in named tags and marked as data.
-- [ ] A re-run carries the full reason, the round and what must not regress; a review round carries no previous verdicts.
+- [ ] A re-run carries the full reason, the round and what must not regress. A gate's Leader after its own rejection gets the previous `findings` (`id` and `rule`) in `input` and nothing else of the earlier verdict (the Plan Analyzer also gets its previous verdict); its Executors get no previous verdict or finding.
 - [ ] The relevant ADRs and patterns are referenced.
 - [ ] The prompt names the result block the sub-agent must end with.
 - [ ] Nothing in the prompt depends on context the sub-agent does not have.

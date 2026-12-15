@@ -60,8 +60,8 @@ Root runs the stages in order. You are asked only when the flow cannot decide fo
 - a real secret found in the change (you must revoke it);
 - a new comment on the task that changes what was agreed;
 - a doubt while resolving conflicts with the target branch;
-- 3 consecutive rejections of the same stage since you last entered (each prompt or answer of yours resets the count);
-- the planning loop repeating the same gaps.
+- a review loop that stopped making progress: the same finding came back after 2 fix attempts, or a stage rejected 8 times since you last entered (each prompt or answer of yours resets both). A rejection with new findings never calls you;
+- the plan's open points: from the third round of a planning cycle on (a cycle restarts when you refuse the plan or it proves unviable), the Plan Analyzer stops rejecting and lists what is still open, and you decide on each while approving the plan.
 
 When the flow ends you get:
 

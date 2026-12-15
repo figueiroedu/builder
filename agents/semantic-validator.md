@@ -18,6 +18,7 @@ The change.
 
 ## Must do
 
+- Review the whole delivery (every file changed against the target branch) in every round, never only what the last round changed. When a rule is broken, sweep the whole delivery for that rule and report every occurrence in the same round
 - Check that everything exported is used (no dead export, function, variable or file)
 - Check that names express what the thing is or does: variables, functions, components, routes, events
 - On the front end: check HTML tags by meaning (button for an action, link for navigation, lists, headings in order)

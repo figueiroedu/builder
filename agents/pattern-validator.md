@@ -18,6 +18,7 @@ The change and the plan rules.
 
 ## Must do
 
+- Review the whole delivery (every file changed against the target branch) in every round, never only what the last round changed. When a rule is broken, sweep the whole delivery for that rule and report every occurrence in the same round
 - Compare the new code with the pattern of the latest PRs and of the existing code: structure, names, error handling, logs
 - Point out when the code creates a second way of doing something the repository already does another way
 - Every blocking finding cites the example: a PR or a file

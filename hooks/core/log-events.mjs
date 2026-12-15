@@ -7,11 +7,12 @@ const NOTIFICATION_LIMIT = 200;
 const SYSTEM_PROMPT = /^\s*<(agent-message|task-notification)[\s>]/;
 const QUESTION_TOOL = 'AskUserQuestion';
 
-function releaseStrikes(state) {
+function releaseLimits(state) {
   const released = [];
   for (const [stage, entry] of Object.entries(state.stages)) {
-    if (entry?.consecutive_rejections > 0) {
-      entry.consecutive_rejections = 0;
+    if (entry?.rejections > 0 || entry?.stalled) {
+      entry.rejections = 0;
+      entry.stalled = false;
       released.push(stage);
     }
   }
@@ -47,9 +48,9 @@ run((input) => {
       prompt: String(input.prompt || '').slice(0, PROMPT_LIMIT)
     });
     if (answering) state.awaiting_user = false;
-    const released = releaseStrikes(state);
+    const released = releaseLimits(state);
     if (released.length || answering) saveState(task, state);
-    if (released.length) appendEvent(task, { event: 'strikes_released', stages: released });
+    if (released.length) appendEvent(task, { event: 'limits_released', stages: released });
     return;
   }
   if (name === 'PostToolUse' && input.tool_name === QUESTION_TOOL) {
@@ -59,11 +60,11 @@ run((input) => {
       stage: state.stage,
       prompt: JSON.stringify(input.tool_response ?? '').slice(0, PROMPT_LIMIT)
     });
-    const released = releaseStrikes(state);
-    if (released.length) {
-      saveState(task, state);
-      appendEvent(task, { event: 'strikes_released', stages: released });
-    }
+    const answering = state.awaiting_user === true;
+    if (answering) state.awaiting_user = false;
+    const released = releaseLimits(state);
+    if (released.length || answering) saveState(task, state);
+    if (released.length) appendEvent(task, { event: 'limits_released', stages: released });
     return;
   }
   if (name === 'PostToolUse' && input.tool_name === 'Bash') {
