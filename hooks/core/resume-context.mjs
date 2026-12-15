@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { activeLine, activeTask, addContext, loadFlow, loadState, run, runDir, verdictOf } from './lib.mjs';
+import { activeLine, activeTask, addContext, loadFlow, loadState, parentState, run, runDir, sliceStates, verdictOf } from './lib.mjs';
 
 const STALE_MS = 24 * 60 * 60 * 1000;
 
@@ -33,6 +33,14 @@ run((input) => {
   for (const stage of flow.pipeline) {
     const entry = state.stages[stage] || {};
     lines.push(`- ${stage}: verdict=${verdictOf(flow, state, stage) ?? 'none'} rounds=${entry.rounds ?? 0} rejections=${entry.rejections ?? 0}${entry.stalled ? ' stalled' : ''}${entry.last_reason ? ` last_reason=${entry.last_reason}` : ''}`);
+  }
+  if (state.parent) lines.push(`Slice ${state.slice ?? task} of parent run ${state.parent} (breakdown: runs/${state.parent}/breakdown.md)`);
+  const slices = sliceStates(state.parent ? parentState(state) : state);
+  if (slices.length) {
+    lines.push('Slices:');
+    for (const slice of slices) {
+      lines.push(`- ${slice.id} (run ${slice.run}): task-finisher=${verdictOf(flow, slice.state, 'task-finisher') ?? 'none'} report_written=${slice.state.report_written}`);
+    }
   }
   if (state.deviations.length) lines.push(`Deviations recorded: ${state.deviations.length}`);
   const old = input.source === 'startup' || ageMs(task) > STALE_MS;

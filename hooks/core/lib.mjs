@@ -117,7 +117,8 @@ function defaultState(task) {
     harness_improver_called: false,
     report_written: false,
     deviations: [],
-    leader_blocks: {}
+    leader_blocks: {},
+    slices: []
   };
 }
 
@@ -133,6 +134,7 @@ export function loadState(task) {
   state.repos = state.repos || {};
   state.deviations = state.deviations || [];
   state.leader_blocks = state.leader_blocks || {};
+  state.slices = Array.isArray(state.slices) ? state.slices : [];
   return state;
 }
 
@@ -152,7 +154,19 @@ export function stageOf(state, name) {
   return state.stages[name];
 }
 
+export function parentState(state) {
+  return TASK_ID.test(state?.parent || '') ? loadState(state.parent) : null;
+}
+
+export function sliceStates(state) {
+  return (state?.slices || [])
+    .filter((slice) => TASK_ID.test(slice?.run || ''))
+    .map((slice) => ({ id: slice.id ?? slice.run, run: slice.run, state: loadState(slice.run) }));
+}
+
 export function verdictOf(flow, state, name) {
+  const parent = name === flow.slicing?.leader ? parentState(state) : null;
+  if (parent) return parent.stages[name]?.verdict ?? null;
   const stage = state.stages[name];
   if (!stage) return null;
   if (!flow.leaders[name]?.per_repo) return stage.verdict ?? null;

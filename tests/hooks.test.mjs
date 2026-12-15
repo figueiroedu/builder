@@ -68,7 +68,7 @@ const denied = (res) => res.json?.hookSpecificOutput?.permissionDecision === 'de
 const blocked = (res) => res.json?.decision === 'block';
 
 const approved = (...names) => Object.fromEntries(names.map((n) => [n, { verdict: 'approved', rounds: 1, rejections: 0, last_reason: null }]));
-const PLAN = ['feature-refiner', 'plan-analyzer'];
+const PLAN = ['task-splitter', 'feature-refiner', 'plan-analyzer'];
 
 const agentCall = (caller, child) => ({
   hook_event_name: 'PreToolUse',
@@ -245,7 +245,7 @@ test('limits: the rejection ceiling holds the rework until the user enters', () 
 });
 
 test('limits: a plan analyzer round that approves with open points never holds the refinement', () => {
-  const ctx = fixture({ state: { stages: approved('feature-refiner') } });
+  const ctx = fixture({ state: { stages: approved('task-splitter', 'feature-refiner') } });
   reject(ctx, 'plan-analyzer', ['G1', 'G2'], 'p0', 'feature-refiner');
   reject(ctx, 'plan-analyzer', ['G1'], 'p1', 'feature-refiner');
   assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'feature-refiner'))));
@@ -625,7 +625,7 @@ test('stop: finished run needs the report on disk and the improver call', () => 
 });
 
 test('stop: a blocked flow still requires the report and the improver call', () => {
-  const stages = { ...approved('feature-refiner'), 'plan-analyzer': { verdict: 'blocked' } };
+  const stages = { ...approved('task-splitter', 'feature-refiner'), 'plan-analyzer': { verdict: 'blocked' } };
   const ctx = fixture({ state: { stages } });
   const res = hook(ctx, 'guard-root-stop', { hook_event_name: 'Stop' });
   assert.ok(blocked(res));
@@ -770,7 +770,7 @@ test('cursor adapter: shell, subagent and stop events translate to native respon
   const spawn = adapter(ctx, 'cursor', 'enforce-graph', { hook_event_name: 'subagentStart', subagent_type: 'engineer', subagent_id: 'x', task: 'go', conversation_id: 'c' });
   assert.equal(spawn?.permission, 'deny');
   assert.equal(adapter(ctx, 'cursor', 'enforce-graph', { hook_event_name: 'subagentStart', subagent_type: 'not-in-flow', conversation_id: 'c' })?.permission, 'deny');
-  assert.equal(adapter(ctx, 'cursor', 'enforce-graph', { hook_event_name: 'subagentStart', subagent_type: 'feature-refiner', conversation_id: 'c' })?.permission, 'allow');
+  assert.equal(adapter(ctx, 'cursor', 'enforce-graph', { hook_event_name: 'subagentStart', subagent_type: 'task-splitter', conversation_id: 'c' })?.permission, 'allow');
   const leader = adapter(ctx, 'cursor', 'enforce-leader-result', { hook_event_name: 'subagentStop', subagent_type: 'reviewer', status: 'completed', summary: 'no block', loop_count: 0 });
   assert.match(leader?.followup_message || '', /builder-result/);
   const stopped = adapter(ctx, 'cursor', 'guard-root-stop', { hook_event_name: 'stop', status: 'completed', loop_count: 0 });
@@ -790,4 +790,91 @@ test('codex adapter: patches to state.json are checked by content, moves and unp
 test('cursor adapter: an aborted stop never starts a follow-up loop', () => {
   const ctx = fixture({ state: {} });
   assert.equal(adapter(ctx, 'cursor', 'guard-root-stop', { hook_event_name: 'stop', status: 'aborted', loop_count: 0 }), null);
+});
+
+function writeRun(ctx, run, state) {
+  fs.mkdirSync(path.join(ctx.builder, 'runs', run), { recursive: true });
+  fs.writeFileSync(path.join(ctx.builder, 'runs', run, 'state.json'), JSON.stringify({ task: run, stages: {}, repos: {}, deviations: [], leader_blocks: {}, ...state }));
+}
+
+function activate(ctx, run) {
+  fs.writeFileSync(path.join(ctx.builder, 'runs', '.active'), `${run}\n`);
+}
+
+const SLICES = [{ id: '01-a', run: `${TASK}.01-a` }, { id: '02-b', run: `${TASK}.02-b` }];
+const FINISHED = approved('feature-refiner', 'plan-analyzer', 'engineer', 'reviewer', 'security-auditor', 'tester', 'task-finisher');
+
+function splitFixture() {
+  const ctx = fixture({ state: { stages: approved('task-splitter'), slices: SLICES } });
+  writeRun(ctx, SLICES[0].run, { parent: TASK, slice: '01-a' });
+  writeRun(ctx, SLICES[1].run, { parent: TASK, slice: '02-b' });
+  return ctx;
+}
+
+test('slices: a split parent run dispatches only the splitter, never the slice stages', () => {
+  const ctx = splitFixture();
+  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'feature-refiner'))));
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'task-splitter'))));
+});
+
+test('slices: the feature refiner needs the splitter approved first', () => {
+  const ctx = fixture({ state: {} });
+  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'feature-refiner'))));
+  writeState(ctx, { stages: approved('task-splitter') });
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'feature-refiner'))));
+});
+
+test('slices: a slice run takes the splitter verdict from its parent and waits for the earlier slices', () => {
+  const ctx = splitFixture();
+  activate(ctx, SLICES[1].run);
+  const early = hook(ctx, 'enforce-graph', agentCall('root', 'feature-refiner'));
+  assert.ok(denied(early));
+  assert.match(JSON.stringify(early.json), /01-a/);
+  activate(ctx, SLICES[0].run);
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'feature-refiner'))));
+  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'task-splitter'))));
+  writeRun(ctx, SLICES[0].run, { parent: TASK, slice: '01-a', stages: FINISHED, report_written: true });
+  activate(ctx, SLICES[1].run);
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'feature-refiner'))));
+  writeRun(ctx, `${TASK}.03-c`, { parent: TASK, slice: '03-c' });
+  activate(ctx, `${TASK}.03-c`);
+  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'feature-refiner'))));
+});
+
+test('slices: a finished slice cannot stop the root while later slices or the parent close are pending', () => {
+  const ctx = splitFixture();
+  writeRun(ctx, SLICES[0].run, { parent: TASK, slice: '01-a', stages: FINISHED, report_written: true });
+  fs.writeFileSync(path.join(ctx.builder, 'runs', SLICES[0].run, 'report.md'), '# slice');
+  activate(ctx, SLICES[0].run);
+  const pending = hook(ctx, 'guard-root-stop', { hook_event_name: 'Stop' });
+  assert.ok(blocked(pending));
+  assert.match(pending.json.reason, /02-b/);
+  assert.doesNotMatch(pending.json.reason, /PROJ-1\.01-a\/report/);
+  writeRun(ctx, SLICES[1].run, { parent: TASK, slice: '02-b', stages: FINISHED, report_written: true });
+  const parentOpen = hook(ctx, 'guard-root-stop', { hook_event_name: 'Stop' });
+  assert.match(parentOpen.json.reason, /harness-improver/);
+  fs.writeFileSync(path.join(ctx.builder, 'runs', TASK, 'report.md'), '# task');
+  writeState(ctx, { report_written: true, harness_improver_called: true });
+  assert.equal(hook(ctx, 'guard-root-stop', { hook_event_name: 'Stop' }).json, null);
+  activate(ctx, TASK);
+  assert.equal(hook(ctx, 'guard-root-stop', { hook_event_name: 'Stop' }).json, null);
+});
+
+test('slices: a blocked slice ends the stack and the parent closes with its report and improver call', () => {
+  const ctx = splitFixture();
+  writeRun(ctx, SLICES[0].run, { parent: TASK, slice: '01-a', stages: { ...approved('feature-refiner'), 'plan-analyzer': { verdict: 'blocked' } }, report_written: true });
+  const res = hook(ctx, 'guard-root-stop', { hook_event_name: 'Stop' });
+  assert.ok(blocked(res));
+  assert.doesNotMatch(res.json.reason, /02-b/);
+  fs.writeFileSync(path.join(ctx.builder, 'runs', TASK, 'report.md'), '# task');
+  writeState(ctx, { report_written: true, harness_improver_called: true });
+  assert.equal(hook(ctx, 'guard-root-stop', { hook_event_name: 'Stop' }).json, null);
+});
+
+test('slices: resume shows the parent and the state of every slice', () => {
+  const ctx = splitFixture();
+  activate(ctx, SLICES[1].run);
+  const text = hook(ctx, 'resume-context', { hook_event_name: 'SessionStart', source: 'resume' }).json.hookSpecificOutput.additionalContext;
+  assert.match(text, /Slice 02-b of parent run PROJ-1/);
+  assert.match(text, /01-a \(run PROJ-1\.01-a\): task-finisher=none/);
 });
