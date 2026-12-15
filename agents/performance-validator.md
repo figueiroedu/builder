@@ -18,6 +18,7 @@ The change, the affected screens and endpoints, and the target branch.
 
 ## Must do
 
+- Review the whole delivery (every file changed against the target branch) in every round, never only what the last round changed. When a rule is broken, sweep the whole delivery for that rule and report every occurrence in the same round
 - Before reviewing, research the current performance best practices of the stack and version used in the repository (official documentation), instead of relying on a fixed list
 - On the front end:
   - Measure the lab metrics of the affected screens (LCP, CLS and TBT as the lab stand-in for INP, which needs real users) with a local build started as `skills/browser-testing/references/run-the-app.md` describes, and compare them with the same measurement in the baseline worktree; a regression is a finding. Stop every server you started

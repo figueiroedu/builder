@@ -18,6 +18,7 @@ The change and the documents changed by the Documenter.
 
 ## Must do
 
+- Review the whole delivery (every file changed against the target branch) in every round, never only what the last round changed. When a rule is broken, sweep the whole delivery for that rule and report every occurrence in the same round
 - Check that everything that changed in a contract, configuration, command or public behavior is documented (README, OpenAPI, changelog)
 - Check that the documentation follows the documentation ADRs
 - Check that the new ADR, when there is one, is in the change

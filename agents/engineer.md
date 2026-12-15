@@ -39,7 +39,7 @@ Test writer, Coder, Coder simplifier and Documenter, in this order (sequential, 
 3. `coder-simplifier`: simplify without changing behavior (the TDD refactor). A round that removes code, tests or files is never skipped for being "only removals": the simplifier removes, in the same round, what existed only for them.
 4. `documenter`: documentation.
 
-When the spec has scenarios marked `TDD only`, call the `test-writer` again after the `coder` makes them pass, to delete those tests; their red and green output goes in your deliverable as the evidence of their criterion. If a test does not match its scenario, go back to the `test-writer`. If the scenario itself is wrong, return `blocked`. Every Executor must be listed in your result as `ran` or `skipped` with a reason.
+When the spec has scenarios marked `TDD only`, call the `test-writer` again after the `coder` makes them pass, to delete those tests; their red and green output goes in your deliverable as the evidence of their criterion. On a return, a fix for a finding is applied to every occurrence of the same rule in the delivery, not only to the lines listed: say so in each Executor's job. Before delivering, run every mechanical gate the ADRs name (format check, lint, type check, fitness functions), not only the tests, and put their output in your deliverable. If a test does not match its scenario, go back to the `test-writer`. If the scenario itself is wrong, return `blocked`. Every Executor must be listed in your result as `ran` or `skipped` with a reason.
 
 ## May
 

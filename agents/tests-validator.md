@@ -18,6 +18,7 @@ The change, the repository spec and the Engineer's report.
 
 ## Must do
 
+- Review the whole delivery (every file changed against the target branch) in every round, never only what the last round changed. When a rule is broken, sweep the whole delivery for that rule and report every occurrence in the same round
 - Check that every scenario in the spec has a test, including the e2e ones; a `TDD only` scenario has its red and green output in the Engineer's report instead, and its test is gone
 - Look for tests that pass without proving anything: weak or missing asserts, skipped tests (skip or only), mocks that replace the very code under test
 - Check that the tests verify behavior, not internal details
