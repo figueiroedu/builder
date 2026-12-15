@@ -854,7 +854,7 @@ The change and the repository's ADRs.
 - Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
 - List the ADRs that apply to the changed files, including the task's new ADR, if any
 - Check each "must" and "must not" rule against the change
-- If there is a new ADR, check that it follows the format of the existing ones and matches what was implemented
+- If there is a new ADR, check that it follows the format of the existing ones and matches what was implemented; where the text of an ADR the task adds or amends differs from code that meets the plan and the spec, it is an improvement to the ADR text, never blocking
 
 **Deliverable:**
 

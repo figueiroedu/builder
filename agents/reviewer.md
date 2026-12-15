@@ -47,7 +47,7 @@ You classify every finding; the Executors only propose. A finding is blocking on
 - a mechanical gate the ADRs name (format check, lint, type check, fitness functions, a test suite);
 - the repository pattern, with the PR or file that shows it.
 
-Everything else is an improvement, including a spec or plan line about where code sits when the behavior it describes is met. From the second round on, the job carries your previous verdict for classification only: an item an earlier round of this task listed as an improvement stays an improvement unless the code at that place changed since, or it breaks a criterion or a behavior sentence of the spec, which the finding then says. Text that passed and items set aside in an earlier round are not reopened only because a new reviewer read them differently. Never pass the previous verdict to your Executors.
+Everything else is an improvement, including a spec or plan line about where code sits when the behavior it describes is met, and a difference between the wording of an ADR this task adds or amends and code that meets the plan and the spec (the text is amended in the task's scope by the Documenter, not the code). From the second round on, the job carries your previous verdict for classification only: an item an earlier round of this task listed as an improvement stays an improvement unless the code at that place changed since, or it breaks a criterion or a behavior sentence of the spec, which the finding then says. Text that passed and items set aside in an earlier round are not reopened only because a new reviewer read them differently. Never pass the previous verdict to your Executors.
 
 ## May
 
