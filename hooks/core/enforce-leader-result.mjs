@@ -4,6 +4,20 @@ const STATUSES = ['approved', 'rejected', 'blocked'];
 
 const text = (value) => typeof value === 'string' && value.trim().length > 0;
 
+const isGate = (flow, leader) => (flow.leaders[leader].returns_to || []).length > 0;
+
+function findingProblems(value) {
+  if (!Array.isArray(value) || !value.length) return ['findings must list every blocking finding as {id, rule} when rejected'];
+  const problems = [];
+  const ids = new Set();
+  value.forEach((item, i) => {
+    if (!item || !text(item.id) || !text(item.rule)) problems.push(`findings[${i}] needs an id and a rule`);
+    else if (ids.has(item.id)) problems.push(`findings[${i}] repeats the id "${item.id}"`);
+    else ids.add(item.id);
+  });
+  return problems;
+}
+
 function questionProblems(value) {
   if (value === null || value === undefined) return ['user_question must list the questions for the user when blocked waiting for the user'];
   if (!Array.isArray(value) || !value.length) return ['user_question must be a non-empty list of {id, question, options, suggestion, source}'];
@@ -39,6 +53,7 @@ function validate(flow, leader, raw, state) {
       problems.push(`return_to must be one of: ${allowed.join(', ')}`);
     }
     if (result.repos !== undefined && result.repos !== null && !Array.isArray(result.repos)) problems.push('repos must be a list of repository names');
+    if (isGate(flow, leader)) problems.push(...findingProblems(result.findings));
   }
   if (result.status === 'blocked' && result.user_question !== null && result.user_question !== undefined) {
     problems.push(...questionProblems(result.user_question));
@@ -73,14 +88,23 @@ function record(flow, state, leader, result) {
   if (config.per_repo && result.repo) {
     entry.by_repo = { ...(entry.by_repo || {}), [result.repo]: result.status };
   }
-  if (config.strike_limit) {
-    if (result.status === 'rejected') {
-      entry.consecutive_rejections += 1;
-      entry.returned_to = result.return_to;
-    }
-    if (result.status === 'approved') entry.consecutive_rejections = 0;
-  }
   if (!entry.rounds) entry.rounds = 1;
+  if (!isGate(flow, leader)) return null;
+  if (result.status === 'approved') {
+    entry.rejections = 0;
+    entry.stalled = false;
+    entry.finding_rounds = {};
+    return null;
+  }
+  if (result.status !== 'rejected') return null;
+  const earlier = entry.finding_rounds || {};
+  const findings = result.findings.map((item) => ({ id: item.id, attempts: earlier[item.id] || 0 }));
+  const stuck = findings.filter((item) => item.attempts >= flow.limits.stall_attempts).map((item) => item.id);
+  entry.finding_rounds = Object.fromEntries(findings.map((item) => [item.id, item.attempts + 1]));
+  entry.rejections = (entry.rejections || 0) + 1;
+  entry.returned_to = result.return_to;
+  if (stuck.length) entry.stalled = true;
+  return { findings, stalled: stuck };
 }
 
 run((input) => {
@@ -101,10 +125,10 @@ run((input) => {
 
   if (!problems.length) {
     state.leader_blocks[leader] = 0;
-    record(flow, state, leader, result);
+    const outcome = record(flow, state, leader, result);
     saveState(task, state);
     const executors = result.executors.map(({ name, state: ran, reason, round }) => ({ name, state: ran, reason: reason ?? null, round: round ?? null }));
-    appendEvent(task, { event: 'leader_result', agent: leader, agent_id: input.agent_id ?? null, status: result.status, repo: result.repo ?? null, executors });
+    appendEvent(task, { event: 'leader_result', agent: leader, agent_id: input.agent_id ?? null, status: result.status, repo: result.repo ?? null, executors, ...(outcome || {}) });
     return;
   }
 

@@ -70,7 +70,7 @@ Main agent, orchestrated by Claude Code. It runs on the model of the user's sess
 - At the end of each task, calls the Harness improver
 - Only advances when the stage's Leader returns approved, with evidence
 - Handles the returns (e.g. if the Reviewer rejects, the work goes back to the Engineer with the reason)
-- Calls the user when an execution stage or the Plan Analyzer rejects 3 times in a row, when a real secret is found, or when a new comment on the task changes what was agreed
+- Calls the user when a review loop stops making progress (the same finding back after 2 fix attempts, or 8 rejections of a stage without the user), when a real secret is found, or when a new comment on the task changes what was agreed
 
 **Does not:**
 - Generate or edit code, commit or open a PR
@@ -110,7 +110,7 @@ Sub-agents with a single responsibility.
 
 ## Leaders
 
-Every Leader receives from Root a job with the previous stage's deliverable, validates that deliverable before starting, and returns a status (approved, rejected or blocked), the stage's deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. After 3 consecutive rejections, in execution or by the Plan Analyzer, Root calls the user. From its second round on, the Plan Analyzer reviews only whether the earlier gaps closed and the text changed to close them.
+Every Leader receives from Root a job with the previous stage's deliverable, validates that deliverable before starting, and returns a status (approved, rejected or blocked), the stage's deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. A rejection is the gate working: Root calls the user only when a gate stalls (the same finding back after 2 fix attempts) or rejects 8 times since the user last entered, and then only the rework is held, never the gate. Each rejection lists its blocking findings with stable ids, so the hooks can tell a stall from new findings. From its second round on, the Plan Analyzer reviews only whether the earlier gaps closed and the text changed to close them; from the third round of a planning cycle on (a cycle restarts when the plan returns to planning for a reason other than its rejection: a refused plan, an open point to change, an unviable plan) it raises no new gap and approves, listing the gaps still open as open points that the user decides on when approving the plan, so planning never pauses for a rejection limit.
 
 ### Feature refiner
 
@@ -136,6 +136,7 @@ Task analyzer, US analyzer, Code explorer, Pattern reader, Architect, Gap analyz
 - Ask the user questions via Root, all in a single round, with options and a suggestion
 - Propose a draft of a new ADR when the decision is not covered
 - Break the task into smaller parts
+- After a Plan Analyzer rejection, re-run only the Executor that owns each gap and then the Plan writer, without the Gap analyzer's pre-check
 
 **May not:**
 - Change code
@@ -164,7 +165,7 @@ Entry gate of execution (Definition of Ready): ensures the plan is complete, una
 
 **Deliverable:**
 
-A verdict (approved, rejected or blocked) with the list of gaps. Only blocking findings reject the plan; advisory findings (wording, the exact form of a verification command, the final text of a comment or document the user did not dictate) go with the verdict as notes for the Engineer. When approved, Root presents the plan to the user; once the user also approves it, the plan becomes a frozen contract for the next stages.
+A verdict (approved, rejected or blocked) with the list of gaps. A gap blocks only when it changes what gets built or leaves a criterion without a way to prove it, and only blocking findings reject the plan; advisory findings (wording, the exact form of a verification command, the final text of a comment or document the user did not dictate) go with the verdict as notes for the Engineer. When approved, Root presents the plan to the user; once the user also approves it, the plan becomes a frozen contract for the next stages.
 
 **Executors:**
 
@@ -173,12 +174,12 @@ Context validator, Ambiguity hunter, Criteria validator and Test scenario valida
 **May:**
 - Reject and return with objective gaps, pointing to the section of the plan
 - Block when only the user can answer
-- Reject while blocking findings remain; after 3 consecutive rejections Root calls the user, whose decision on a gap is final for the gate
+- Reject while blocking findings remain, in the first two rounds of a planning cycle; from the third round of a cycle on, approve with the gaps still open as open points, on which the user's decision at the plan approval is final for the gate
 
 **May not:**
 - Rewrite or complete the plan
 - Change acceptance criteria
-- Approve with an open question
+- Approve with an open question (open points from the third round of a cycle on are gaps, not questions)
 
 **Returns:**
 
@@ -196,7 +197,7 @@ Implement one repository's spec with TDD, following the ADRs: first the tests, t
 
 **Deliverable:**
 
-Code and tests on the working branch, with a report per acceptance criterion: what changed, files changed, and the output of build, tests and lint (commands from the ADRs).
+Code and tests on the working branch, with a report per acceptance criterion: what changed, files changed, and the output of build, tests, lint and every other mechanical gate the ADRs name (format check, type check, fitness functions).
 
 **Executors:**
 
@@ -207,6 +208,7 @@ Test writer, Coder, Coder simplifier and Documenter, in this order; the Test wri
 - Create and change code, tests and documentation within the plan's scope
 - Run build, tests and lint
 - Return blocked to Root when the plan proves unviable
+- On a return, apply each fix to every occurrence of the same rule in the delivery, not only to the lines listed
 
 **May not:**
 - Change approved acceptance criteria or scenarios
@@ -240,7 +242,7 @@ Tests validator, Pattern validator, ADRs validator, Performance validator, Docum
 
 **May:**
 - Reject and return to the Engineer with actionable findings
-- Use new reviewers in every round
+- Use new reviewers in every round, each reviewing the whole delivery end to end, never only what the last round changed
 
 **May not:**
 - Fix code
@@ -500,8 +502,7 @@ The deliverables of all the previous executors.
 - Merge every executor's questions with its own into a single round, with options and a suggestion for each
 - One decision per question; a question approving a draft ADR lists each rule it adds or changes
 - After the answers, say which executors need to run again
-- In the final pre-check, after the Plan writer, check the finished plan against the mechanical checklist (Definition of Ready), failing only on blocking findings; the pre-check is advisory, the Plan Analyzer is the gate
-- After a Plan Analyzer rejection, the pre-check checks only that the rejection's gaps closed and nothing passing broke
+- In the final pre-check, after the Plan writer, check the finished plan against the mechanical checklist (Definition of Ready), failing only on blocking findings; the pre-check is advisory, the Plan Analyzer is the gate, and it does not run on a round that comes back from the Plan Analyzer
 
 **Deliverable:**
 
@@ -796,6 +797,7 @@ Ensure the tests prove what they claim to prove.
 The change, the repository's spec and the Engineer's report.
 
 **Must do:**
+- Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
 - Check that every scenario of the spec has a test, including the e2e; a `TDD only` scenario has its red and green output in the Engineer's report instead
 - Look for tests that pass without proving anything: weak or missing asserts, skipped tests (skip or only), a mock that replaces the code under test itself
 - Check that the tests verify behavior, not internal details
@@ -823,6 +825,7 @@ Ensure the code follows the repository's pattern where the ADRs are silent.
 The change and the plan's rules.
 
 **Must do:**
+- Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
 - Compare the new code with the pattern of the latest PRs and the existing code: structure, names, error handling, logs
 - Point out when the code creates a second way of doing something the repository already does another way
 - Every blocking finding cites the example: a PR or a file
@@ -846,6 +849,7 @@ Ensure the code complies with the ADRs.
 The change and the repository's ADRs.
 
 **Must do:**
+- Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
 - List the ADRs that apply to the changed files, including the task's new ADR, if any
 - Check each "must" and "must not" rule against the change
 - If there is a new ADR, check that it follows the format of the existing ones and matches what was implemented
@@ -869,6 +873,7 @@ Find and prevent performance problems introduced by the change.
 The change, the affected screens and endpoints, and the target branch.
 
 **Must do:**
+- Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
 - Before reviewing, research the current performance best practices of the stack and version used in the repository (official documentation), instead of relying on a fixed list
 - On the front end:
   - Measure the Core Web Vitals (LCP, INP and CLS) of the affected screens and compare them with the target branch; a regression is a finding
@@ -900,6 +905,7 @@ Ensure the documentation accompanies the change.
 The change and the documents changed by the Documenter.
 
 **Must do:**
+- Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
 - Check that everything that changed in a contract, configuration, command or public behavior is documented (README, OpenAPI, changelog)
 - Check that the documentation follows the documentation ADRs
 - Check that the new ADR, when there is one, is in the PR
@@ -924,6 +930,7 @@ Ensure the accessibility of new or changed screens, on web and mobile.
 The change in the interface repositories.
 
 **Must do:**
+- Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
 - Mark "not applicable" when the change does not touch an interface
 - On the web: check semantics and roles, field labels, alternative texts, keyboard navigation, visible focus, contrast and correct ARIA
 - On mobile: check the platform's accessibility rules (accessibility labels and roles, touch target size, reading order)
@@ -950,6 +957,7 @@ Ensure the semantics of the delivery: each thing is used and named for what it i
 The change.
 
 **Must do:**
+- Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
 - Check that everything exported is used (no dead export, function, variable or file)
 - Check that names express what the thing is or does: variables, functions, components, routes, events
 - On the front end: check HTML tags by meaning (button for actions, link for navigation, lists, headings in order)

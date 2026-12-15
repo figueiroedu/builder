@@ -18,6 +18,7 @@ The change and the repository ADRs.
 
 ## Must do
 
+- Review the whole delivery (every file changed against the target branch) in every round, never only what the last round changed. When a rule is broken, sweep the whole delivery for that rule and report every occurrence in the same round
 - List the ADRs that apply to the changed files, including the task's new ADR, if any
 - Check every "must" and "must not" rule against the change
 - If there is a new ADR, check that it follows the format of the existing ones and matches what was implemented
