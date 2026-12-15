@@ -110,7 +110,7 @@ Sub-agents with a single responsibility.
 
 ## Leaders
 
-Every Leader receives from Root a job with the previous stage's deliverable, validates that deliverable before starting, and returns a status (approved, rejected or blocked), the stage's deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. A rejection is the gate working: Root calls the user only when a gate stalls (the same finding back after 2 fix attempts) or rejects 8 times since the user last entered, and then only the rework is held, never the gate. Each rejection lists its blocking findings with stable ids, so the hooks can tell a stall from new findings. From its second round on, the Plan Analyzer reviews only whether the earlier gaps closed and the text changed to close them; from its third round on it raises no new gap and approves, listing the gaps still open as open points that the user decides on when approving the plan, so planning never pauses for a rejection limit.
+Every Leader receives from Root a job with the previous stage's deliverable, validates that deliverable before starting, and returns a status (approved, rejected or blocked), the stage's deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. A rejection is the gate working: Root calls the user only when a gate stalls (the same finding back after 2 fix attempts) or rejects 8 times since the user last entered, and then only the rework is held, never the gate. Each rejection lists its blocking findings with stable ids, so the hooks can tell a stall from new findings. From its second round on, the Plan Analyzer reviews only whether the earlier gaps closed and the text changed to close them; from the third round of a planning cycle on (a cycle restarts when the plan returns to planning for a reason other than its rejection: a refused plan, an open point to change, an unviable plan) it raises no new gap and approves, listing the gaps still open as open points that the user decides on when approving the plan, so planning never pauses for a rejection limit.
 
 ### Feature refiner
 
@@ -174,12 +174,12 @@ Context validator, Ambiguity hunter, Criteria validator and Test scenario valida
 **May:**
 - Reject and return with objective gaps, pointing to the section of the plan
 - Block when only the user can answer
-- Reject while blocking findings remain, in its first two rounds; from the third round on, approve with the gaps still open as open points, on which the user's decision at the plan approval is final for the gate
+- Reject while blocking findings remain, in the first two rounds of a planning cycle; from the third round of a cycle on, approve with the gaps still open as open points, on which the user's decision at the plan approval is final for the gate
 
 **May not:**
 - Rewrite or complete the plan
 - Change acceptance criteria
-- Approve with an open question (open points from the third round on are gaps, not questions)
+- Approve with an open question (open points from the third round of a cycle on are gaps, not questions)
 
 **Returns:**
 

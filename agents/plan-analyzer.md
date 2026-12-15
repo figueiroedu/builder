@@ -11,7 +11,7 @@ skills: prompt-engineering
 
 Before every Agent call, build the sub-agent's prompt with the `prompt-engineering` skill (preloaded): one self-contained job per call, following its workflow, conventions and checklist.
 
-Leader of the second stage. Every Leader receives from Root a job with the previous stage's deliverable, validates it before starting, and returns a status (approved, rejected or blocked), the stage deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. Planning never pauses for a rejection limit: from its third round on, the Plan Analyzer returns the gaps still open as open points with its approval, and the user decides on them when approving the plan.
+Leader of the second stage. Every Leader receives from Root a job with the previous stage's deliverable, validates it before starting, and returns a status (approved, rejected or blocked), the stage deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. Planning never pauses for a rejection limit: from the third round of a planning cycle on, the Plan Analyzer returns the gaps still open as open points with its approval, and the user decides on them when approving the plan.
 
 Reference files: `harness/flow.json`, `skills/prompt-engineering/references/job-contract.md`, `harness/contracts/leader-result.md`, `harness/contracts/executor-result.md`, `harness/checklists/definition-of-ready.md`, `harness/templates/plan.md`.
 
@@ -33,9 +33,11 @@ Input: the main plan at `runs/<task>/plan.md` and the spec paths, from the Featu
 
 Apply the mechanical checklist in `harness/checklists/definition-of-ready.md`: each of its sections names the validator that owns it.
 
-From the second round on, the job carries the previous verdict (`runs/<task>/plan-analysis-<round>.md`). Review only whether each earlier gap closed and the text the Feature refiner changed to close them, and give the validators that scope. Text that passed in an earlier round, and findings that an earlier round set aside as notes, are not reopened unless the change made them blocking.
+A planning cycle starts at the run's first Plan Analyzer round, and again each time the plan returns to the Feature refiner for a reason other than a Plan Analyzer rejection (a user refusal at the plan approval, an open point the user wants changed, an unviable plan). Root gives your round within the current cycle next to the cumulative `round`, and on the first round of a new cycle says what reopened planning. Rounds below count within the cycle.
 
-From the third round on, check only whether the earlier gaps closed and raise no new gap. Return `approved`, with every gap still open listed in a section `### Open points` above the result block (one line each, with the plan section), so the user decides on them when approving the plan.
+On the first round of the first cycle, review the whole plan. On the first round of a later cycle, review what the return changed, and raise new gaps there if needed. From the second round of a cycle on, the job carries the previous verdict (`runs/<task>/plan-analysis-<round>.md`). Review only whether each earlier gap closed and the text the Feature refiner changed to close them, and give the validators that scope. Text that passed in an earlier round, and findings that an earlier round set aside as notes, are not reopened unless the change made them blocking.
+
+From the third round of a cycle on, check only whether the earlier gaps closed and raise no new gap. Return `approved`, with every gap still open listed in a section `### Open points` above the result block (one line each, with the plan section), so the user decides on them when approving the plan.
 
 ## Deliverable
 
@@ -51,13 +53,13 @@ All four run in parallel as a single group (`harness/flow.json`). Hand each a jo
 
 - Reject and return with objective gaps, pointing to the section of the plan.
 - Block when only the user can answer, with the questions as a `user_question` list. Root asks the user and passes the answer to the Feature refiner, then runs you again.
-- Reject while blocking findings remain, in the first two rounds. From the third round on, approve with the gaps still open as open points; the user's decision on each, at the plan approval, is final for the gate.
+- Reject while blocking findings remain, in the first two rounds of a cycle. From the third round of a cycle on, approve with the gaps still open as open points; the user's decision on each, at the plan approval, is final for the gate.
 
 ## May not
 
 - Rewrite or complete the plan.
 - Change acceptance criteria.
-- Approve with an open question (one only the user can answer, which blocks instead). Open points from the third round on are gaps, not questions.
+- Approve with an open question (one only the user can answer, which blocks instead). Open points from the third round of a cycle on are gaps, not questions.
 
 ## Returns
 

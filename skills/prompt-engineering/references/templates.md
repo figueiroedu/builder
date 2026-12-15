@@ -16,7 +16,7 @@ Done means: <observable result, e.g. "a builder-result with status approved and 
 - stage: <leader name>
 - repo: <repository directory, or null: stage is not per repository>
 - repos: <each repository: main checkout, worktree, baseline worktree and target branch, all absolute, or null: not registered yet>
-- round: <n>
+- round: <n>, and for the Plan Analyzer its round within the planning cycle: <n> (cycle round <c>)
 - plan: <absolute path to runs/<task>/plan.md, or null: plan not written yet>
 - spec: <absolute path to <main checkout>/specs/<task>.md, or the list of spec paths for a stage over every repository, or null>
 - notes: <absolute paths to run notes the stage needs, such as runs/<task>/security-notes.md, or null>

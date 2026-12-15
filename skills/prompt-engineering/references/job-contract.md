@@ -15,7 +15,7 @@ A job is the unit of work handed from one layer to the layer directly below it. 
 - `spec`: absolute path to the repository spec (`<main checkout>/specs/<task>.md`) when the stage is per repository; for stages over every repository, the list of spec paths.
 - `notes`: absolute paths to run notes a stage needs, such as `runs/<task>/security-notes.md` for the Task finisher.
 - `return_reason`: when the stage is re-run after a rejection or a user answer, the full reason or answer, tied to a criterion, an ADR, a finding or a question ID. Otherwise null.
-- `round`: current round number for the stage.
+- `round`: current round number for the stage. For the Plan Analyzer, also its round within the current planning cycle, next to it (`4 (cycle round 1)`); a cycle restarts each time the plan returns to the Feature refiner for a reason other than a Plan Analyzer rejection, and on its first round `return_reason` says what reopened planning.
 - `resume`: when the stage resumes after a pause (for example a manual login), what is already done and what remains. Otherwise null.
 
 ## Job from a Leader to an Executor
