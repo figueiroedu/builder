@@ -109,7 +109,7 @@ const FLOW_COMMAND = {
 } as const
 
 describe('pane', () => {
-  const world = (on: On, files: Record<string, string>) => {
+  const world = (on: On, files: Record<string, string>, panes: readonly { id: string }[] = []) => {
     const missing = (path: string) => {
       throw new Error(`ENOENT: ${path}`)
     }
@@ -127,10 +127,13 @@ describe('pane', () => {
     on('session.id', () => ({ value: 'session-1' }))
     on('session.cwd', () => ({ value: ROOT }))
     on('command.register', () => ({ value: { command: 'flow' } }))
-    on('ui.panes', () => ({ value: [] }))
+    on('ui.panes', () => ({
+      value: panes.map(pane => ({ ...pane, title: 'Builder flow', isShown: true, isFocused: false, isPlaced: true })),
+    }))
     on('ui.open', () => ({ value: { isPlaced: true } }))
     on('session.start', (_, e) => ({ cwd: e.cwd }))
-    mock.clock(on, { now: START + 45000 })
+
+    return mock.clock(on, { now: START + 45000 })
   }
 
   test('the command opens the pane on the fixture run', async ($, on) => {
@@ -165,6 +168,16 @@ describe('pane', () => {
     await $.command.run(FLOW_COMMAND)
     const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
     expect((await ui.find({ type: 'Text' }))?.text).toBe('No active run (maintenance session).')
+    await ui.unmount()
+  })
+
+  test('after a reload the pane left open keeps refreshing', async ($, on) => {
+    const clock = world(on, FILES, [{ id: 'flow' }])
+    await $.session.start({ cwd: ROOT, surface: 'terminal', isInteractive: true })
+    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+    expect(await ui.find({ type: 'Text', text: /^● running · 0:13$/ })).toBeDefined()
+    await clock.advance(4000)
+    expect(await ui.find({ type: 'Text', text: /^● running · 0:17$/ })).toBeDefined()
     await ui.unmount()
   })
 })
