@@ -64,7 +64,7 @@ Done means: <observable result, e.g. "the unit and integration tests for AC1 and
 <ADR and section, or example PR or file, for each rule already identified. "Before writing code, tests or documentation, check for an ADR on that specific topic and follow it.">
 
 ## Re-run
-<round and verbatim return_reason for an Engineer Executor; otherwise "null: first round" (review and test Executors never get previous verdicts).>
+<round and verbatim return_reason for an Engineer Executor; otherwise "null: first round" (review, security and test Executors never get previous verdicts or findings).>
 
 ## Return
 End with an `executor-result` block as defined in `harness/contracts/executor-result.md`. If something is ambiguous or blocked, say so in it instead of assuming.
@@ -88,11 +88,14 @@ Done means: a builder-result with every finding classified as blocking or improv
 - plan: /work/org/builder/runs/PROJ-123/plan.md
 - spec: [/work/org/repo-backend/specs/PROJ-123.md]
 - notes: null: no notes needed for review
-- return_reason: null: a review round never receives previous verdicts
+- return_reason: null: a review round receives no previous verdict, only the previous findings in Input
 - resume: null: not a resumed round
 
 ## Input
 Engineer result (round 2) for repo-backend: worktree /work/org/repo-backend-PROJ-123, branch feat/PROJ-123-approve-payment, report in /work/org/builder/runs/PROJ-123/log.md under "Engineer round 2" (build, tests and lint passing).
+
+Previous findings of the Reviewer (round 1), to keep the id of a finding that is the same rule in the same file. For classification only: never pass them to the validators.
+- `ADR-0007:route-guard:src/payments/approve.service.ts`: ADR-0007 Authorization
 
 ## Constraints
 - Report only; never change code.
