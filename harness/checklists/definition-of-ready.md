@@ -45,6 +45,7 @@ Only blocking findings fail an item of this list.
 
 - [ ] Every criterion has at least one scenario (criterion x scenario table is complete). A criterion that only removes something may instead be proven by a command in Delivery validation (a search or an absent path).
 - [ ] No shipped scenario names what the task removes. A removal is proven by a command or by a scenario marked `TDD only` (run red then green, then deleted); a behavior that must remain where something was removed (an access gate, a listing) is tested on a path or case that still exists.
+- [ ] Every shipped scenario tests product behavior. Configuration, tooling and the state of the setup (files, config values, script strings, CI or README text, a blank page) are proven by commands in Delivery validation, never by shipped tests or fixtures.
 - [ ] Each scenario has an ID, criterion, level, file and data.
 - [ ] Levels are right: unit for business rules, integration for contracts, BFF and API, e2e for critical journeys.
 - [ ] Happy path, error, edge and regression scenarios exist.

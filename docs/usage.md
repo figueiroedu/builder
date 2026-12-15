@@ -60,7 +60,7 @@ Root runs the stages in order. You are asked only when the flow cannot decide fo
 - a real secret found in the change (you must revoke it);
 - a new comment on the task that changes what was agreed;
 - a doubt while resolving conflicts with the target branch;
-- 3 consecutive rejections of the same stage;
+- 3 consecutive rejections of the same stage since you last entered (each prompt or answer of yours resets the count);
 - the planning loop repeating the same gaps.
 
 When the flow ends you get:

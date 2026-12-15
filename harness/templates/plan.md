@@ -45,7 +45,7 @@ Ordered for TDD: one criterion at a time, from integration to unit.
 | SC-01 | AC1 | integration | <path> | <test data> |
 | SC-02 | AC1 | unit | <path> | <test data> |
 
-Scenarios describe behavior, not implementation, and cover happy path, error, edge cases and regressions.
+Scenarios describe behavior, not implementation, and cover happy path, error, edge cases and regressions. Shipped tests cover the product's behavior; configuration, tooling and the state of the setup are proven by commands in Delivery validation.
 
 A scenario that only proves that something the task removes is gone is marked `TDD only` in its Level (for example `integration, TDD only`): it is written and run red then green during the cycle, then deleted, and its recorded runs are its evidence. Shipped tests never name what the task removes.
 

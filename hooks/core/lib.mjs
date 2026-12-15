@@ -177,6 +177,24 @@ export function appendEvent(task, event) {
   }
 }
 
+export function resultRecorded(task, agentId) {
+  if (!agentId) return false;
+  let lines;
+  try {
+    lines = fs.readFileSync(path.join(runDir(task), 'events.jsonl'), 'utf8').split('\n').filter(Boolean);
+  } catch {
+    return false;
+  }
+  return lines.some((line) => {
+    try {
+      const event = JSON.parse(line);
+      return event.agent_id === agentId && (event.event === 'leader_result' || event.event === 'leader_result_converted');
+    } catch {
+      return false;
+    }
+  });
+}
+
 export function runningChildren(task, names, ownerId) {
   if (!ownerId) return [];
   let lines;

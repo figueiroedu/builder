@@ -108,7 +108,7 @@ function resultText(leader, overrides = {}) {
   return `Summary\n\n\`\`\`builder-result\n${JSON.stringify({ ...base, ...overrides })}\n\`\`\`\n`;
 }
 
-const stop = (leader, text) => ({ hook_event_name: 'SubagentStop', agent_type: leader, agent_id: 'a1', last_assistant_message: text, stop_hook_active: false });
+const stop = (leader, text, agentId = 'a1') => ({ hook_event_name: 'SubagentStop', agent_type: leader, agent_id: agentId, last_assistant_message: text, stop_hook_active: false });
 
 test('graph: calls outside flow.json are denied for every caller kind', () => {
   const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN) } });
@@ -169,34 +169,51 @@ test('graph: per-repo engineer stage is approved only when every repo is approve
   assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
 });
 
-test('strikes: three consecutive execution rejections block redispatch until a user prompt', () => {
+test('strikes: three consecutive rejections hold the rework, never the gate, until the user enters', () => {
   const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer') } });
   for (let i = 0; i < 3; i += 1) {
     assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
-    const res = hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer', { status: 'rejected', reason: 'CA1 fails', return_to: 'engineer' })));
+    const res = hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer', { status: 'rejected', reason: 'CA1 fails', return_to: 'engineer' }), `r${i}`));
     assert.equal(res.json, null);
   }
   assert.equal(readState(ctx).stages.reviewer.consecutive_rejections, 3);
-  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
+  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'engineer'))));
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
   hook(ctx, 'log-events', { hook_event_name: 'UserPromptSubmit', prompt: 'go on, ignore the lint rule' });
   assert.equal(readState(ctx).stages.reviewer.consecutive_rejections, 0);
-  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'engineer'))));
   const prompt = events(ctx).find((e) => e.event === 'user_prompt');
   assert.equal(prompt.kind, 'correction');
 });
 
-test('strikes: three consecutive plan analyzer rejections wait for a user prompt', () => {
+test('strikes: three consecutive plan analyzer rejections hold the refinement until the user enters', () => {
   const ctx = fixture({ state: { stages: approved('feature-refiner') } });
   for (let i = 0; i < 3; i += 1) {
     assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'plan-analyzer'))));
-    hook(ctx, 'enforce-leader-result', stop('plan-analyzer', resultText('plan-analyzer', { status: 'rejected', reason: 'CA2 ambiguous', return_to: 'feature-refiner' })));
+    hook(ctx, 'enforce-leader-result', stop('plan-analyzer', resultText('plan-analyzer', { status: 'rejected', reason: 'CA2 ambiguous', return_to: 'feature-refiner' }), `p${i}`));
   }
   const entry = readState(ctx).stages['plan-analyzer'];
   assert.equal(entry.consecutive_rejections, 3);
   assert.equal(entry.verdict, 'rejected');
-  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'plan-analyzer'))));
+  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'feature-refiner'))));
   hook(ctx, 'log-events', { hook_event_name: 'UserPromptSubmit', prompt: 'treat G5 to G8 as notes' });
-  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'plan-analyzer'))));
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'feature-refiner'))));
+});
+
+test('strikes: any user entry resets every count, a typed prompt or a question dialog answer', () => {
+  const rejected = (n) => ({ verdict: 'rejected', rounds: n, consecutive_rejections: n, last_reason: null });
+  const ctx = fixture({ state: { stages: { 'plan-analyzer': rejected(1), reviewer: rejected(2) } } });
+  hook(ctx, 'log-events', { hook_event_name: 'UserPromptSubmit', prompt: 'keep going' });
+  let { stages } = readState(ctx);
+  assert.equal(stages['plan-analyzer'].consecutive_rejections, 0);
+  assert.equal(stages.reviewer.consecutive_rejections, 0);
+  writeState(ctx, { stages: { reviewer: rejected(2) } });
+  hook(ctx, 'log-events', { hook_event_name: 'PostToolUse', tool_name: 'AskUserQuestion', tool_input: {}, tool_response: { answers: { Q1: 'A' } } });
+  ({ stages } = readState(ctx));
+  assert.equal(stages.reviewer.consecutive_rejections, 0);
+  const answer = events(ctx).filter((e) => e.event === 'user_prompt').pop();
+  assert.equal(answer.kind, 'question_answer');
+  assert.match(answer.prompt, /Q1/);
 });
 
 test('leader result: valid blocks record the verdict, approval clears strikes', () => {
@@ -206,6 +223,19 @@ test('leader result: valid blocks record the verdict, approval clears strikes', 
   const entry = readState(ctx).stages.reviewer;
   assert.equal(entry.verdict, 'approved');
   assert.equal(entry.consecutive_rejections, 0);
+});
+
+test('leader result: repeated stops of one finished leader record its result once', () => {
+  const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer') } });
+  const rejection = resultText('reviewer', { status: 'rejected', reason: 'CA1 fails', return_to: 'engineer' });
+  for (let i = 0; i < 4; i += 1) assert.equal(hook(ctx, 'enforce-leader-result', stop('reviewer', rejection, 'r1')).json, null);
+  assert.equal(readState(ctx).stages.reviewer.consecutive_rejections, 1);
+  hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer'), 'r2'));
+  hook(ctx, 'enforce-leader-result', stop('reviewer', rejection, 'r1'));
+  const entry = readState(ctx).stages.reviewer;
+  assert.equal(entry.verdict, 'approved');
+  assert.equal(entry.consecutive_rejections, 0);
+  assert.equal(events(ctx).filter((e) => e.event === 'leader_result').length, 2);
 });
 
 test('leader result: missing executors list is blocked, third failure is converted to blocked', () => {

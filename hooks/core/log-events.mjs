@@ -1,10 +1,22 @@
-import { activeTask, appendEvent, callerOf, loadFlow, loadState, run, saveState } from './lib.mjs';
+import { activeTask, appendEvent, callerOf, loadState, run, saveState } from './lib.mjs';
 
 const PROVIDER_COMMAND = /(^|[;&|\s(`])(git|gh|glab|az)\s/;
 const PROMPT_LIMIT = 2000;
 const COMMAND_LIMIT = 500;
 const NOTIFICATION_LIMIT = 200;
 const SYSTEM_PROMPT = /^\s*<(agent-message|task-notification)[\s>]/;
+const QUESTION_TOOL = 'AskUserQuestion';
+
+function releaseStrikes(state) {
+  const released = [];
+  for (const [stage, entry] of Object.entries(state.stages)) {
+    if (entry?.consecutive_rejections > 0) {
+      entry.consecutive_rejections = 0;
+      released.push(stage);
+    }
+  }
+  return released;
+}
 
 run((input) => {
   const task = activeTask();
@@ -34,22 +46,24 @@ run((input) => {
       stage: state.stage,
       prompt: String(input.prompt || '').slice(0, PROMPT_LIMIT)
     });
-    const flow = loadFlow();
-    const released = [];
-    let changed = false;
-    if (answering) {
-      state.awaiting_user = false;
-      changed = true;
-    }
-    for (const [stage, config] of Object.entries(flow.leaders)) {
-      const entry = state.stages[stage];
-      if (config.strike_limit && entry && entry.consecutive_rejections >= config.strike_limit) {
-        entry.consecutive_rejections = 0;
-        released.push(stage);
-      }
-    }
-    if (released.length || changed) saveState(task, state);
+    if (answering) state.awaiting_user = false;
+    const released = releaseStrikes(state);
+    if (released.length || answering) saveState(task, state);
     if (released.length) appendEvent(task, { event: 'strikes_released', stages: released });
+    return;
+  }
+  if (name === 'PostToolUse' && input.tool_name === QUESTION_TOOL) {
+    appendEvent(task, {
+      event: 'user_prompt',
+      kind: 'question_answer',
+      stage: state.stage,
+      prompt: JSON.stringify(input.tool_response ?? '').slice(0, PROMPT_LIMIT)
+    });
+    const released = releaseStrikes(state);
+    if (released.length) {
+      saveState(task, state);
+      appendEvent(task, { event: 'strikes_released', stages: released });
+    }
     return;
   }
   if (name === 'PostToolUse' && input.tool_name === 'Bash') {
