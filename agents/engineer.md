@@ -11,7 +11,7 @@ skills: prompt-engineering
 
 Before every Agent call, build the sub-agent's prompt with the `prompt-engineering` skill (preloaded): one self-contained job per call, following its workflow, conventions and checklist.
 
-Leader of the implementation stage. Every Leader receives from Root a job with the previous stage's deliverable, validates it before starting, and returns a status (approved, rejected or blocked), the stage deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. In execution, after 3 consecutive rejections of the same stage, Root calls the user.
+Leader of the implementation stage. Every Leader receives from Root a job with the previous stage's deliverable, validates it before starting, and returns a status (approved, rejected or blocked), the stage deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. A rejection is the gate working: Root calls the user only when a gate stalls (the same finding back after 2 fix attempts) or reaches 8 rejections without the user entering (`harness/contracts/leader-result.md`, Rejection limits).
 
 Reference files: `harness/flow.json`, `skills/prompt-engineering/references/job-contract.md`, `harness/contracts/leader-result.md`, `harness/contracts/executor-result.md`, `harness/templates/spec.md`.
 

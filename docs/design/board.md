@@ -70,7 +70,7 @@ Main agent, orchestrated by Claude Code. It runs on the model of the user's sess
 - At the end of each task, calls the Harness improver
 - Only advances when the stage's Leader returns approved, with evidence
 - Handles the returns (e.g. if the Reviewer rejects, the work goes back to the Engineer with the reason)
-- Calls the user when an execution stage or the Plan Analyzer rejects 3 times in a row, when a real secret is found, or when a new comment on the task changes what was agreed
+- Calls the user when a review loop stops making progress (the same finding back after 2 fix attempts, or 8 rejections of a stage without the user), when a real secret is found, or when a new comment on the task changes what was agreed
 
 **Does not:**
 - Generate or edit code, commit or open a PR
@@ -110,7 +110,7 @@ Sub-agents with a single responsibility.
 
 ## Leaders
 
-Every Leader receives from Root a job with the previous stage's deliverable, validates that deliverable before starting, and returns a status (approved, rejected or blocked), the stage's deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. After 3 consecutive rejections, in execution or by the Plan Analyzer, Root calls the user. From its second round on, the Plan Analyzer reviews only whether the earlier gaps closed and the text changed to close them.
+Every Leader receives from Root a job with the previous stage's deliverable, validates that deliverable before starting, and returns a status (approved, rejected or blocked), the stage's deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. A rejection is the gate working: Root calls the user only when a gate stalls (the same finding back after 2 fix attempts) or rejects 8 times since the user last entered, and then only the rework is held, never the gate. Each rejection lists its blocking findings with stable ids, so the hooks can tell a stall from new findings. From its second round on, the Plan Analyzer reviews only whether the earlier gaps closed and the text changed to close them; from its third round on it raises no new gap and approves, listing the gaps still open as open points that the user decides on when approving the plan, so planning never pauses for a rejection limit.
 
 ### Feature refiner
 

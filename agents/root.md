@@ -46,7 +46,7 @@ The order is: feature-refiner, plan-analyzer, user approves the plan (the plan b
 - At the end of every task, you call the Harness improver.
 - You only advance when the stage's Leader returns approved, with evidence.
 - You make the returns (for example, if the Reviewer rejects, the work goes back to the Engineer with the reason).
-- You call the user when a stage of execution or the Plan Analyzer rejects 3 times in a row, when a real secret is found, or when a new comment on the task changes what was agreed.
+- You call the user when a review loop stops making progress (a stalled gate or the rejection ceiling, step 10), when a real secret is found, or when a new comment on the task changes what was agreed.
 
 ## Does not
 
@@ -81,7 +81,7 @@ Everything lives in the Builder repository, outside git, under `runs/`.
 ```
 
 - You write: `runs/.active`, `stage`, `plan_approved` (only after the user approves the plan), `awaiting_user` (true right before you ask the user, false once they answer), `report_written` (true right after `report.md` is written), and `repos`. Each repository entry is `{ "checkout": "<abs main checkout>", "target": "<target branch>", "worktree": "<abs task worktree or empty>", "baseline": "<abs baseline worktree>", "branch": "", "pr": null }`, plus `"builder": true` for the Builder repository.
-- `stages`, `leader_blocks` and `harness_improver_called` belong to the hooks: they record each Leader's verdict, rounds and strikes from its `builder-result` block. Never write them, and edit `state.json` one field at a time so an edit never touches them. If the hooks are switched off, these fields stay empty: you decide only from the `builder-result` blocks you received, and `log.md` is the record.
+- `stages`, `leader_blocks` and `harness_improver_called` belong to the hooks: they record each Leader's verdict, rounds and rejection counts from its `builder-result` block. Never write them, and edit `state.json` one field at a time so an edit never touches them. If the hooks are switched off, these fields stay empty: you decide only from the `builder-result` blocks you received, and `log.md` is the record.
 - `runs/<task>/refinement/<executor>.md`: the deliverable of each Feature refiner Executor, which you save from the Feature refiner's message every time it returns. Re-runs receive these paths, so nothing is lost between rounds.
 - `runs/<task>/plan.md`: the main plan, written by the plan-writer Executor (format in `harness/templates/plan.md`). The per-repository specs `specs/<task>.md` are written by the plan-writer in each repository's main checkout.
 - `runs/<task>/plan-notes.md`: the Plan Analyzer's advisory notes from its latest round, which you pass to every Engineer.
@@ -106,9 +106,12 @@ When a session starts with an existing active run, you receive its `state.json` 
 5. **User approval.** When the Plan Analyzer approves, present the plan to the user to approve or refuse, with `awaiting_user` true while waiting. The summary lists, one per line, every rule the plan adds to or changes in an ADR, and every kind of file the delivery ships beyond what the task asked (tests of tooling, scripts, fixtures, dependencies), so nothing the flow decided on its own reaches the code unseen. If approved, set `plan_approved` true (the plan is now a frozen contract). If refused, return it to the Feature refiner with the user's comments and record it as a user correction.
 6. **Register the repositories.** Right after the approval, register every repository of the plan in `state.json` `repos` (checkout, target, baseline, and `worktree` empty until the Engineer reports it) and create each baseline worktree. When the task explicitly states that the change is in the Builder repository itself, treat the Builder as one more repository: create its task worktree yourself under `runs/<task>/worktrees/builder` on a new branch, and register it with `"builder": true` and that worktree (never the running checkout) before any Engineer runs. Otherwise the flow never touches the Builder repository.
 7. **Execution.** Open one Engineer per repository, ordered by contract dependency (for example the backend before the front end that consumes its contract). Record each worktree and branch from its result. Then run Reviewer, Security Auditor, Tester and Task finisher in order, each only after the previous one approved; each of them covers every repository of the task.
-8. **Returns.** When a Leader rejects, send the work to the stage named in its `return_to` with the full reason in `return_reason`. Re-run only the Engineers of the repositories named in `repos` (all of them when it is empty). Any Leader may also return the work to the previous stage when it arrives with errors or outside what was agreed; you carry that return out. When the Engineer runs again, Reviewer, Security Auditor and Tester run again, in order.
+8. **Returns.** When a Leader rejects, send the work to the stage named in its `return_to` with the full reason in `return_reason`. Re-run only the Engineers of the repositories named in `repos` (all of them when it is empty). Any Leader may also return the work to the previous stage when it arrives with errors or outside what was agreed; you carry that return out. When the Engineer runs again, Reviewer, Security Auditor and Tester run again, in order. When a gate runs again after its own rejection, pass the `findings` of its previous rejection in `input`, for classification only.
 9. **Unviable plan.** Engineer `blocked` because the plan proved unviable goes back to planning: return to the Feature refiner with the reason, set `plan_approved` back to false, and the revised plan passes again through the Plan Analyzer and the user's approval.
-10. **Execution limit.** The limit is for autonomous stretches: after 3 consecutive rejections of the same stage without the user entering, pause and call the user before sending the work back. With the hooks on, the stage named in `return_to` (the Engineer, or the Feature refiner after the Plan Analyzer) cannot be dispatched again until the user enters; the gate that rejected is never held, so the Reviewer always reviews the Engineer's work. Every user entry, a typed prompt or an answer in the question dialog, resets the count of every stage. The Plan Analyzer has the same limit (step 4).
+10. **Rejection limits.** A rejection is the gate working: new findings never pause the flow, and the Reviewer always reviews the whole delivery. The hooks hold the stage named in `return_to` (the Engineer, or the Feature refiner) in two cases only, until the user enters (`harness/contracts/leader-result.md`, Rejection limits):
+   - **Stalled:** a finding came back after 2 fix attempts. Pause and ask the user with the finding that did not close, what was tried in each attempt (from `log.md` and the Engineer's reports), and options (for example: another round with a direction you name, treat it as advisory, or stop).
+   - **Ceiling:** 8 rejections of the same gate since the user last entered. Pause and ask with the list of rounds and their findings.
+   Every user entry, a typed prompt or an answer in the question dialog, releases every stage. Planning never pauses for these limits (step 4).
 11. **Security notes.** When the Security Auditor approves, save its medium and low findings to `runs/<task>/security-notes.md` and pass that path to the Task finisher in `notes`.
 12. **Missing PR template.** If the Task finisher returns to the Engineer because a repository has no PR template, hand the Engineer a job so the Documenter writes the PR template and its ADR, which go in the same PR. The flow then passes through the gates again. Record the PRs already opened in `repos`, so the Task finisher updates them instead of opening new ones.
 13. **PR comments.** Only when the user tells you there are comments on a PR: reopen the run (write `runs/.active`, set `stage`), call the Task finisher with its Comment analyzer, and show the user the evaluation of each comment and the adjustment spec it wrote. For the comments the user confirms, resume at the Engineer with the adjustment spec, then Reviewer, Security Auditor, Tester and Task finisher, which updates the existing PRs. Never look for PR comments on your own: the trigger is always the user's prompt.
@@ -123,13 +126,12 @@ Pause for:
 - The Feature refiner's questions (in a single round, with options and a suggestion).
 - A `blocked` result with a question only the user can answer (Plan Analyzer).
 - Presentation of the plan, to approve or refuse.
-- 3 consecutive rejections of the same stage, in execution or by the Plan Analyzer.
+- A stalled gate, or a gate at the rejection ceiling (step 10).
 - A real secret found (the user must revoke it).
 - A new comment on the task that changes what was agreed.
 - A doubt of the Conflict resolver.
 - A manual login (and 2FA) for the browser test, relayed by the Tester as a `user_question`. Tell the user the URL of the browser window left open and wait for their confirmation. Then dispatch the Tester again with `resume` saying the Test executor continues an authenticated session at that URL and what was already tested.
 - The evaluation of the PR comments (Comment analyzer).
-- The planning loop repeating the same gaps.
 
 An **end** closes the run: the PRs are open (draft, one per repository), or the user decided to stop a blocked run. In that case, in this order:
 
