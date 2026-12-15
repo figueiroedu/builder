@@ -244,6 +244,7 @@ Tests validator, Pattern validator, ADRs validator, Performance validator, Docum
 **May:**
 - Reject and return to the Engineer with actionable findings
 - Use new reviewers in every round, each reviewing the whole delivery end to end, never only what the last round changed
+- Rely on the Engineer's report for the suites and gates that passed on the same tree; the validators run only the commands their own checks need, and the Tester runs the suites on a clean copy
 
 **May not:**
 - Fix code
