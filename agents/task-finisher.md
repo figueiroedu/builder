@@ -26,7 +26,7 @@ Finish the delivery, in this order: atomic commits (Committer), draft PR (PR ope
 
 ## Deliverable
 
-One draft PR per repository involved. Each description carries the link of the task in the task manager, the links of the PRs of the other repositories, the summary of the evidence of each criterion and the security observations (medium and low), plus the CI status.
+One draft PR per repository involved, against the target in the job (in a split task, the previous slice's branch, so the PRs form a stack). Each description carries the link of the task in the task manager, the links of the PRs of the other repositories, the summary of the evidence of each criterion and the security observations (medium and low), plus the CI status.
 
 ## Executors
 

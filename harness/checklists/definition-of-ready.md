@@ -13,7 +13,7 @@ Only blocking findings fail an item of this list.
 
 ## Plan structure (Context validator)
 
-- [ ] The main plan is at `runs/<task>/plan.md` and contains every section of the plan template: Context, Objective, Acceptance criteria, Constraints, Test scenarios, Delivery validation, Breakdown, Draft ADRs, Open questions.
+- [ ] The main plan is at `runs/<task>/plan.md` (for a slice, `runs/<task>.<slice>/plan.md`) and contains every section of the plan template: Context, Objective, Acceptance criteria, Constraints, Test scenarios, Delivery validation, Breakdown, Draft ADRs, Open questions.
 - [ ] Open questions is empty.
 - [ ] One spec exists per repository involved, at `specs/<task>.md` in that repository's main checkout, containing only the scope of that repository.
 
@@ -24,6 +24,15 @@ Only blocking findings fail an item of this list.
 - [ ] Out of scope is explicit and does not cut anything the task asks for.
 - [ ] The specs, taken together, cover the main plan, and the contracts between repositories match (for example, the field the front expects is the field the backend returns).
 - [ ] The plan does not conflict with other tasks of the same epic.
+
+## Slice (Context validator)
+
+Applies when the plan's Context names a slice; for a single delivery the items pass as not applicable.
+
+- [ ] The plan covers only the slice's in scope in the parent run's `breakdown.md` (named in the Context): every requirement of the slice became a criterion, and nothing of another slice was planned.
+- [ ] Out of scope names the other slices.
+- [ ] The slice works alone on top of the earlier slices: no criterion depends on a later slice.
+- [ ] The repositories' target branches are the previous slice's branches (Stacked on), or the original target for the first slice that touches a repository.
 
 ## Ambiguity (Ambiguity hunter)
 
