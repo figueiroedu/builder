@@ -535,6 +535,8 @@ The acceptance criteria, the code map (with the existing tests) and the rules.
 - Size the scenarios to the change; a criterion proven by a command gets the command and its expected result in one line, while starting, waiting for and polling the application is the Tester's work
 - Prove a removal without shipping a test about it: a command (search or absent path), or a scenario marked `TDD only` that is deleted once it passes; a behavior that must remain is tested on what still exists, and a test that only covers removed code goes with it
 - Shipped tests cover the product's behavior; configuration, tooling and the state of the setup are proven by commands in Delivery validation, never by shipped tests or fixtures
+- Test through the product's own paths: no scenario requires production code that only tests would call
+- Each test asserts what its own subject sees: an app's e2e checks its screens and the answers it receives, never another app's internal output (such as the text of an e-mail the API sends)
 
 **Deliverable:**
 
@@ -661,6 +663,7 @@ The acceptance criteria, the test scenarios and each repository's spec.
 - Build the criterion × scenario table: every criterion has at least one scenario, except a criterion that only removes something, which may be proven by a command
 - Check that no shipped scenario names what the task removes, and never ask for a test of a removed path to close a gap
 - Check that every shipped scenario tests product behavior; configuration, tooling and setup state belong in Delivery validation
+- Check that no scenario requires production code that only tests would call, and that no app's e2e asserts another app's internal output
 - Check the level: unit for business rules, integration for contracts, API and BFF, e2e for critical journeys
 - Check that the TDD cycle uses only unit and integration tests and that the e2e tests are separate
 - Accept "not applicable" for e2e only with a justification (e.g. an infra or backend repository with no user journey); a repository with a front end requires e2e on the critical journeys
