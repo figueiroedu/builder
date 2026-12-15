@@ -31,7 +31,17 @@ flowchart TB
   user(["You"])
   root(["Root<br/>talks to you and drives the flow"])
   user <--> root
-  subgraph feature_refiner_stage["1. Feature refiner"]
+  subgraph task_splitter_stage["1. Task splitter"]
+    direction TB
+    task_splitter(["Task splitter"])
+    scope_mapper["Scope mapper"]
+    slicer["Slicer"]
+    slice_validator["Slice validator"]
+    task_splitter --> scope_mapper
+    scope_mapper --> slicer
+    slicer --> slice_validator
+  end
+  subgraph feature_refiner_stage["2. Feature refiner"]
     direction TB
     feature_refiner(["Feature refiner"])
     task_analyzer["Task analyzer"]
@@ -54,7 +64,7 @@ flowchart TB
     gap_analyzer -. return .-> task_analyzer
     plan_writer -. return .-> gap_analyzer
   end
-  subgraph plan_analyzer_stage["2. Plan analyzer"]
+  subgraph plan_analyzer_stage["3. Plan analyzer"]
     direction TB
     plan_analyzer(["Plan analyzer"])
     context_validator["Context validator"]
@@ -66,7 +76,7 @@ flowchart TB
     plan_analyzer --> criteria_validator
     plan_analyzer --> test_scenario_validator
   end
-  subgraph engineer_stage["3. Engineer"]
+  subgraph engineer_stage["4. Engineer"]
     direction TB
     engineer(["Engineer"])
     test_writer["Test writer"]
@@ -78,7 +88,7 @@ flowchart TB
     coder --> coder_simplifier
     coder_simplifier --> documenter
   end
-  subgraph reviewer_stage["4. Reviewer"]
+  subgraph reviewer_stage["5. Reviewer"]
     direction TB
     reviewer(["Reviewer"])
     tests_validator["Tests validator"]
@@ -96,7 +106,7 @@ flowchart TB
     reviewer --> accessibility_validator
     reviewer --> semantic_validator
   end
-  subgraph security_auditor_stage["5. Security auditor"]
+  subgraph security_auditor_stage["6. Security auditor"]
     direction TB
     security_auditor(["Security auditor"])
     access_controller["Access controller"]
@@ -108,7 +118,7 @@ flowchart TB
     security_auditor --> dependency_analyzer
     security_auditor --> vulnerability_hunter
   end
-  subgraph tester_stage["6. Tester"]
+  subgraph tester_stage["7. Tester"]
     direction TB
     tester(["Tester"])
     test_runner["Test runner"]
@@ -118,7 +128,7 @@ flowchart TB
     tester --> test_executor
     tester --> task_validator
   end
-  subgraph task_finisher_stage["7. Task finisher"]
+  subgraph task_finisher_stage["8. Task finisher"]
     direction TB
     task_finisher(["Task finisher"])
     committer["Committer"]
@@ -130,13 +140,15 @@ flowchart TB
     committer --> pr_opener
     pr_opener --> conflict_resolver
   end
-  root ==> feature_refiner
+  root ==> task_splitter
+  task_splitter_stage --> feature_refiner_stage
   feature_refiner_stage --> plan_analyzer_stage
   plan_analyzer_stage -->|"you approve the plan"| engineer_stage
   engineer_stage --> reviewer_stage
   reviewer_stage --> security_auditor_stage
   security_auditor_stage --> tester_stage
   tester_stage --> task_finisher_stage
+  feature_refiner -. "return via Root" .-> task_splitter
   plan_analyzer -. "return via Root" .-> feature_refiner
   reviewer -. "return via Root" .-> engineer
   security_auditor -. "return via Root" .-> engineer
@@ -145,6 +157,8 @@ flowchart TB
   harness_improver["Harness improver<br/>proposes improvements as PRs"]
   root -. "end of every task" .-> harness_improver
   style root fill:#1e1e1e,color:#fff,stroke:#1e1e1e
+  style task_splitter fill:#0c8599,color:#fff,stroke:#0c8599
+  style task_splitter_stage stroke:#0c8599,stroke-width:2px
   style feature_refiner fill:#0c8599,color:#fff,stroke:#0c8599
   style feature_refiner_stage stroke:#0c8599,stroke-width:2px
   style plan_analyzer fill:#c2255c,color:#fff,stroke:#c2255c
@@ -163,13 +177,14 @@ flowchart TB
 
 | Stage | Executors, in order (`+` = in parallel) | Returns to |
 |-------|------------------------------------------|------------|
-| 1. Feature refiner | Task analyzer + US analyzer → Code explorer + Pattern reader → Architect → Gap analyzer → Test planner → Plan writer → Gap analyzer (pre-check) | — |
-| 2. Plan analyzer | Context validator + Ambiguity hunter + Criteria validator + Test scenario validator | Feature refiner |
-| 3. Engineer | Test writer → Coder → Coder simplifier → Documenter (one Engineer per repository) | — |
-| 4. Reviewer | Tests validator + Pattern validator + ADRs validator + Performance validator + Documentation validator + Accessibility validator + Semantic validator | Engineer |
-| 5. Security auditor | Access controller + Secret hunter + Dependency analyzer + Vulnerability hunter | Engineer |
-| 6. Tester | Test runner + Test executor → Task validator | Engineer |
-| 7. Task finisher | Committer → PR opener → Conflict resolver; on demand: Comment analyzer | Engineer |
+| 1. Task splitter | Scope mapper → Slicer → Slice validator | — |
+| 2. Feature refiner | Task analyzer + US analyzer → Code explorer + Pattern reader → Architect → Gap analyzer → Test planner → Plan writer → Gap analyzer (pre-check) | — |
+| 3. Plan analyzer | Context validator + Ambiguity hunter + Criteria validator + Test scenario validator | Feature refiner |
+| 4. Engineer | Test writer → Coder → Coder simplifier → Documenter (one Engineer per repository) | — |
+| 5. Reviewer | Tests validator + Pattern validator + ADRs validator + Performance validator + Documentation validator + Accessibility validator + Semantic validator | Engineer |
+| 6. Security auditor | Access controller + Secret hunter + Dependency analyzer + Vulnerability hunter | Engineer |
+| 7. Tester | Test runner + Test executor → Task validator | Engineer |
+| 8. Task finisher | Committer → PR opener → Conflict resolver; on demand: Comment analyzer | Engineer |
 
 Solid arrows move the flow forward. Dashed arrows are returns, the Gap analyzer's pre-check loop, or calls that only happen on demand. The Engineer stage runs once per repository involved, and every other stage covers every repository.
 
