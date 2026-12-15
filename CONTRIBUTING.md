@@ -39,7 +39,7 @@ A plain `claude` session in this folder always runs the delivery flow as Root. M
 - **Stay stack-agnostic.** No language, framework or architecture rules: those come from each product repository's ADRs.
 - **Keep the board in sync.** A change to an agent's responsibilities, or to the graph, updates `docs/design/board.md` in the same pull request.
 - **Every rule a hook enforces has a test** in `tests/hooks.test.mjs`.
-- **No code comments,** zero dependencies, Node 20 or later, ESM `.mjs`.
+- **No code comments,** zero dependencies, Node 20 or later, ESM `.mjs`. The mods in `mods/` are the exception: Claude Code runs them as TypeScript modules.
 - **Everything in English.**
 
 ### Validate before opening a pull request
@@ -51,7 +51,12 @@ node scripts/diagram.mjs            # regenerate docs/design/flow.md and the REA
 node scripts/sync.mjs               # regenerate the Codex and OpenCode files
 ```
 
-CI runs the same checks on every push.
+CI runs the same checks on every push. A change under `mods/flow-panel/` also runs, locally, the checks of the Claude Code CLI:
+
+```bash
+claude plugin validate mods/flow-panel
+claude plugin test mods/flow-panel
+```
 
 ## Commits and pull requests
 

@@ -87,6 +87,23 @@ When the flow ends you get:
 
 `runs/` is local and outside git. After a PR is merged, remove its worktrees with `git worktree remove <path>`.
 
+## The flow panel
+
+In Claude Code, the flow panel draws the graph of the active run beside the chat and updates every two seconds: each Leader with its round, its last verdict and, for the Engineer, its repositories; each Executor as waiting, running (with its elapsed time), done (with `×n` when it ran more than once in the round), skipped (with the reason from the Leader's result) or not run (a later step started without it). The header shows the task, the current stage and whether the run is waiting for you. Every agent has its own color, and every state also has a symbol or a word.
+
+It is a Claude Code mod in `mods/flow-panel/`, listed by the repository's marketplace file (`.claude-plugin/marketplace.json`). Install it once from the Builder folder:
+
+```bash
+claude plugin marketplace add ./
+claude plugin install flow-panel@builder
+```
+
+Claude Code reads it from `mods/flow-panel/` itself, so a `git pull` followed by `/reload-plugins` in an open session is enough to update it. To try it without installing, start the session with `claude --plugin-dir mods/flow-panel`.
+
+Type `/flow` to open the panel and `/flow` again to close it. It never opens by itself. Outside a run, and in the maintenance session, it says there is no active run.
+
+The panel only reads `harness/flow.json`, `runs/.active` and the active run's `state.json` and `events.jsonl`. It never calls the model, dispatches an agent or writes anything. Codex, Cursor and OpenCode have no equivalent.
+
 ## After the PR
 
 - **PR comments.** Tell Root that the PR has comments; it never looks for them on its own. It reopens the run and evaluates each comment. Once you confirm, it resumes from the Engineer with an adjustment spec and updates the same PR.
