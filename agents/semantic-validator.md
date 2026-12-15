@@ -20,7 +20,7 @@ The change and the repository spec.
 
 - Review the whole delivery (every file changed against the target branch) in every round, never only what the last round changed. When a rule is broken, sweep the whole delivery for that rule and report every occurrence in the same round
 - Build the spec conformance table: every acceptance criterion and every behavior sentence of the spec (what the user sees, what an endpoint answers, what is stored), each with the file and line that implements it and `met` or `broken`. Report every `broken` row with the spec line, and the table in your deliverable, so the verdict states what was covered
-- Check that everything exported is used (no dead export, function, variable or file)
+- Check that everything the delivery adds to production code is used by production code; a use only from tests does not count. Sweep every grain in one pass, never one grain per round: files, exports, functions, parameters, return values nothing reads, object fields nothing reads and branches no caller reaches. Run the repository's dead-code tool or the compiler's unused checks when they exist, and give each command with its result in your evidence
 - Check that names express what the thing is or does: variables, functions, components, routes, events
 - On the front end: check HTML tags by meaning (button for an action, link for navigation, lists, headings in order)
 - In APIs: check that status codes and HTTP methods match the result (e.g. 201 on create, 404 when not found), following the ADRs and the repository pattern

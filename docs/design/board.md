@@ -722,6 +722,7 @@ The repository's spec, the failing tests, the solution design and the rules.
 - Implement the minimum needed for each test to pass, one acceptance criterion at a time
 - Follow the Architect's design and the ADRs; where the ADRs are silent, follow the pattern of the latest PRs
 - Never change a test to make it pass: if the test does not match the scenario, return it to the Test writer (via the Engineer); if the scenario itself is wrong, the Engineer returns blocked to Root and the work goes back to planning
+- Never add production code that only tests call
 - Run build, tests and lint (commands from the ADRs) until everything passes
 - Use only the dependencies planned in the plan
 - On returns (Reviewer, Security Auditor, Tester or Task finisher), fix only what was pointed out
@@ -961,7 +962,7 @@ The change and the repository's spec.
 **Must do:**
 - Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
 - Build the spec conformance table: every acceptance criterion and behavior sentence of the spec, with the file and line that implements it, `met` or `broken`; every `broken` row is a finding
-- Check that everything exported is used (no dead export, function, variable or file)
+- Check that everything the delivery adds to production code is used by production code (a use only from tests does not count), sweeping every grain in one pass: files, exports, functions, parameters, unread return values and fields, unreachable branches; with the repository's dead-code tool or the compiler's unused checks when they exist
 - Check that names express what the thing is or does: variables, functions, components, routes, events
 - On the front end: check HTML tags by meaning (button for actions, link for navigation, lists, headings in order)
 - In APIs: check that status codes and HTTP methods match the result (e.g. 201 on create, 404 when not found), following the ADRs and the repository's pattern
