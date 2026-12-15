@@ -1,4 +1,4 @@
-import type { AgentView, FlowView, LeaderView } from '../types'
+import type { Card, FlowView, Focus, StageChip, Verdict } from '../types'
 
 import { PALETTE } from './palette.mjs'
 
@@ -21,17 +21,23 @@ export type FlowEvent = {
   executors?: { name?: string; state?: string; reason?: string | null }[]
 }
 
-type Run = { starts: Map<string, number>; stopped: Set<string>; skipped: Map<string, string> }
+type Instance = { name: string; startedAt: number; endedAt?: number }
 
-type Track = { run: Run; expected: number; open: Map<string, number> }
+type Run = { instances: Map<string, Instance>; skipped: Map<string, string> }
 
-type Verdict = NonNullable<LeaderView['verdict']>
+type Track = {
+  run: Run
+  expected: number
+  open: Map<string, number>
+  rounds: { id: string; startedAt: number; endedAt?: number }[]
+  lastActivity: number
+}
 
 const VERDICTS: string[] = ['approved', 'rejected', 'blocked']
 
 const color = (name: string) => PALETTE[name] ?? 'subtle'
 
-const newRun = (): Run => ({ starts: new Map(), stopped: new Set(), skipped: new Map() })
+const newRun = (): Run => ({ instances: new Map(), skipped: new Map() })
 
 const time = (ts?: string) => {
   const at = ts ? Date.parse(ts) : NaN
@@ -53,19 +59,49 @@ export function parseEvents(text: string): FlowEvent[] {
   return events
 }
 
-function agentView(name: string, run: Run, owner: Map<string, string>, later: boolean, onDemand: boolean): AgentView {
-  const ids = [...owner].filter(([, agent]) => agent === name).map(([id]) => id).filter(id => run.starts.has(id))
-  const running = ids.filter(id => !run.stopped.has(id))
-  const base = { name, color: color(name), count: ids.length, onDemand }
-  if (running.length) {
-    return { ...base, state: 'running', startedAt: Math.min(...running.map(id => run.starts.get(id) ?? 0)) }
-  }
-  if (ids.length) return { ...base, state: 'done' }
-  const reason = run.skipped.get(name)
-  if (reason !== undefined) return { ...base, state: 'skipped', reason }
-  if (later) return { ...base, state: 'not-run' }
+const ranCard = (one: Instance, onDemand: boolean): Card => ({
+  name: one.name,
+  color: color(one.name),
+  state: one.endedAt === undefined ? 'running' : 'done',
+  onDemand,
+  startedAt: one.startedAt,
+  endedAt: one.endedAt,
+})
 
-  return { ...base, state: 'waiting' }
+function stepOf(steps: string[][], instances: Instance[]) {
+  const firstStart = (index: number, except: string) =>
+    Math.min(Infinity, ...instances.filter(one => one.name !== except && steps[index]!.includes(one.name)).map(one => one.startedAt))
+  const slot = new Map<Instance, number>()
+  for (const one of instances) {
+    const where = steps.flatMap((step, index) => (step.includes(one.name) ? [index] : []))
+    let chosen = where[0] ?? -1
+    for (let j = 1; j < where.length; j += 1) {
+      const between = Array.from({ length: where[j]! - where[j - 1]! - 1 }, (_, k) => where[j - 1]! + 1 + k)
+      if (Math.min(Infinity, ...between.map(index => firstStart(index, one.name))) <= one.startedAt) chosen = where[j]!
+    }
+    slot.set(one, chosen)
+  }
+
+  return slot
+}
+
+function stepCards(steps: string[][], run: Run): Card[][] {
+  const instances = [...run.instances.values()].sort((a, b) => a.startedAt - b.startedAt)
+  const slot = stepOf(steps, instances)
+  const started = steps.map((_, index) => [...slot.values()].includes(index))
+
+  return steps.map((step, index) =>
+    step.flatMap(name => {
+      const mine = instances.filter(one => one.name === name && slot.get(one) === index)
+      if (mine.length) return mine.map(one => ranCard(one, false))
+      const base = { name, color: color(name), onDemand: false }
+      const reason = run.skipped.get(name)
+      if (reason !== undefined && !instances.some(one => one.name === name)) return [{ ...base, state: 'skipped' as const, reason }]
+      if (started.slice(index + 1).some(Boolean)) return [{ ...base, state: 'not-run' as const }]
+
+      return [{ ...base, state: 'waiting' as const }]
+    }),
+  )
 }
 
 export function buildView(flow: Flow, state: State, events: FlowEvent[], task: string, at: number): FlowView {
@@ -76,35 +112,49 @@ export function buildView(flow: Flow, state: State, events: FlowEvent[], task: s
   const support = Object.keys(flow.support ?? {})
   const supportRun = newRun()
   const tracks = new Map<string, Track>()
-  for (const name of Object.keys(flow.leaders)) tracks.set(name, { run: newRun(), expected: 0, open: new Map() })
-  const owner = new Map<string, string>()
+  for (const name of Object.keys(flow.leaders)) {
+    tracks.set(name, { run: newRun(), expected: 0, open: new Map(), rounds: [], lastActivity: 0 })
+  }
   const begin = (track: Track) => {
-    if (track.open.size === 0 && track.expected === 0) track.run = newRun()
+    if (track.open.size === 0 && track.expected === 0) {
+      track.run = newRun()
+      track.rounds = []
+    }
   }
   const runOf = (agent: string) => (support.includes(agent) ? supportRun : tracks.get(leaderOf.get(agent) ?? '')?.run)
 
   for (const event of events) {
     const agent = event.agent ?? ''
     const id = event.agent_id ?? ''
+    const when = time(event.ts)
     const track = tracks.get(event.event === 'dispatch' ? (event.child ?? '') : agent)
     if (event.event === 'dispatch') {
       if (!track) continue
       begin(track)
       track.expected += 1
+      track.lastActivity = when
     } else if (event.event === 'subagent_start' && id) {
-      owner.set(id, agent)
       if (track) {
         if (track.expected > 0) track.expected -= 1
         else begin(track)
-        track.open.set(id, time(event.ts))
+        track.open.set(id, when)
+        track.rounds.push({ id, startedAt: when })
+        track.lastActivity = when
       } else {
-        runOf(agent)?.starts.set(id, time(event.ts))
+        runOf(agent)?.instances.set(id, { name: agent, startedAt: when })
+        const owner = tracks.get(leaderOf.get(agent) ?? '')
+        if (owner) owner.lastActivity = when
       }
     } else if (event.event === 'subagent_stop' && id) {
-      runOf(agent)?.stopped.add(id)
+      const one = runOf(agent)?.instances.get(id)
+      if (one && one.endedAt === undefined) one.endedAt = when
     } else if ((event.event === 'leader_result' || event.event === 'leader_result_converted') && track) {
       if (id && !track.open.delete(id)) continue
       if (!id) track.open.clear()
+      for (const round of track.rounds) {
+        if (round.endedAt === undefined && (!id || round.id === id)) round.endedAt = when
+      }
+      track.lastActivity = when
       for (const entry of event.executors ?? []) {
         if (entry?.name && entry.state === 'skipped') track.run.skipped.set(entry.name, entry.reason ?? '')
       }
@@ -112,40 +162,54 @@ export function buildView(flow: Flow, state: State, events: FlowEvent[], task: s
   }
 
   const stages = state.stages ?? {}
-  const leaders: LeaderView[] = flow.pipeline.map(name => {
-    const config = flow.leaders[name]!
-    const track = tracks.get(name)!
-    const stage = stages[name] ?? {}
-    const startedStep = config.steps.map(step => step.some(exec => [...owner].some(([id, agent]) => agent === exec && track.run.starts.has(id))))
-    const steps = config.steps.map((step, index) =>
-      step.map(exec => agentView(exec, track.run, owner, startedStep.slice(index + 1).some(Boolean), false)),
-    )
-    const onDemand = (config.on_demand ?? []).map(exec => agentView(exec, track.run, owner, false, true))
-    const running = track.open.size > 0
-    const verdict = VERDICTS.includes(stage.verdict ?? '') ? (stage.verdict as Verdict) : null
-    const repos = Object.entries(stage.by_repo ?? {}).map(([repo, value]) => ({ repo, verdict: value }))
+  const verdictOf = (name: string) => {
+    const verdict = stages[name]?.verdict ?? ''
 
-    return {
-      name,
-      color: color(name),
-      state: running ? 'running' : (verdict ?? 'waiting'),
+    return VERDICTS.includes(verdict) ? (verdict as Verdict) : null
+  }
+  const pipeline: StageChip[] = flow.pipeline.map(name => ({
+    name,
+    color: color(name),
+    state: tracks.get(name)!.open.size ? 'running' : (verdictOf(name) ?? 'waiting'),
+  }))
+
+  const active = flow.pipeline
+    .filter(name => tracks.get(name)!.lastActivity > 0)
+    .sort((a, b) => {
+      const open = Number(tracks.get(b)!.open.size > 0) - Number(tracks.get(a)!.open.size > 0)
+
+      return open || tracks.get(b)!.lastActivity - tracks.get(a)!.lastActivity
+    })[0]
+
+  let focus: Focus | null = null
+  if (active) {
+    const config = flow.leaders[active]!
+    const track = tracks.get(active)!
+    const stage = stages[active] ?? {}
+    const verdict = track.open.size ? null : verdictOf(active)
+    const onDemand = [...track.run.instances.values()]
+      .filter(one => (config.on_demand ?? []).includes(one.name))
+      .map(one => ranCard(one, true))
+    focus = {
+      name: active,
+      color: color(active),
       round: stage.rounds ?? 0,
       verdict,
       reason: verdict && verdict !== 'approved' ? (stage.last_reason ?? undefined) : undefined,
-      repos,
-      startedAt: running ? Math.min(...track.open.values()) : undefined,
-      steps,
-      onDemand,
+      repos: Object.entries(stage.by_repo ?? {}).map(([repo, value]) => ({ repo, verdict: value })),
+      instances: track.rounds.map(({ startedAt, endedAt }) => ({ startedAt, endedAt })),
+      steps: [...stepCards(config.steps, track.run), ...(onDemand.length ? [onDemand] : [])],
     }
-  })
+  }
 
   return {
     status: 'run',
     task,
     stage: state.stage ?? null,
     awaitingUser: state.awaiting_user === true,
-    leaders,
-    support: support.map(name => agentView(name, supportRun, owner, false, false)),
+    pipeline,
+    focus,
+    support: [...supportRun.instances.values()].map(one => ranCard(one, false)),
     at,
   }
 }

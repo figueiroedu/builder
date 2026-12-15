@@ -1,26 +1,32 @@
-export type AgentState = 'waiting' | 'running' | 'done' | 'skipped' | 'not-run'
+export type CardState = 'waiting' | 'running' | 'done' | 'skipped' | 'not-run'
 
-export type AgentView = {
+export type Card = {
   name: string
   color: string
-  state: AgentState
-  count: number
+  state: CardState
   onDemand: boolean
   reason?: string
   startedAt?: number
+  endedAt?: number
 }
 
-export type LeaderView = {
+export type Verdict = 'approved' | 'rejected' | 'blocked'
+
+export type StageChip = {
   name: string
   color: string
-  state: 'waiting' | 'running' | 'approved' | 'rejected' | 'blocked'
+  state: 'waiting' | 'running' | Verdict
+}
+
+export type Focus = {
+  name: string
+  color: string
   round: number
-  verdict: 'approved' | 'rejected' | 'blocked' | null
+  verdict: Verdict | null
   reason?: string
   repos: { repo: string; verdict: string }[]
-  startedAt?: number
-  steps: AgentView[][]
-  onDemand: AgentView[]
+  instances: { startedAt: number; endedAt?: number }[]
+  steps: Card[][]
 }
 
 export type FlowView =
@@ -30,8 +36,9 @@ export type FlowView =
       task: string
       stage: string | null
       awaitingUser: boolean
-      leaders: LeaderView[]
-      support: AgentView[]
+      pipeline: StageChip[]
+      focus: Focus | null
+      support: Card[]
       at: number
     }
 

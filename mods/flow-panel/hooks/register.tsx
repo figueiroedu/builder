@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { AgentView, FlowView, LeaderView } from '../types'
+import type { Card, FlowView, StageChip } from '../types'
 import { buildView, parseEvents } from './model'
 import type { FlowEvent } from './model'
 
@@ -99,20 +99,40 @@ const elapsed = (from: number | undefined, at: number) => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-const AGENT_MARK: Record<AgentView['state'], string> = {
+const MIN_CARD = 21
+const MAX_CARD = 28
+
+function cardWidth(columns: number) {
+  const perRow = Math.max(1, Math.floor((columns + 1) / (MIN_CARD + 1)))
+
+  return Math.max(MIN_CARD, Math.min(MAX_CARD, Math.floor((columns + 1) / perRow) - 1))
+}
+
+function breakName(name: string, room: number): string[] {
+  if (name.length <= room) return [name]
+  const cut = name.lastIndexOf('-', room - 1)
+  if (cut <= 0) return [name.slice(0, room - 1) + '…']
+
+  return [name.slice(0, cut + 1), ...breakName(name.slice(cut + 1), room)]
+}
+
+const MARK: Record<Card['state'] | StageChip['state'], string> = {
   waiting: '·',
   running: '●',
   done: '✓',
   skipped: '–',
   'not-run': '?',
-}
-
-const LEADER_MARK: Record<LeaderView['state'], string> = {
-  waiting: '·',
-  running: '▶',
   approved: '✓',
   rejected: '✗',
   blocked: '■',
+}
+
+const WORD: Record<Card['state'], string> = {
+  waiting: 'waiting',
+  running: 'running',
+  done: 'done',
+  skipped: 'skipped',
+  'not-run': 'not run',
 }
 
 export const register: Register = on => {
@@ -135,7 +155,7 @@ export const register: Register = on => {
     await refresh($)
     stop()
     timer = $.clock.every(TICK_MS, () => void refresh($))
-    await $.ui.open({ id: PANE, title: 'Builder flow', columns: 72 })
+    await $.ui.open({ id: PANE, title: 'Builder flow', columns: 100 })
 
     return { text: 'Flow panel opened.', isTextDisplayOnly: true }
   })
@@ -157,56 +177,68 @@ export const register: Register = on => {
       )
     }
     const at = current.at
+    const CARD_WIDTH = cardWidth(e.props.bodyColumns)
+    const room = CARD_WIDTH - 2
+    const span = (from?: number, to?: number) => (from === undefined ? '' : ` · ${elapsed(from, to ?? at)}`)
 
-    const agent = (item: AgentView, step: string) => {
-      const dim = item.state === 'waiting' || item.state === 'skipped' || item.state === 'not-run'
-      const count = item.count > 1 ? ` ×${item.count}` : ''
-      const detail =
-        item.state === 'running'
-          ? ` running ${elapsed(item.startedAt, at)}`
-          : item.state === 'skipped'
-            ? ' skipped'
-            : item.state === 'not-run'
-              ? ' not run'
-              : item.state === 'waiting'
-                ? ' waiting'
-                : ''
+    const card = (item: Card) => {
+      const quiet = item.state === 'waiting' || item.state === 'not-run' || item.state === 'skipped'
+      const time = item.state === 'running' || item.state === 'done' ? span(item.startedAt, item.endedAt) : ''
 
       return (
-        <Box flexDirection="column">
-          <Text wrap="truncate-end">
-            <Text dimColor>{`   ${step} `}</Text>
-            <Text color={item.color} bold={item.state === 'running'}>
-              {`${AGENT_MARK[item.state]} `}
+        <Box flexDirection="column" width={CARD_WIDTH} borderStyle="round" borderColor={item.color} borderDimColor={quiet}>
+          {breakName(item.name, room).map(part => (
+            <Text color={item.color} bold={item.state === 'running'} dimColor={quiet}>
+              {part}
             </Text>
-            <Text color={item.color} dimColor={dim} strikethrough={item.state === 'skipped'} bold={item.state === 'running'}>
-              {item.name}
-            </Text>
-            <Text dimColor={item.state !== 'running'}>{`${count}${detail}`}</Text>
+          ))}
+          <Text wrap="truncate-end" dimColor={item.state !== 'running'}>
+            {`${MARK[item.state]} ${WORD[item.state]}${time}${item.onDemand ? ' · on demand' : ''}`}
           </Text>
-          {item.state === 'skipped' && item.reason && <Text dimColor>{`       ${item.reason}`}</Text>}
+          {item.reason && <Text dimColor>{item.reason}</Text>}
         </Box>
       )
     }
 
-    const leader = (item: LeaderView) => {
-      const repos = item.repos.length ? ` · ${item.repos.map(one => `${one.repo} ${one.verdict}`).join(', ')}` : ''
-      const status = item.state === 'running' ? `running ${elapsed(item.startedAt, at)}` : item.state
-      const round = item.round ? ` · round ${item.round}` : ''
-      const last = item.state === 'running' && item.verdict ? ` · last ${item.verdict}` : ''
+    const arrow = (
+      <Box flexDirection="column" alignItems="center">
+        <Text dimColor>│</Text>
+        <Text dimColor>▼</Text>
+      </Box>
+    )
 
-      return (
-        <Box flexDirection="column" marginTop={1}>
-          <Text wrap="truncate-end">
-            <Text color={item.color} bold>{`${LEADER_MARK[item.state]} ${item.name}`}</Text>
-            <Text dimColor={item.state === 'waiting'}>{` ${status}${round}${last}${repos}`}</Text>
-          </Text>
-          {item.reason && <Text dimColor>{`   reason: ${item.reason}`}</Text>}
-          {item.steps.flatMap((step, index) => step.map(exec => agent(exec, String(index + 1))))}
-          {item.onDemand.map(exec => agent(exec, '*'))}
-        </Box>
-      )
-    }
+    const row = (cards: JSX.Element[]) => (
+      <Box flexDirection="row" flexWrap="wrap" justifyContent="center" columnGap={1}>
+        {cards}
+      </Box>
+    )
+
+    const chip = (item: StageChip, index: number) => (
+      <Text dimColor={item.state === 'waiting'}>
+        {index > 0 && <Text dimColor>{' → '}</Text>}
+        <Text color={item.color} bold={item.state === 'running'}>{`${MARK[item.state]} ${item.name}`}</Text>
+      </Text>
+    )
+
+    const focus = current.focus
+    const leaderCards = focus
+      ? (focus.instances.length ? focus.instances : [{ startedAt: undefined, endedAt: undefined }]).map(one => {
+          const running = one.startedAt !== undefined && one.endedAt === undefined
+          const status = running ? 'running' : (focus.verdict ?? 'waiting')
+
+          return (
+            <Box flexDirection="column" width={CARD_WIDTH} borderStyle="double" borderColor={focus.color}>
+              <Text wrap="truncate-end" color={focus.color} bold>
+                {focus.name}
+              </Text>
+              <Text wrap="truncate-end">{`${running ? '▶' : MARK[focus.verdict ?? 'waiting']} ${status}${span(one.startedAt, one.endedAt)}`}</Text>
+              <Text wrap="truncate-end" dimColor>
+                {`round ${focus.round}${focus.repos.length ? ` · ${focus.repos.map(repo => repo.repo).join(', ')}` : ''}`}
+              </Text>
+            </Box>
+          )
+        })
+      : []
 
     return (
       <Box flexDirection="column">
@@ -216,10 +248,21 @@ export const register: Register = on => {
         <Text color={current.awaitingUser ? 'warning' : undefined} dimColor={!current.awaitingUser}>
           {current.awaitingUser ? '! waiting for your answer' : 'not waiting for you'}
         </Text>
-        {current.leaders.map(leader)}
-        <Box flexDirection="column" marginTop={1}>
-          <Text dimColor>support</Text>
-          {current.support.map(item => agent(item, ' '))}
+        <Box flexDirection="row" flexWrap="wrap" marginTop={1}>
+          {current.pipeline.map(chip)}
+        </Box>
+        <Box flexDirection="column" alignItems="center" marginTop={1}>
+          {row([
+            <Box flexDirection="column" width={CARD_WIDTH} borderStyle="round">
+              <Text bold>root</Text>
+              <Text dimColor>drives the flow</Text>
+            </Box>,
+            ...current.support.map(card),
+          ])}
+          {focus && arrow}
+          {focus && row(leaderCards)}
+          {focus?.reason && <Text dimColor>{`reason: ${focus.reason}`}</Text>}
+          {focus?.steps.flatMap(cards => [arrow, row(cards.map(card))])}
         </Box>
       </Box>
     )
