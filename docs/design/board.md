@@ -235,7 +235,7 @@ Review the quality of the code delivered by the Engineer against the plan and th
 
 **Deliverable:**
 
-A verdict with findings classified as blocking or improvement, each with file, line and the rule violated (ADR or pattern).
+A verdict with findings classified as blocking or improvement, each with file, line and the rule violated (spec line, ADR or pattern), and the spec conformance table, so the verdict states what was covered.
 
 **Executors:**
 
@@ -951,14 +951,15 @@ Reading the code, terminal (the repository's accessibility tools)
 
 **Objective:**
 
-Ensure the semantics of the delivery: each thing is used and named for what it is.
+Ensure the semantics of the delivery: it does what the spec says, and each thing is used and named for what it is.
 
 **Receives:**
 
-The change.
+The change and the repository's spec.
 
 **Must do:**
 - Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
+- Build the spec conformance table: every acceptance criterion and behavior sentence of the spec, with the file and line that implements it, `met` or `broken`; every `broken` row is a finding
 - Check that everything exported is used (no dead export, function, variable or file)
 - Check that names express what the thing is or does: variables, functions, components, routes, events
 - On the front end: check HTML tags by meaning (button for actions, link for navigation, lists, headings in order)
@@ -967,7 +968,7 @@ The change.
 
 **Deliverable:**
 
-Findings with file, line and the rule (ADR or pattern).
+The spec conformance table, and findings with file, line and the rule (spec line, ADR or pattern).
 
 **Tools:**
 

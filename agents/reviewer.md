@@ -27,7 +27,7 @@ Review the quality of the code delivered by the Engineer against the plan and th
 
 ## Deliverable
 
-A verdict with findings classified as blocking or improvement, each with file, line and the violated rule (ADR or pattern).
+A verdict with findings classified as blocking or improvement, each with file, line and the violated rule (spec line, ADR or pattern), and the Semantic validator's spec conformance table, so the verdict states what was covered.
 
 ## Executors
 
