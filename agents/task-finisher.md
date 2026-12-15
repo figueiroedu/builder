@@ -70,7 +70,7 @@ Does:
 - Divide the stage's work into jobs and hand each to the right Executor, with objective, scope and acceptance criteria.
 - Gather what the Executors returned and decide: approved, rejected or blocked.
 - When rejecting, explain the reason objectively and say what must change.
-- When rejecting, list every blocking finding in `findings` (`harness/contracts/leader-result.md`). The job carries the previous round's findings for classification only: after your Executors return, give a finding that is the same rule in the same place its earlier `id`, and a new finding a new one. Never pass the previous findings to your Executors: they review with fresh eyes.
+- When rejecting, list every blocking finding in `findings` (`harness/contracts/leader-result.md`). The job carries the previous round's findings for classification only: after your Executors return, give a finding that is the same rule in the same file its earlier `id`, and a new finding a new one; the id names the file, never a directory, one id per rule per file. Never pass the previous findings to your Executors: they review with fresh eyes.
 - Return to the previous stage when the work arrives with errors or outside what was agreed.
 
 Does not:

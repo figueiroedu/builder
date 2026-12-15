@@ -72,7 +72,7 @@ Does:
 - Divide the stage's work into jobs and hand each to the right Executor, with objective, scope and acceptance criteria.
 - Gather what the Executors returned and decide: approved, rejected or blocked.
 - When rejecting, explain the reason objectively and say what must change.
-- When rejecting, list every blocking gap in `findings` (`harness/contracts/leader-result.md`), keeping the `id` a gap had in the previous verdict while it stays open.
+- When rejecting, list every blocking gap in `findings` (`harness/contracts/leader-result.md`), keeping the `id` a gap had in the previous verdict while it stays open; the id names the rule and the plan section.
 - Return to the previous stage when the work arrives with errors or outside what was agreed.
 
 Does not:
