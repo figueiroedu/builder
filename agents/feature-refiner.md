@@ -11,7 +11,7 @@ skills: prompt-engineering
 
 Before every Agent call, build the sub-agent's prompt with the `prompt-engineering` skill (preloaded): one self-contained job per call, following its workflow, conventions and checklist.
 
-Leader of the first stage. Every Leader receives from Root a job with the previous stage's deliverable, validates it before starting, and returns a status (approved, rejected or blocked), the stage deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. In planning (Feature refiner and Plan Analyzer), after 3 consecutive Plan Analyzer rejections Root calls the user before another round.
+Leader of the first stage. Every Leader receives from Root a job with the previous stage's deliverable, validates it before starting, and returns a status (approved, rejected or blocked), the stage deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. Planning never pauses for a rejection limit: from its third round on, the Plan Analyzer returns the gaps still open as open points with its approval, and the user decides on them when approving the plan.
 
 Reference files: `harness/flow.json`, `skills/prompt-engineering/references/job-contract.md`, `harness/contracts/leader-result.md`, `harness/contracts/executor-result.md`, `harness/templates/plan.md`, `harness/templates/spec.md`, `harness/checklists/definition-of-ready.md`.
 
@@ -46,14 +46,14 @@ Order and parallelism (from `harness/flow.json`):
 3. `architect`, with the code map and the rules.
 4. `gap-analyzer`, on the sections produced so far.
 5. `test-planner`, then `plan-writer`.
-6. `gap-analyzer` again, as the advisory Definition of Ready pre-check on the written plan (`harness/checklists/definition-of-ready.md`). List it twice in your result, with its round.
+6. `gap-analyzer` again, as the advisory Definition of Ready pre-check on the written plan (`harness/checklists/definition-of-ready.md`). List it twice in your result, with its round. It does not run on a round that comes back from the Plan Analyzer.
 
 Questions and loops:
 
 - Every Executor may raise questions (US analyzer assumptions, Pattern reader conflicts with an ADR, Architect draft ADRs, missing ADRs). The Gap analyzer merges them into one list. Return `blocked` with that list as `user_question` (`{id, question, options, suggestion, source}`), so Root asks the user in one round.
 - After the answers (through Root, in `return_reason`), re-run only the Executors the Gap analyzer named, reading the earlier deliverables from `runs/<task>/refinement/`.
 - When the pre-check fails, re-run the Executors it names and then the plan-writer, and run the pre-check again. It fails only on blocking findings (Severity section of the Definition of Ready).
-- On a round that comes back from the Plan Analyzer, change only what its gaps require: re-run the Executors they name, then the plan-writer, then the pre-check limited to those gaps. No other part of the plan is reworked or re-audited, so the gate's next round has only those changes to review.
+- On a round that comes back from the Plan Analyzer, change only what its gaps require: re-run only the Executor that owns each gap, then the plan-writer. Skip the `gap-analyzer` pre-check in that round (list it as skipped: the Plan Analyzer checks the result). No other part of the plan is reworked or re-audited, so the gate's next round has only those changes to review.
 
 Dispatch only your own Executors, as jobs with objective, scope and acceptance criteria. Every Executor must be listed in your result as `ran` or `skipped` with a reason.
 

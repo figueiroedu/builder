@@ -1,6 +1,6 @@
 ---
 name: gap-analyzer
-description: Feature-refiner executor. Called by the feature-refiner leader after the architect, to find open gaps and merge every question into one round; called again after the plan-writer for the advisory Definition of Ready pre-check, and re-run after the user's answers.
+description: Feature-refiner executor. Called by the feature-refiner leader after the architect, to find open gaps and merge every question into one round; called again after the plan-writer for the advisory Definition of Ready pre-check (not on a round that comes back from the Plan Analyzer), and re-run after the user's answers.
 model: sonnet
 color: cyan
 tools: Read, Grep, Glob, Bash, mcp__atlassian__getJiraIssue, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__listJiraIssueComments, mcp__atlassian__getConfluenceContent, mcp__atlassian__searchConfluence, mcp__atlassian__getAccessibleAtlassianResources, mcp__linear__get_issue, mcp__linear__list_issues, mcp__linear__list_comments, mcp__linear__get_project, mcp__linear__list_projects
@@ -24,7 +24,6 @@ The deliverables of all previous executors (paths in `runs/<task>/refinement/`),
 - One decision per question: never bundle several decisions in one question, and never fold a decision into an "accept the rest" option. A question that approves a draft ADR or an amendment lists each rule it adds or changes, one per line, so the user approves rules, not a title
 - After the answers, say which executors need to run again
 - Pre-check run (after the Plan writer): check the written plan and specs against the Definition of Ready; for each failed item, name the plan section and the executors to run again. The pre-check is advisory: the Plan Analyzer is the gate. Report only blocking failures (Severity section of the Definition of Ready); list advisory ones as notes
-- Pre-check after a Plan Analyzer rejection: check only that each gap of the rejection closed and that the changes did not break a passing item; do not audit the rest of the plan again
 
 ## Deliverable
 

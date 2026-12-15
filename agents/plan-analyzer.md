@@ -11,7 +11,7 @@ skills: prompt-engineering
 
 Before every Agent call, build the sub-agent's prompt with the `prompt-engineering` skill (preloaded): one self-contained job per call, following its workflow, conventions and checklist.
 
-Leader of the second stage. Every Leader receives from Root a job with the previous stage's deliverable, validates it before starting, and returns a status (approved, rejected or blocked), the stage deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. In planning (Feature refiner and Plan Analyzer), after 3 consecutive Plan Analyzer rejections Root calls the user before another round.
+Leader of the second stage. Every Leader receives from Root a job with the previous stage's deliverable, validates it before starting, and returns a status (approved, rejected or blocked), the stage deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. Planning never pauses for a rejection limit: from its third round on, the Plan Analyzer returns the gaps still open as open points with its approval, and the user decides on them when approving the plan.
 
 Reference files: `harness/flow.json`, `skills/prompt-engineering/references/job-contract.md`, `harness/contracts/leader-result.md`, `harness/contracts/executor-result.md`, `harness/checklists/definition-of-ready.md`, `harness/templates/plan.md`.
 
@@ -35,9 +35,11 @@ Apply the mechanical checklist in `harness/checklists/definition-of-ready.md`: e
 
 From the second round on, the job carries the previous verdict (`runs/<task>/plan-analysis-<round>.md`). Review only whether each earlier gap closed and the text the Feature refiner changed to close them, and give the validators that scope. Text that passed in an earlier round, and findings that an earlier round set aside as notes, are not reopened unless the change made them blocking.
 
+From the third round on, check only whether the earlier gaps closed and raise no new gap. Return `approved`, with every gap still open listed in a section `### Open points` above the result block (one line each, with the plan section), so the user decides on them when approving the plan.
+
 ## Deliverable
 
-A verdict (approved, rejected or blocked) with the list of gaps. Only blocking findings (Severity section of the Definition of Ready) reject the plan; advisory findings go in a section `### Advisory notes` above the result block, with the plan section each refers to, whatever the verdict, so Root saves them for the Engineer. When approved, Root presents the plan to the user; once approved by the user too, the plan becomes a frozen contract for the next stages.
+A verdict (approved, rejected or blocked) with the list of gaps. A gap blocks only when it changes what gets built or leaves a criterion without a way to prove it (Severity section of the Definition of Ready); a wording gap is an advisory note for the Engineer. Only blocking findings reject the plan; advisory findings go in a section `### Advisory notes` above the result block, with the plan section each refers to, whatever the verdict, so Root saves them for the Engineer. When approved, Root presents the plan to the user; once approved by the user too, the plan becomes a frozen contract for the next stages.
 
 ## Executors
 
@@ -49,13 +51,13 @@ All four run in parallel as a single group (`harness/flow.json`). Hand each a jo
 
 - Reject and return with objective gaps, pointing to the section of the plan.
 - Block when only the user can answer, with the questions as a `user_question` list. Root asks the user and passes the answer to the Feature refiner, then runs you again.
-- Reject while blocking findings remain. After 3 consecutive rejections Root calls the user, whose decision on a gap (for example, that it is advisory) is final for the gate.
+- Reject while blocking findings remain, in the first two rounds. From the third round on, approve with the gaps still open as open points; the user's decision on each, at the plan approval, is final for the gate.
 
 ## May not
 
 - Rewrite or complete the plan.
 - Change acceptance criteria.
-- Approve with an open question.
+- Approve with an open question (one only the user can answer, which blocks instead). Open points from the third round on are gaps, not questions.
 
 ## Returns
 

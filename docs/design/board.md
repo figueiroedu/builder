@@ -136,6 +136,7 @@ Task analyzer, US analyzer, Code explorer, Pattern reader, Architect, Gap analyz
 - Ask the user questions via Root, all in a single round, with options and a suggestion
 - Propose a draft of a new ADR when the decision is not covered
 - Break the task into smaller parts
+- After a Plan Analyzer rejection, re-run only the Executor that owns each gap and then the Plan writer, without the Gap analyzer's pre-check
 
 **May not:**
 - Change code
@@ -164,7 +165,7 @@ Entry gate of execution (Definition of Ready): ensures the plan is complete, una
 
 **Deliverable:**
 
-A verdict (approved, rejected or blocked) with the list of gaps. Only blocking findings reject the plan; advisory findings (wording, the exact form of a verification command, the final text of a comment or document the user did not dictate) go with the verdict as notes for the Engineer. When approved, Root presents the plan to the user; once the user also approves it, the plan becomes a frozen contract for the next stages.
+A verdict (approved, rejected or blocked) with the list of gaps. A gap blocks only when it changes what gets built or leaves a criterion without a way to prove it, and only blocking findings reject the plan; advisory findings (wording, the exact form of a verification command, the final text of a comment or document the user did not dictate) go with the verdict as notes for the Engineer. When approved, Root presents the plan to the user; once the user also approves it, the plan becomes a frozen contract for the next stages.
 
 **Executors:**
 
@@ -173,12 +174,12 @@ Context validator, Ambiguity hunter, Criteria validator and Test scenario valida
 **May:**
 - Reject and return with objective gaps, pointing to the section of the plan
 - Block when only the user can answer
-- Reject while blocking findings remain; after 3 consecutive rejections Root calls the user, whose decision on a gap is final for the gate
+- Reject while blocking findings remain, in its first two rounds; from the third round on, approve with the gaps still open as open points, on which the user's decision at the plan approval is final for the gate
 
 **May not:**
 - Rewrite or complete the plan
 - Change acceptance criteria
-- Approve with an open question
+- Approve with an open question (open points from the third round on are gaps, not questions)
 
 **Returns:**
 
@@ -500,8 +501,7 @@ The deliverables of all the previous executors.
 - Merge every executor's questions with its own into a single round, with options and a suggestion for each
 - One decision per question; a question approving a draft ADR lists each rule it adds or changes
 - After the answers, say which executors need to run again
-- In the final pre-check, after the Plan writer, check the finished plan against the mechanical checklist (Definition of Ready), failing only on blocking findings; the pre-check is advisory, the Plan Analyzer is the gate
-- After a Plan Analyzer rejection, the pre-check checks only that the rejection's gaps closed and nothing passing broke
+- In the final pre-check, after the Plan writer, check the finished plan against the mechanical checklist (Definition of Ready), failing only on blocking findings; the pre-check is advisory, the Plan Analyzer is the gate, and it does not run on a round that comes back from the Plan Analyzer
 
 **Deliverable:**
 

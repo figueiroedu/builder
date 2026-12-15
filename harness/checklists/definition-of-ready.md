@@ -6,7 +6,7 @@ Mechanical checklist applied to the main plan and to every repository spec. The 
 
 Every finding is classified, by the validators, the pre-check and the gate alike:
 
-- **Blocking**: the plan contradicts the task, a criterion, an ADR or a user decision; a criterion has no test or command that can prove it, or no expected result; a question that changes scope or behavior is open; or the Engineer could not build or verify the change from the plan as written.
+- **Blocking**: the gap changes what gets built or leaves a criterion without a way to prove it. That is: the plan contradicts the task, a criterion, an ADR or a user decision; a criterion has no test or command that can prove it, or no expected result; a question that changes scope or behavior is open; or the Engineer could not build or verify the change from the plan as written.
 - **Advisory**: anything else, such as wording, the exact flags or polling of a verification command, line numbers that may drift, or the final text of a comment or document the user did not dictate. Advisory findings never reject the plan: they go with the verdict as notes for the Engineer, and the execution gates (Reviewer and Tester) check the result.
 
 Only blocking findings fail an item of this list.
