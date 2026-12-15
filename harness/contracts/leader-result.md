@@ -14,6 +14,7 @@ Every Leader ends its final message with exactly one fenced `builder-result` blo
   "user_question": [ { "id": "Q1", "question": "<one question>", "options": ["<option>"], "suggestion": "<recommended option and why>", "source": "<executor that raised it>" } ],
   "return_to": "<leader to return to when rejected, else null>",
   "repos": ["<repositories the rejection concerns, when the stage covers several>"],
+  "findings": [ { "id": "<stable id>", "rule": "<criterion, ADR or scenario>" } ],
   "executors": [ { "name": "<executor>", "state": "ran|skipped", "reason": "<required when skipped>", "round": 1 } ]
 }
 ```
@@ -28,6 +29,7 @@ Every Leader ends its final message with exactly one fenced `builder-result` blo
   - `rejected`: the work arrived wrong or outside what was agreed; `reason` is mandatory and `return_to` names the stage to return to.
   - `blocked`: the Leader cannot proceed; `reason` is mandatory. When only the user can answer, `user_question` lists every question, so Root asks them all in one round. Otherwise `user_question` is null. `repos` is empty unless a rejection concerns some repositories only.
 - `repos`: on a rejection by a stage that covers several repositories, the repositories that must change; Root re-runs only their Engineers.
+- `findings`: required when a gate (a Leader with `returns_to` in `harness/flow.json`) rejects; otherwise empty. One entry per blocking finding: `id` names the rule and the place (for example `ADR-0016:one-act:src/auth`), `rule` is the criterion, ADR or scenario it breaks. When the job carries the previous round's findings, a finding that is the same rule in the same place keeps its earlier `id`; a new finding gets a new one. Ids are unique within a block.
 - `return_to`: one of the stage's allowed returns in `harness/flow.json` (`returns_to`).
 - `user_question`: a list of `{id, question, options, suggestion, source}`; `options` and `suggestion` are required whenever the answer is a choice.
 - `deliverable`: short description plus absolute paths of what the stage produced. A long deliverable (for example each refinement Executor's output) goes above the block in the message, one section per Executor, so Root can save it.
@@ -44,5 +46,15 @@ Every Leader ends its final message with exactly one fenced `builder-result` blo
 ## Enforcement
 
 - The hook blocks the end of a Leader when the block is missing, the status is invalid, the reason or evidence is missing, or an Executor is not listed as `ran` or `skipped` with a reason.
+- The hook refuses a gate's rejection without `findings`.
 - After 3 blocks, the result is converted to `blocked` and returned to Root, where it is recorded as a deviation.
 - While an Executor the Leader dispatched is still running, the hook blocks the end of the Leader with the names of the running Executors, whatever the message holds. That block does not count toward the 3 attempts: the Leader waits for every Executor and decides on their results, never on a partial set.
+
+## Rejection limits
+
+The hooks count, per gate, from the `findings` of each rejection (limits in `harness/flow.json` `limits`):
+
+- **Stall.** A finding id returned in `stall_attempts` + 1 rounds in a row (it survived `stall_attempts` fix attempts) marks the gate `stalled`.
+- **Ceiling.** `rejection_ceiling` rejections of the gate since the user last entered.
+
+Either one holds the stage named in `return_to` until the user enters (a typed prompt or an answer in the question dialog); the gate itself is never held. An approval clears the gate's counts and finding history; a user entry clears the counts of every gate and keeps the history, so a finding that fails again after the user's answer stalls again.

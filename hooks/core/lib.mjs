@@ -147,7 +147,7 @@ export function saveState(task, state) {
 
 export function stageOf(state, name) {
   if (!state.stages[name]) {
-    state.stages[name] = { verdict: null, rounds: 0, consecutive_rejections: 0, last_reason: null };
+    state.stages[name] = { verdict: null, rounds: 0, rejections: 0, last_reason: null };
   }
   return state.stages[name];
 }

@@ -32,7 +32,7 @@ run((input) => {
   ];
   for (const stage of flow.pipeline) {
     const entry = state.stages[stage] || {};
-    lines.push(`- ${stage}: verdict=${verdictOf(flow, state, stage) ?? 'none'} rounds=${entry.rounds ?? 0} consecutive_rejections=${entry.consecutive_rejections ?? 0}${entry.last_reason ? ` last_reason=${entry.last_reason}` : ''}`);
+    lines.push(`- ${stage}: verdict=${verdictOf(flow, state, stage) ?? 'none'} rounds=${entry.rounds ?? 0} rejections=${entry.rejections ?? 0}${entry.stalled ? ' stalled' : ''}${entry.last_reason ? ` last_reason=${entry.last_reason}` : ''}`);
   }
   if (state.deviations.length) lines.push(`Deviations recorded: ${state.deviations.length}`);
   const old = input.source === 'startup' || ageMs(task) > STALE_MS;

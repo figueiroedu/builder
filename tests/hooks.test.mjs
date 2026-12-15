@@ -67,7 +67,7 @@ function hook(ctx, name, payload) {
 const denied = (res) => res.json?.hookSpecificOutput?.permissionDecision === 'deny';
 const blocked = (res) => res.json?.decision === 'block';
 
-const approved = (...names) => Object.fromEntries(names.map((n) => [n, { verdict: 'approved', rounds: 1, consecutive_rejections: 0, last_reason: null }]));
+const approved = (...names) => Object.fromEntries(names.map((n) => [n, { verdict: 'approved', rounds: 1, rejections: 0, last_reason: null }]));
 const PLAN = ['feature-refiner', 'plan-analyzer'];
 
 const agentCall = (caller, child) => ({
@@ -159,7 +159,7 @@ test('graph: per-repo engineer stage is approved only when every repo is approve
     state: {
       plan_approved: true,
       repos: { a: {}, b: {} },
-      stages: { ...approved(...PLAN), engineer: { verdict: 'approved', rounds: 1, consecutive_rejections: 0, by_repo: { a: 'approved' } } }
+      stages: { ...approved(...PLAN), engineer: { verdict: 'approved', rounds: 1, rejections: 0, by_repo: { a: 'approved' } } }
     }
   });
   assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
@@ -169,72 +169,126 @@ test('graph: per-repo engineer stage is approved only when every repo is approve
   assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
 });
 
-test('strikes: three consecutive rejections hold the rework, never the gate, until the user enters', () => {
+const rejectedBy = (leader, ids, returnTo = 'engineer') => resultText(leader, {
+  status: 'rejected',
+  reason: `${ids.join(', ')} fail`,
+  return_to: returnTo,
+  findings: ids.map((id) => ({ id, rule: `rule of ${id}` }))
+});
+
+const reject = (ctx, leader, ids, agentId, returnTo) => hook(ctx, 'enforce-leader-result', stop(leader, rejectedBy(leader, ids, returnTo), agentId));
+
+test('limits: rejections with new findings each round never hold the rework or the gate', () => {
   const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer') } });
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < 4; i += 1) {
     assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
-    const res = hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer', { status: 'rejected', reason: 'CA1 fails', return_to: 'engineer' }), `r${i}`));
-    assert.equal(res.json, null);
+    assert.equal(reject(ctx, 'reviewer', [`F${i}`], `r${i}`).json, null);
+    assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'engineer'))));
   }
-  assert.equal(readState(ctx).stages.reviewer.consecutive_rejections, 3);
-  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'engineer'))));
+  const entry = readState(ctx).stages.reviewer;
+  assert.equal(entry.rejections, 4);
+  assert.ok(!entry.stalled);
+  assert.ok(!events(ctx).some((e) => e.event === 'user_prompt'));
+});
+
+test('limits: a finding back after two fix attempts stalls the stage and holds the rework, never the gate', () => {
+  const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer') } });
+  reject(ctx, 'reviewer', ['F1', 'F2'], 'r0');
+  reject(ctx, 'reviewer', ['F1'], 'r1');
+  assert.ok(!readState(ctx).stages.reviewer.stalled);
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'engineer'))));
+  reject(ctx, 'reviewer', ['F1', 'F3'], 'r2');
+  const entry = readState(ctx).stages.reviewer;
+  assert.equal(entry.stalled, true);
+  const last = events(ctx).filter((e) => e.event === 'leader_result').pop();
+  assert.deepEqual(last.stalled, ['F1']);
+  assert.deepEqual(last.findings, [{ id: 'F1', attempts: 2 }, { id: 'F3', attempts: 0 }]);
+  const refused = hook(ctx, 'enforce-graph', agentCall('root', 'engineer'));
+  assert.ok(denied(refused));
+  assert.match(JSON.stringify(refused.json), /F1/);
   assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
   hook(ctx, 'log-events', { hook_event_name: 'UserPromptSubmit', prompt: 'go on, ignore the lint rule' });
-  assert.equal(readState(ctx).stages.reviewer.consecutive_rejections, 0);
+  assert.ok(!readState(ctx).stages.reviewer.stalled);
   assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'engineer'))));
-  const prompt = events(ctx).find((e) => e.event === 'user_prompt');
-  assert.equal(prompt.kind, 'correction');
+  assert.equal(events(ctx).find((e) => e.event === 'user_prompt').kind, 'correction');
 });
 
-test('strikes: three consecutive plan analyzer rejections hold the refinement until the user enters', () => {
-  const ctx = fixture({ state: { stages: approved('feature-refiner') } });
-  for (let i = 0; i < 3; i += 1) {
-    assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'plan-analyzer'))));
-    hook(ctx, 'enforce-leader-result', stop('plan-analyzer', resultText('plan-analyzer', { status: 'rejected', reason: 'CA2 ambiguous', return_to: 'feature-refiner' }), `p${i}`));
-  }
-  const entry = readState(ctx).stages['plan-analyzer'];
-  assert.equal(entry.consecutive_rejections, 3);
-  assert.equal(entry.verdict, 'rejected');
-  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'feature-refiner'))));
-  hook(ctx, 'log-events', { hook_event_name: 'UserPromptSubmit', prompt: 'treat G5 to G8 as notes' });
-  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'feature-refiner'))));
-});
-
-test('strikes: any user entry resets every count, a typed prompt or a question dialog answer', () => {
-  const rejected = (n) => ({ verdict: 'rejected', rounds: n, consecutive_rejections: n, last_reason: null });
-  const ctx = fixture({ state: { stages: { 'plan-analyzer': rejected(1), reviewer: rejected(2) } } });
-  hook(ctx, 'log-events', { hook_event_name: 'UserPromptSubmit', prompt: 'keep going' });
-  let { stages } = readState(ctx);
-  assert.equal(stages['plan-analyzer'].consecutive_rejections, 0);
-  assert.equal(stages.reviewer.consecutive_rejections, 0);
-  writeState(ctx, { stages: { reviewer: rejected(2) } });
-  hook(ctx, 'log-events', { hook_event_name: 'PostToolUse', tool_name: 'AskUserQuestion', tool_input: {}, tool_response: { answers: { Q1: 'A' } } });
-  ({ stages } = readState(ctx));
-  assert.equal(stages.reviewer.consecutive_rejections, 0);
+test('limits: a question dialog answer releases a stalled stage and clears awaiting_user', () => {
+  const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer') } });
+  for (let i = 0; i < 3; i += 1) reject(ctx, 'reviewer', ['F1'], `r${i}`);
+  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'engineer'))));
+  writeState(ctx, { awaiting_user: true });
+  hook(ctx, 'log-events', { hook_event_name: 'PostToolUse', tool_name: 'AskUserQuestion', tool_input: {}, tool_response: { answers: { Q1: 'One more round' } } });
+  const state = readState(ctx);
+  assert.equal(state.awaiting_user, false);
+  assert.ok(!state.stages.reviewer.stalled);
+  assert.equal(state.stages.reviewer.rejections, 0);
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'engineer'))));
   const answer = events(ctx).filter((e) => e.event === 'user_prompt').pop();
   assert.equal(answer.kind, 'question_answer');
   assert.match(answer.prompt, /Q1/);
+  reject(ctx, 'reviewer', ['F1'], 'r3');
+  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'engineer'))));
 });
 
-test('leader result: valid blocks record the verdict, approval clears strikes', () => {
-  const ctx = fixture({ state: { stages: { ...approved(...PLAN, 'engineer'), reviewer: { verdict: 'rejected', rounds: 2, consecutive_rejections: 2 } } } });
+test('limits: the rejection ceiling holds the rework until the user enters', () => {
+  const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer') } });
+  const ceiling = flow.limits.rejection_ceiling;
+  for (let i = 0; i < ceiling - 1; i += 1) reject(ctx, 'reviewer', [`F${i}`], `r${i}`);
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'engineer'))));
+  reject(ctx, 'reviewer', ['last'], 'rlast');
+  assert.equal(readState(ctx).stages.reviewer.rejections, ceiling);
+  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'engineer'))));
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
+  hook(ctx, 'log-events', { hook_event_name: 'UserPromptSubmit', prompt: 'keep going' });
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'engineer'))));
+});
+
+test('limits: a plan analyzer round that approves with open points never holds the refinement', () => {
+  const ctx = fixture({ state: { stages: approved('feature-refiner') } });
+  reject(ctx, 'plan-analyzer', ['G1', 'G2'], 'p0', 'feature-refiner');
+  reject(ctx, 'plan-analyzer', ['G1'], 'p1', 'feature-refiner');
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'feature-refiner'))));
+  hook(ctx, 'enforce-leader-result', stop('plan-analyzer', resultText('plan-analyzer', { deliverable: 'open point: G1' }), 'p2'));
+  const entry = readState(ctx).stages['plan-analyzer'];
+  assert.equal(entry.verdict, 'approved');
+  assert.equal(entry.rejections, 0);
+  assert.deepEqual(entry.finding_rounds, {});
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'feature-refiner'))));
+});
+
+test('limits: a gate rejection without findings is refused', () => {
+  const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer') } });
+  const res = hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer', { status: 'rejected', reason: 'CA1 fails', return_to: 'engineer' })));
+  assert.ok(blocked(res));
+  assert.match(res.json.reason, /findings/);
+  const repeated = rejectedBy('reviewer', ['F1']).replace('"findings":[', '"findings":[{"id":"F1","rule":"again"},');
+  assert.match(hook(ctx, 'enforce-leader-result', stop('reviewer', repeated)).json.reason, /repeats the id/);
+});
+
+test('leader result: valid blocks record the verdict, approval clears the counts', () => {
+  const ctx = fixture({ state: { stages: { ...approved(...PLAN, 'engineer'), reviewer: { verdict: 'rejected', rounds: 2, rejections: 2, stalled: true, finding_rounds: { F1: 3 } } } } });
   const res = hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer')));
   assert.equal(res.json, null);
   const entry = readState(ctx).stages.reviewer;
   assert.equal(entry.verdict, 'approved');
-  assert.equal(entry.consecutive_rejections, 0);
+  assert.equal(entry.rejections, 0);
+  assert.equal(entry.stalled, false);
+  assert.deepEqual(entry.finding_rounds, {});
 });
 
 test('leader result: repeated stops of one finished leader record its result once', () => {
   const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer') } });
-  const rejection = resultText('reviewer', { status: 'rejected', reason: 'CA1 fails', return_to: 'engineer' });
+  const rejection = rejectedBy('reviewer', ['F1']);
   for (let i = 0; i < 4; i += 1) assert.equal(hook(ctx, 'enforce-leader-result', stop('reviewer', rejection, 'r1')).json, null);
-  assert.equal(readState(ctx).stages.reviewer.consecutive_rejections, 1);
+  const once = readState(ctx).stages.reviewer;
+  assert.equal(once.rejections, 1);
+  assert.deepEqual(once.finding_rounds, { F1: 1 });
   hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer'), 'r2'));
   hook(ctx, 'enforce-leader-result', stop('reviewer', rejection, 'r1'));
   const entry = readState(ctx).stages.reviewer;
   assert.equal(entry.verdict, 'approved');
-  assert.equal(entry.consecutive_rejections, 0);
+  assert.equal(entry.rejections, 0);
   assert.equal(events(ctx).filter((e) => e.event === 'leader_result').length, 2);
 });
 
@@ -264,7 +318,7 @@ test('leader result: a stop while its executors run waits without spending an at
   start('ambiguity-hunter', 'v2');
   end('ambiguity-hunter', 'v2');
   for (let i = 0; i < 4; i += 1) {
-    const res = hook(ctx, 'enforce-leader-result', stop('plan-analyzer', i % 2 ? resultText('plan-analyzer', { status: 'rejected', reason: 'partial', return_to: 'feature-refiner' }) : 'waiting'));
+    const res = hook(ctx, 'enforce-leader-result', stop('plan-analyzer', i % 2 ? rejectedBy('plan-analyzer', ['G1'], 'feature-refiner') : 'waiting'));
     assert.ok(blocked(res));
     assert.match(res.json.reason, /still running: context-validator/);
   }
@@ -530,12 +584,13 @@ test('log: an answer while awaiting the user clears awaiting_user and is not a c
 });
 
 test('log: hand-backs and task notifications are neither answers nor corrections', () => {
-  const ctx = fixture({ state: { awaiting_user: true, stages: { reviewer: { verdict: 'rejected', rounds: 3, consecutive_rejections: 3 } } } });
+  const ctx = fixture({ state: { awaiting_user: true, stages: { reviewer: { verdict: 'rejected', rounds: 3, rejections: 3, stalled: true } } } });
   hook(ctx, 'log-events', { hook_event_name: 'UserPromptSubmit', prompt: '<task-notification>\n<task-id>b1</task-id>' });
   hook(ctx, 'log-events', { hook_event_name: 'UserPromptSubmit', prompt: '<agent-message from="a1">\n[Subagent hand-back] done' });
   const state = readState(ctx);
   assert.equal(state.awaiting_user, true);
-  assert.equal(state.stages.reviewer.consecutive_rejections, 3);
+  assert.equal(state.stages.reviewer.rejections, 3);
+  assert.equal(state.stages.reviewer.stalled, true);
   assert.deepEqual(events(ctx).map((e) => e.event), ['notification', 'notification']);
 });
 
