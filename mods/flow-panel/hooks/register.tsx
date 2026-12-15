@@ -93,6 +93,14 @@ function stop() {
   timer = null
 }
 
+async function start($: EngineInterface) {
+  await refresh($)
+  stop()
+  timer = $.clock.every(TICK_MS, () => void refresh($))
+}
+
+const isOpen = async ($: EngineInterface) => (await $.ui.panes()).some(pane => pane.id === PANE)
+
 const elapsed = (from: number | undefined, at: number) => {
   const seconds = Math.max(0, Math.round((at - (from ?? at)) / 1000))
 
@@ -139,22 +147,20 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     root = e.cwd
     await $.command.register({ name: 'flow', description: 'Open or close the Builder flow panel' })
+    if (await isOpen($)) await start($)
 
     return next(e)
   })
 
   on('command.run', { command: 'flow' }, async $ => {
-    const open = (await $.ui.panes()).some(pane => pane.id === PANE)
-    if (open) {
+    if (await isOpen($)) {
       stop()
       await $.ui.close({ id: PANE })
 
       return { text: 'Flow panel closed.', isTextDisplayOnly: true }
     }
     if (!root) root = await $.session.cwd()
-    await refresh($)
-    stop()
-    timer = $.clock.every(TICK_MS, () => void refresh($))
+    await start($)
     await $.ui.open({ id: PANE, title: 'Builder flow', columns: 100 })
 
     return { text: 'Flow panel opened.', isTextDisplayOnly: true }
