@@ -238,6 +238,17 @@ test('leader result: repeated stops of one finished leader record its result onc
   assert.equal(events(ctx).filter((e) => e.event === 'leader_result').length, 2);
 });
 
+test('leader result: the recorded event carries the validated executors list', () => {
+  const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer') } });
+  const names = flow.leaders.reviewer.executors;
+  const executors = names.map((name, i) => (i === 0 ? { name, state: 'skipped', reason: 'no tests changed', round: 2 } : { name, state: 'ran', round: 2 }));
+  hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer', { executors })));
+  const recorded = events(ctx).find((e) => e.event === 'leader_result');
+  assert.equal(recorded.executors.length, names.length);
+  assert.deepEqual(recorded.executors[0], { name: names[0], state: 'skipped', reason: 'no tests changed', round: 2 });
+  assert.deepEqual(recorded.executors[1], { name: names[1], state: 'ran', reason: null, round: 2 });
+});
+
 test('leader result: missing executors list is blocked, third failure is converted to blocked', () => {
   const ctx = fixture();
   const bad = resultText('plan-analyzer', { executors: [{ name: 'context-validator', state: 'ran' }] });
