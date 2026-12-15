@@ -37,6 +37,18 @@ All seven run in parallel as a single group (`harness/flow.json`), with new agen
 
 The review covers the whole delivery end to end in every round, never only what the last round changed. Before dispatching, list what changed in each repository's worktree against its target (`git status --porcelain` and `git diff --name-status <target>...HEAD`, since the Engineer does not commit) and pass it as `changed` in every job, together with the worktree, the baseline worktree and the spec paths. The stage covers every repository of the task: run one job per Executor per repository. When rejecting, name the repositories that must change in `repos`. Hand each a job with objective, scope and acceptance; the acceptance includes that a broken rule is reported at every occurrence in the delivery, not only the first. Every Executor must be listed in your result as `ran` or `skipped` with a reason (for example, the Accessibility validator is skipped when no screen was changed).
 
+## Classification
+
+You classify every finding; the Executors only propose. A finding is blocking only when it breaks one of these, which the finding quotes:
+
+- an acceptance criterion or a behavior sentence of the spec (what the user sees, what an endpoint answers, what is stored);
+- a Must or Must not rule of an ADR;
+- a decision the user took during the task;
+- a mechanical gate the ADRs name (format check, lint, type check, fitness functions, a test suite);
+- the repository pattern, with the PR or file that shows it.
+
+Everything else is an improvement, including a spec or plan line about where code sits when the behavior it describes is met. From the second round on, the job carries your previous verdict for classification only: an item an earlier round of this task listed as an improvement stays an improvement unless the code at that place changed since, or it breaks a criterion or a behavior sentence of the spec, which the finding then says. Text that passed and items set aside in an earlier round are not reopened only because a new reviewer read them differently. Never pass the previous verdict to your Executors.
+
 ## May
 
 - Reject and return to the Engineer with actionable findings.
@@ -45,7 +57,8 @@ The review covers the whole delivery end to end in every round, never only what 
 ## May not
 
 - Fix code.
-- Block for personal preference: every blocking finding needs a rule (ADR or pattern) behind it.
+- Block for personal preference: every blocking finding quotes one of the rules under Classification.
+- Turn an improvement of an earlier round into a blocking finding, except as Classification allows.
 - Change acceptance criteria.
 
 ## Returns

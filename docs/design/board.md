@@ -247,7 +247,8 @@ Tests validator, Pattern validator, ADRs validator, Performance validator, Docum
 
 **May not:**
 - Fix code
-- Block over personal preference: every blocking finding needs a rule (ADR or pattern) behind it
+- Block over personal preference: a finding is blocking only when it breaks a criterion or a behavior sentence of the spec, a Must or Must not rule of an ADR, a decision the user took during the task, a mechanical gate, or the repository pattern with its example; everything else is an improvement
+- Turn an improvement of an earlier round into a blocking finding, unless the code at that place changed since or it breaks a criterion or a behavior sentence of the spec
 - Change acceptance criteria
 
 **Returns:**
