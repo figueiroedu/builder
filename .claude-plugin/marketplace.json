@@ -1,0 +1,14 @@
+{
+  "name": "builder",
+  "description": "Claude Code mods that ship with the Builder harness",
+  "owner": {
+    "name": "Eduardo Figueiró"
+  },
+  "plugins": [
+    {
+      "name": "flow-panel",
+      "source": "./mods/flow-panel",
+      "description": "A live panel that draws the Builder flow graph of the active run"
+    }
+  ]
+}

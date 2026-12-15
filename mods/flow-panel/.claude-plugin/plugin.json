@@ -1,0 +1,9 @@
+{
+  "name": "flow-panel",
+  "version": "0.1.0",
+  "description": "A live panel that draws the Builder flow graph of the active run",
+  "author": {
+    "name": "Eduardo Figueiró"
+  },
+  "types": "./types/index.d.ts"
+}

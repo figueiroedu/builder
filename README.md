@@ -211,7 +211,7 @@ cd builder && claude                        # the session starts as Root
 > PROJ-123                                  # a task ID or link
 ```
 
-On the first run, approve the MCP servers and log in to your task manager with `/mcp`. The full guide is in [`docs/usage.md`](docs/usage.md). It covers organization setup, what each repository needs, what you are asked and when, where every file goes, what to do after the PR, other tools, hooks and troubleshooting.
+On the first run, approve the MCP servers and log in to your task manager with `/mcp`. To watch the run live in Claude Code, install the flow panel and type `/flow` (see [the flow panel](docs/usage.md#the-flow-panel)). The full guide is in [`docs/usage.md`](docs/usage.md). It covers organization setup, what each repository needs, what you are asked and when, where every file goes, the flow panel, what to do after the PR, other tools, hooks and troubleshooting.
 
 ## Contributing
 

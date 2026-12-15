@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderFlowDoc } from './diagram.mjs';
+import { PALETTE } from '../mods/flow-panel/hooks/palette.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const EXPECTED_AGENTS = 44;
@@ -260,6 +261,32 @@ function checkImports(root, errors) {
   }
 }
 
+function luminance(hex) {
+  const channel = (i) => {
+    const c = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(0) + 0.7152 * channel(1) + 0.0722 * channel(2);
+}
+
+export function checkPanelPalette(flow, palette, errors) {
+  const agents = [...Object.entries(flow.leaders).flatMap(([name, config]) => [name, ...config.executors]), ...Object.keys(flow.support || {})];
+  for (const name of agents) if (!palette[name]) errors.push(`flow panel palette has no color for "${name}"`);
+  for (const name of Object.keys(palette)) if (!agents.includes(name)) errors.push(`flow panel palette colors "${name}", which is not in flow.json`);
+  const owners = new Map();
+  for (const [name, value] of Object.entries(palette)) {
+    const hex = String(value).toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(hex)) {
+      errors.push(`flow panel palette: "${name}" must be a #rrggbb color`);
+      continue;
+    }
+    if (owners.has(hex)) errors.push(`flow panel palette: "${name}" and "${owners.get(hex)}" share ${hex}`);
+    owners.set(hex, name);
+    const light = luminance(hex);
+    if (light < 0.1 || light > 0.3) errors.push(`flow panel palette: "${name}" (${hex}) is not readable on both dark and light themes`);
+  }
+}
+
 export function validate(root = ROOT) {
   const errors = [];
   const warnings = [];
@@ -285,6 +312,7 @@ export function validate(root = ROOT) {
   checkSkillUsers(root, flow, errors);
   checkSettings(root, errors);
   checkImports(root, errors);
+  checkPanelPalette(flow, PALETTE, errors);
   const flowDoc = path.join(root, 'docs', 'design', 'flow.md');
   if (!fs.existsSync(flowDoc) || fs.readFileSync(flowDoc, 'utf8') !== renderFlowDoc(flow)) errors.push('docs/design/flow.md is out of date; run node scripts/diagram.mjs');
   return { errors, warnings, agents: files.length };

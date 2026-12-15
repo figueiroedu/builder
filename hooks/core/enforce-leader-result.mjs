@@ -127,7 +127,8 @@ run((input) => {
     state.leader_blocks[leader] = 0;
     const outcome = record(flow, state, leader, result);
     saveState(task, state);
-    appendEvent(task, { event: 'leader_result', agent: leader, agent_id: input.agent_id ?? null, status: result.status, repo: result.repo ?? null, ...(outcome || {}) });
+    const executors = result.executors.map(({ name, state: ran, reason, round }) => ({ name, state: ran, reason: reason ?? null, round: round ?? null }));
+    appendEvent(task, { event: 'leader_result', agent: leader, agent_id: input.agent_id ?? null, status: result.status, repo: result.repo ?? null, executors, ...(outcome || {}) });
     return;
   }
 
