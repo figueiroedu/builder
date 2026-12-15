@@ -5,8 +5,8 @@ import { renderFlowDoc } from './diagram.mjs';
 import { PALETTE } from '../mods/flow-panel/hooks/palette.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const EXPECTED_AGENTS = 44;
-const EXPECTED_EDGES = 49;
+const EXPECTED_AGENTS = 48;
+const EXPECTED_EDGES = 54;
 const NAME_FIXES = { 'test-writter': 'test-writer', 'test-executer': 'test-executor' };
 const OPTIONAL_EDGES = new Set(['task-finisher>comment-analyzer', 'root>harness-improver']);
 const SUPPORT_COLOR = 'yellow';

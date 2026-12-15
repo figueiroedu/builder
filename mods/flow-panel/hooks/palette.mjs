@@ -1,4 +1,8 @@
 export const PALETTE = {
+  "task-splitter": "#0a7f9e",
+  "scope-mapper": "#1590b0",
+  "slicer": "#0b6d8a",
+  "slice-validator": "#2a9ec0",
   "feature-refiner": "#078d5c",
   "task-analyzer": "#0b7453",
   "us-analyzer": "#1a9b7a",
