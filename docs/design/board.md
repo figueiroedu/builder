@@ -287,7 +287,7 @@ Tests validator, Pattern validator, ADRs validator, Performance validator, Docum
 
 **May not:**
 - Fix code
-- Block over personal preference: a finding is blocking only when it breaks a criterion or a behavior sentence of the spec, a Must or Must not rule of an ADR, a decision the user took during the task, a mechanical gate, the repository pattern with its example, or production code the delivery adds that only tests use, proven by the sweep's command (code the plan, the spec or an ADR names explicitly is a note for the user); everything else is an improvement
+- Block over personal preference: a finding is blocking only when it breaks a criterion or a behavior sentence of the spec, a Must or Must not rule of an ADR, a decision the user took during the task, a mechanical gate, the repository pattern with its example, or production code the delivery adds that only tests use, proven by the sweep's command (code the plan, the spec or an ADR names explicitly is a note for the user; in a split task, code the breakdown assigns to a later slice counts as used); everything else is an improvement
 - Turn an improvement of an earlier round into a blocking finding, unless the code at that place changed since or the finding quotes a criterion or a behavior sentence of the spec, a Must or Must not rule of an ADR the task does not add or amend, or a decision the user took; the verdict then says the earlier round classified it wrongly and which rule it quotes
 - Change acceptance criteria
 
@@ -655,7 +655,7 @@ The acceptance criteria, the code map (with the existing tests) and the rules.
 - Size the scenarios to the change; a criterion proven by a command gets the command and its expected result in one line, while starting, waiting for and polling the application is the Tester's work
 - Prove a removal without shipping a test about it: a command (search or absent path), or a scenario marked `TDD only` that is deleted once it passes; a behavior that must remain is tested on what still exists, and a test that only covers removed code goes with it
 - Shipped tests cover the product's behavior; configuration, tooling and the state of the setup are proven by commands in Delivery validation, never by shipped tests or fixtures
-- Test through the product's own paths: no scenario requires production code that only tests would call
+- Test through the product's own paths: no scenario requires production code that only tests would call; in a slice run, code the breakdown assigns to a later slice counts as used
 - Each test asserts what its own subject sees: an app's e2e checks its screens and the answers it receives, never another app's internal output (such as the text of an e-mail the API sends)
 
 **Deliverable:**
@@ -783,7 +783,7 @@ The acceptance criteria, the test scenarios and each repository's spec.
 - Build the criterion × scenario table: every criterion has at least one scenario, except a criterion that only removes something, which may be proven by a command
 - Check that no shipped scenario names what the task removes, and never ask for a test of a removed path to close a gap
 - Check that every shipped scenario tests product behavior; configuration, tooling and setup state belong in Delivery validation
-- Check that no scenario requires production code that only tests would call, and that no app's e2e asserts another app's internal output
+- Check that no scenario requires production code that only tests would call, and that no app's e2e asserts another app's internal output; in a slice run, code the breakdown assigns to a later slice counts as used
 - Check the level: unit for business rules, integration for contracts, API and BFF, e2e for critical journeys
 - Check that the TDD cycle uses only unit and integration tests and that the e2e tests are separate
 - Accept "not applicable" for e2e only with a justification (e.g. an infra or backend repository with no user journey); a repository with a front end requires e2e on the critical journeys
@@ -1085,7 +1085,7 @@ The change and the repository's spec.
 **Must do:**
 - Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
 - Build the spec conformance table: every acceptance criterion and behavior sentence of the spec, with the file and line that implements it, `met` or `broken`; every `broken` row is a finding
-- Check that everything the delivery adds to production code is used by production code (a use only from tests does not count), sweeping every grain in one pass: files, exports, functions, parameters, unread return values and fields, unreachable branches; with the repository's dead-code tool or the compiler's unused checks when they exist
+- Check that everything the delivery adds to production code is used by production code (a use only from tests does not count), sweeping every grain in one pass: files, exports, functions, parameters, unread return values and fields, unreachable branches; with the repository's dead-code tool or the compiler's unused checks when they exist. In a slice run, code the breakdown assigns to a later slice counts as used; in the last slice, the sweep covers the whole stack against the original target
 - Check that names express what the thing is or does: variables, functions, components, routes, events
 - On the front end: check HTML tags by meaning (button for actions, link for navigation, lists, headings in order)
 - In APIs: check that status codes and HTTP methods match the result (e.g. 201 on create, 404 when not found), following the ADRs and the repository's pattern

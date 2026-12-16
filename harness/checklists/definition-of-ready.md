@@ -55,7 +55,7 @@ Applies when the plan's Context names a slice; for a single delivery the items p
 - [ ] Every criterion has at least one scenario (criterion x scenario table is complete). A criterion that only removes something may instead be proven by a command in Delivery validation (a search or an absent path).
 - [ ] No shipped scenario names what the task removes. A removal is proven by a command or by a scenario marked `TDD only` (run red then green, then deleted); a behavior that must remain where something was removed (an access gate, a listing) is tested on a path or case that still exists.
 - [ ] Every shipped scenario tests product behavior. Configuration, tooling and the state of the setup (files, config values, script strings, CI or README text, a blank page) are proven by commands in Delivery validation, never by shipped tests or fixtures.
-- [ ] No scenario requires production code that only tests would call, and no app's e2e scenario asserts another app's internal output (each app proves its own).
+- [ ] No scenario requires production code that only tests would call, and no app's e2e scenario asserts another app's internal output (each app proves its own). In a slice run, code the parent's `breakdown.md` assigns to a later slice counts as used when the scenario names that slice.
 - [ ] Each scenario has an ID, criterion, level, file and data.
 - [ ] Levels are right: unit for business rules, integration for contracts, BFF and API, e2e for critical journeys.
 - [ ] Happy path, error, edge and regression scenarios exist.

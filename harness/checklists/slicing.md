@@ -34,6 +34,8 @@ When in doubt between splitting into slices that do not work alone and a single 
 
 `00-setup` exists only when two or more slices depend on the same foundation and that foundation can be proven on its own, by a command or a test (for example the e2e infrastructure running an empty journey, or a migration applied and rolled back). Otherwise the first slice that needs the foundation carries it.
 
+The foundation's production code has no production use until a later slice uses it. In planning and in review it counts as used when the breakdown assigns that use to a later slice, and each finding or scenario names that slice. Code no slice of the breakdown uses is still a finding. In the last slice, the review sweeps the whole stack against the original target, so foundation code no slice ended up using is found before the stack is done.
+
 ## The breakdown as a whole
 
 - [ ] Every capability of the task is in exactly one slice.
