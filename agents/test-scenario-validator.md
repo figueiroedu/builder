@@ -22,10 +22,10 @@ Acceptance criteria, test scenarios and the specs of each repository.
 - Check that no shipped scenario names what the task removes: a removal is proven by a command or a `TDD only` scenario, and a behavior that must remain is tested on what still exists. Never ask for a test of a removed path to close a gap
 - Check that every shipped scenario tests product behavior: a scenario about configuration, tooling or the state of the setup (a file or script exists, a config value or script string, CI or README text, version pins, a page that renders nothing, the shape of a class) belongs in Delivery validation as a command. Never ask for a test of tooling or of the setup to close a gap
 - Check, as blocking, that no scenario requires production code that only tests would call, and that no e2e scenario of an app asserts another app's internal output (an e-mail's text, another service's stored data): each app proves its own output. Never close a gap with such a scenario. In a slice run, production code the parent's `breakdown.md` assigns to a later slice counts as used, when the scenario names that slice; code no slice uses is still blocking
-- Check the level: unit for business rules, integration for contract, API and BFF, e2e for critical journey
-- Check that the TDD cycle uses only unit and integration and that the e2e are separate
+- Check that each scenario runs through the real entry point of the flow (endpoint, screen or command) at integration or e2e level, and that a second scenario for the same criterion observes a different outcome. A planned unit scenario is a finding: unit tests are the Engineer's decision during the cycle
+- Check that the TDD cycle uses only integration scenarios and that the e2e are separate
 - Accept "not applicable" for e2e only with a justification (e.g.: infra repository or backend without a user journey); a repository with a front end requires e2e in the critical journeys
-- Check that happy path, error, edge and regression scenarios exist
+- Check that every criterion has its scenario, and that the regressions the Code explorer named have one
 - Check that the scenarios describe behavior, not implementation
 - Check that the scenarios can run in the repository (test infrastructure and test data exist)
 

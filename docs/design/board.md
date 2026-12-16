@@ -192,13 +192,14 @@ Receives from the Plan Analyzer and from the user (refused plan); returns to the
 
 **Scope:**
 
-Entry gate of execution (Definition of Ready): ensures the plan is complete, unambiguous and verifiable before any line of code.
+Entry gate of execution (Definition of Ready): ensures the plan is complete, unambiguous and verifiable before any line of code. It judges whether the task is one user flow, whether the criteria can be proven and whether the contracts and the data model hold, never the internal design.
 
 **Validates the input (the Feature refiner's plan):**
 - The context matches the task and the epic (when there is one), and what is out of scope is explicit
-- No vague terms, missing numbers or undefined error behavior
+- No vague terms, no missing number the product needs, and error behavior defined for every flow
 - Each acceptance criterion is verifiable by a test or a command
-- Every criterion has unit, integration and e2e scenarios at the right level, with error and edge cases
+- Every criterion has its behavior scenario through the real entry point of the flow (integration or e2e)
+- The plan states behavior, contracts and data model, and leaves the internal design to the Engineer
 - Each criterion has a validating agent and the expected evidence
 - The plan respects the ADRs
 - Zero open questions
@@ -237,11 +238,11 @@ Implement one repository's spec with TDD, following the ADRs: first the tests, t
 
 **Deliverable:**
 
-Code and tests on the working branch, with a report per acceptance criterion: what changed, files changed, and the output of build, tests, lint and every other mechanical gate the ADRs name (format check, type check, fitness functions).
+Code and tests on the working branch, with a report per acceptance criterion: what changed, files changed, and the output of build, tests, lint and every other mechanical gate the ADRs name (format check, type check, fitness functions). The report lists the unit tests the cycle added and the criterion each one serves.
 
 **Executors:**
 
-Test writer, Coder, Coder simplifier and Documenter, in this order; the Test writer is called again after the Coder to delete the `TDD only` tests
+Test writer, Coder, Coder simplifier and Documenter, in this order; the Test writer is called again after the Coder to delete the `TDD only` tests. Every job carries the absolute path of the main plan next to the spec, since the text of the criteria lives only in the plan
 
 **May:**
 - Create the branch, following the workflow ADR, and work in its own git worktree (no limit of worktrees)
@@ -265,7 +266,7 @@ Receives from the Reviewer, Security Auditor, Tester and Task finisher
 
 **Scope:**
 
-Review the quality of the code delivered by the Engineer against the plan and the ADRs.
+Review the quality of the code delivered by the Engineer against the plan and the ADRs: the code against the ADRs, the pattern and the criteria, and the quality of the code and the tests, never whether it matches a planned internal structure.
 
 **Validates the input:**
 - A complete Engineer report, with build, tests and lint passing
@@ -278,7 +279,7 @@ A verdict with findings classified as blocking or improvement, each with file, l
 
 **Executors:**
 
-Tests validator, Pattern validator, ADRs validator, Performance validator, Documentation validator, Accessibility validator and Semantic validator
+Tests validator, Pattern validator, ADRs validator, Performance validator, Documentation validator, Accessibility validator and Semantic validator. Every job carries the absolute path of the main plan next to the spec paths, since the text of the criteria lives only in the plan
 
 **May:**
 - Reject and return to the Engineer with actionable findings
@@ -331,7 +332,7 @@ Returns to the Engineer
 
 **Scope:**
 
-Prove, with evidence, that the delivery meets the plan's acceptance criteria.
+Prove, with evidence, that the delivery meets the plan's acceptance criteria, each with the application running; the design is not judged here.
 
 **Validates the input:**
 - A delivery approved by the Reviewer and by the Security Auditor
@@ -523,7 +524,8 @@ The task ID or link (runs in parallel with the Task analyzer).
 
 **Must do:**
 - Identify who uses it, with which permission, what they need and why
-- Write the criteria as Given/When/Then, covering errors and edge cases
+- Write the criteria as Given/When/Then: what a user (or an API client) does and observes, never a file, class, method, table, configuration or internal state
+- One criterion per outcome the user can tell apart: the success and each failure a user can reach and see; a case that exists only inside the code is not a criterion
 - Use the epic as context when there is one; without an epic, derive the criteria from the task only
 - Separate what is explicit from what is an assumption; every assumption becomes a question
 - In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
@@ -598,15 +600,16 @@ Define how the solution will be built within the rules and patterns.
 The code map (Code explorer) and the rules (Pattern reader).
 
 **Must do:**
-- Decide where each part goes, which contracts are new or change, and the structure, in each repository involved
+- Decide the boundaries in each repository involved: areas, contracts with their exact shape, data model and the rules that apply; never classes, methods or files to create, except a contract
 - Justify each decision with the corresponding ADR or pattern
-- When no ADR covers a decision, write a draft of a new ADR and mark it as a question for the user; if approved, the ADR goes in the same PR as the task
+- Write a draft ADR only for a rule the project will keep for later tasks; a decision that matters only to this task goes in the technical outline with its reason
+- When no ADR covers such a rule, write a draft of a new ADR and mark it as a question for the user; if approved, the ADR goes in the same PR as the task
 - A draft ADR holds only the rules the task needs; it never adds a rule requiring shipped tests of tooling, configuration or the delivery
 - Break the task (or the slice) into parts that can be tested independently, inside the same delivery; when the parts are separate user flows, say so, so the task or the slice returns to the Task splitter
 
 **Deliverable:**
 
-The solution design, decisions with references and ADR drafts.
+The technical outline (areas, contracts, data model, rules that apply, new dependencies), decisions with references and ADR drafts.
 
 **Tools:**
 
@@ -627,6 +630,7 @@ The deliverables of all the previous executors.
 - Before asking, look for the answer in the Task manager, the code, the ADRs and the latest merged PRs
 - Merge every executor's questions with its own into a single round, with options and a suggestion for each
 - One decision per question; a question approving a draft ADR lists each rule it adds or changes
+- Ask a draft ADR only for a rule the project will keep for later tasks
 - After the answers, say which executors need to run again
 - In the final pre-check, after the Plan writer, check the finished plan against the mechanical checklist (Definition of Ready), failing only on blocking findings; the pre-check is advisory, the Plan Analyzer is the gate, and it does not run on a round that comes back from the Plan Analyzer
 - In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
@@ -650,12 +654,12 @@ Write the test scenarios for the TDD.
 The acceptance criteria, the code map (with the existing tests) and the rules.
 
 **Must do:**
-- Write one or more scenarios per acceptance criterion, as Given/When/Then
+- Write one scenario per acceptance criterion, as Given/When/Then, through the real entry point of the flow; a second one only for a different outcome
 - Describe behavior, not implementation
-- Choose the right level: unit for business rules, integration for contracts, BFF and API, e2e for critical journeys
-- Cover the happy path, errors, edge cases and the regressions the Code explorer pointed out
-- State the file and the test data, following the existing tests and the testing manual
-- Order them for the TDD, which uses only unit and integration tests: one criterion at a time, from integration down to unit
+- Choose the level: integration for contracts, BFF and API, e2e for critical journeys; never plan unit scenarios
+- Give every criterion its scenario, and each regression the Code explorer pointed out
+- State the entry point and the test data, following the testing manual; where the test lives is decided when it is written
+- Order them for the TDD, which uses only integration scenarios: one criterion at a time
 - Keep the e2e scenarios separate: they stay outside the TDD cycle and serve to guarantee the delivery and protect against future regressions
 - Size the scenarios to the change; a criterion proven by a command gets the command and its expected result in one line, while starting, waiting for and polling the application is the Tester's work
 - Prove a removal without shipping a test about it: a command (search or absent path), or a scenario marked `TDD only` that is deleted once it passes; a behavior that must remain is tested on what still exists, and a test that only covers removed code goes with it
@@ -666,7 +670,7 @@ The acceptance criteria, the code map (with the existing tests) and the rules.
 
 **Deliverable:**
 
-Scenarios with ID, criterion, level, file and data.
+Scenarios with ID, criterion, level, entry point and data.
 
 **Tools:**
 
@@ -738,8 +742,8 @@ The main plan and each repository's spec.
 
 **Must do:**
 - Look for vague terms ("improve", "fast", "appropriate", "if needed")
-- Look for missing numbers and limits: sizes, timeouts, pagination, formats
-- Check that each criterion defines the behavior in case of error
+- Look for a missing number or limit the product needs (a value the user sees, or one the task, an ADR or the user states); any other value is the Engineer's decision
+- Check that each flow defines the behavior in case of error
 - Check that it is clear who uses it and with which permission
 - Check that every architecture decision has a reference (ADR or pattern)
 - Classify each ambiguity: if only the user can answer, block; otherwise reject when it is blocking under the Definition of Ready severity, and mark it advisory when it is not
@@ -764,6 +768,7 @@ The plan's acceptance criteria.
 
 **Must do:**
 - Check the Given/When/Then format in every criterion
+- Check that each criterion states what a user does and observes, and that every flow has its success and the failures a user can reach
 - For each criterion, describe how it would be proven: which test or command runs and which result is expected
 - Reject a criterion that depends on judgment ("nice screen", "good performance" without a number)
 - Check that each criterion has a validating agent and an expected evidence
@@ -791,10 +796,10 @@ The acceptance criteria, the test scenarios and each repository's spec.
 - Check that no shipped scenario names what the task removes, and never ask for a test of a removed path to close a gap
 - Check that every shipped scenario tests product behavior; configuration, tooling and setup state belong in Delivery validation
 - Check that no scenario requires production code that only tests would call, and that no app's e2e asserts another app's internal output; in a slice run, code the breakdown assigns to a later slice counts as used
-- Check the level: unit for business rules, integration for contracts, API and BFF, e2e for critical journeys
-- Check that the TDD cycle uses only unit and integration tests and that the e2e tests are separate
+- Check that each scenario runs through the real entry point at integration or e2e level; a planned unit scenario is a finding
+- Check that the TDD cycle uses only integration tests and that the e2e tests are separate
 - Accept "not applicable" for e2e only with a justification (e.g. an infra or backend repository with no user journey); a repository with a front end requires e2e on the critical journeys
-- Check that there are happy path, error, edge and regression scenarios
+- Check that every criterion has its scenario and the regressions the Code explorer named have one
 - Check that the scenarios describe behavior, not implementation
 - Check that the scenarios can run in the repository (the test infrastructure and test data exist)
 
@@ -812,15 +817,16 @@ Reading the plan, the specs and the test code
 
 **Objective:**
 
-Write the plan's tests: unit and integration before the code (TDD), and the e2e outside the cycle.
+Write the plan's tests: the planned integration tests before the code (TDD), unit tests only where a rule's logic needs them, and the e2e outside the cycle.
 
 **Receives:**
 
-The repository's spec (scenarios with ID, level, file and data) and the rules (ADRs and patterns).
+The main plan, the repository's spec (scenarios with ID, level, entry point and data) and the rules (ADRs and patterns): the text of the criteria comes from the plan; the spec says what this repository does for each.
 
 **Must do:**
 - Before writing any test, check whether an ADR exists on that specific topic (e.g. testing pattern, mocks, test data) and follow it
-- Write the unit and integration tests of each scenario before the code, in the indicated file and with the indicated data, following the pattern of the existing tests
+- Write the integration tests of each planned scenario before the code, through the indicated entry point and with the indicated data, where the repository's test pattern puts them
+- Add a unit test during the cycle only where a rule has logic worth isolating, each one exercising a behavior a criterion reaches; never a test that only shows a function exists, was called or returns its mock's value
 - Run those tests and confirm they fail for the right reason (the behavior does not exist yet), and not because of a syntax, import or configuration error
 - Write the e2e tests outside the TDD cycle: they can be written at the start, but must be ready by the end of the stage, to guarantee the delivery and protect against future regressions
 - Do not put the scenario ID (e.g. SC-03) in the test name or in the code; if tracing is needed, at most a comment, following the repository's comment pattern. The test × scenario link stays in the deliverable
@@ -831,7 +837,7 @@ The repository's spec (scenarios with ID, level, file and data) and the rules (A
 
 **Deliverable:**
 
-Tests per scenario and the output showing that the unit and integration tests fail.
+Tests per scenario, the unit tests added with the criterion each one serves, and the output showing that they fail.
 
 **Tools:**
 
@@ -845,12 +851,12 @@ Make the unit and integration tests pass.
 
 **Receives:**
 
-The repository's spec, the failing tests, the solution design and the rules.
+The main plan, the repository's spec, the failing tests, the technical outline and the rules: the text of the criteria comes from the plan; the spec says what this repository does for each.
 
 **Must do:**
 - Before writing any code, check whether an ADR exists on that specific topic and follow it
 - Implement the minimum needed for each test to pass, one acceptance criterion at a time
-- Follow the Architect's design and the ADRs; where the ADRs are silent, follow the pattern of the latest PRs
+- Keep inside the technical outline (contracts, data model, ADRs, and the pattern of the latest PRs where the ADRs are silent); the internal structure is the Engineer's. When the outline itself proves wrong, the Engineer returns blocked
 - Never change a test to make it pass: if the test does not match the scenario, return it to the Test writer (via the Engineer); if the scenario itself is wrong, the Engineer returns blocked to Root and the work goes back to planning
 - Never add production code that only tests call
 - Run build, tests and lint (commands from the ADRs) until everything passes
@@ -879,7 +885,7 @@ The code changed by the Coder, with the tests passing.
 - Before changing any code, check whether an ADR exists on that specific topic and follow it
 - In the code changed in this task, remove duplication, dead code and unnecessary abstractions
 - When the round removes code, tests or files, search the repository for what existed only for them (config entries and globs, parameters and options, exports, helpers, dependencies, scripts) and remove it in the same round
-- Align names and structure with the ADRs and the repository's pattern
+- Align names and structure with the ADRs and the repository's pattern; no planned file or class layout binds it
 - Do not touch code outside the task's scope
 - Run the tests after each change; if something breaks, undo the change
 
@@ -927,12 +933,12 @@ Ensure the tests prove what they claim to prove.
 
 **Receives:**
 
-The change, the repository's spec and the Engineer's report.
+The change, the main plan, the repository's spec and the Engineer's report: the text of the criteria comes from the plan; the spec says what this repository does for each.
 
 **Must do:**
 - Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
 - Check that every scenario of the spec has a test, including the e2e; a `TDD only` scenario has its red and green output in the Engineer's report instead
-- Look for tests that pass without proving anything: weak or missing asserts, skipped tests (skip or only), a mock that replaces the code under test itself
+- Look for tests that pass without proving anything: weak or missing asserts, skipped tests (skip or only), a mock that replaces the code under test itself; a test that would still pass with the behavior it names broken, or that no criterion and no rule of the code reaches, is blocking
 - Check that the tests verify behavior, not internal details
 - Check that no existing test was deleted or loosened, except a test that only covered code the task removes
 - Flag, as blocking, a shipped test that names what the task removes, even to assert that it is gone
@@ -1087,11 +1093,11 @@ Ensure the semantics of the delivery: it does what the spec says, and each thing
 
 **Receives:**
 
-The change and the repository's spec.
+The change, the main plan and the repository's spec: the text of the criteria comes from the plan; the spec says what this repository does for each.
 
 **Must do:**
 - Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
-- Build the spec conformance table: every acceptance criterion and behavior sentence of the spec, with the file and line that implements it, `met` or `broken`; every `broken` row is a finding
+- Build the spec conformance table from the criteria and the technical outline: every acceptance criterion and behavior sentence of the spec, with the file and line that implements it, `met` or `broken`; every `broken` row is a finding
 - Check that everything the delivery adds to production code is used by production code (a use only from tests does not count), sweeping every grain in one pass: files, exports, functions, parameters, unread return values and fields, unreachable branches; with the repository's dead-code tool or the compiler's unused checks when they exist. In a slice run, code the breakdown assigns to a later slice counts as used; in the last slice, the sweep covers the whole stack against the original target
 - Check that names express what the thing is or does: variables, functions, components, routes, events
 - On the front end: check HTML tags by meaning (button for actions, link for navigation, lists, headings in order)

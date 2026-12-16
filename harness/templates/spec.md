@@ -15,19 +15,22 @@ Scope: only what belongs to this repository. The main plan is the contract for t
 
 ## Acceptance criteria
 
-### AC1 - <short name>
+The criteria are written once, in the main plan. List the IDs this repository serves and what it does for each, without copying their text.
 
-- Given <context>
-- When <action>
-- Then <verifiable outcome>
+| Criterion | What this repository does |
+|-----------|---------------------------|
+| AC1 | <its part of the flow> |
 
-## Solution design
+## Technical outline
 
-Each decision references the ADR (and section) or the pattern (PR or file) that justifies it.
+What is built and its boundaries; the internal structure (classes, methods, files) is the Engineer's decision, except where one is a contract. Each item references the ADR (and section) or the pattern (PR or file) that justifies it.
 
-- Where each part goes: <modules and files>
-- New or changed contracts: <APIs, BFF, events, with consumer and provider>
-- Structure: <decision> - <ADR reference | pattern reference>
+- Areas: <modules or folders this repository's change touches, not a list of files>
+- New or changed contracts: <API, BFF, event or configuration key, with its exact shape, consumer and provider>
+- Data model: <the part of the main plan's Data model this repository stores, by model name, or "none">
+- ADRs and patterns that apply: <rule> - <ADR reference | pattern reference>
+- Decisions for this task only: <decision and its reason, or "none">
+- New dependencies: <name and reason, or "none">
 - Draft ADRs approved by the user: <full text of each one, or "none">
 
 ## Constraints
@@ -37,17 +40,17 @@ Each decision references the ADR (and section) or the pattern (PR or file) that 
 
 ## Test scenarios
 
-### TDD scenarios (unit and integration)
+### TDD scenarios (integration)
 
-| ID | Criterion | Level | File | Data |
-|----|-----------|-------|------|------|
-| SC-01 | AC1 | integration | <path> | <test data> |
+| ID | Criterion | Level | Entry point | Data |
+|----|-----------|-------|-------------|------|
+| SC-01 | AC1 | integration | <endpoint, screen or command> | <test data> |
 
 ### End-to-end scenarios (outside the TDD cycle)
 
-| ID | Criterion | Level | File | Data |
-|----|-----------|-------|------|------|
-| SC-10 | AC1 | e2e | <path> | <test data> |
+| ID | Criterion | Level | Entry point | Data |
+|----|-----------|-------|-------------|------|
+| SC-10 | AC1 | e2e | <screen or journey> | <test data> |
 
 ## Commands
 

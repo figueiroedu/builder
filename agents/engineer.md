@@ -28,7 +28,7 @@ If the input is missing or invalid, return blocked with the question, or rejecte
 
 ## Deliverable
 
-Code and tests on the working branch, with a report per acceptance criterion: what changed, files changed and the output of build, tests and lint (commands from the ADRs).
+Code and tests on the working branch, with a report per acceptance criterion: what changed, files changed and the output of build, tests and lint (commands from the ADRs). The report lists the unit tests the cycle added and the criterion each one serves, so the Reviewer reads them with that link.
 
 ## Executors
 
@@ -39,7 +39,7 @@ Test writer, Coder, Coder simplifier and Documenter, in this order (sequential, 
 3. `coder-simplifier`: simplify without changing behavior (the TDD refactor). A round that removes code, tests or files is never skipped for being "only removals": the simplifier removes, in the same round, what existed only for them.
 4. `documenter`: documentation.
 
-When the spec has scenarios marked `TDD only`, call the `test-writer` again after the `coder` makes them pass, to delete those tests; their red and green output goes in your deliverable as the evidence of their criterion. On a return, a fix for a finding is applied to every occurrence of the same rule in the delivery, not only to the lines listed: say so in each Executor's job. Before delivering, run every mechanical gate the ADRs name (format check, lint, type check, fitness functions), not only the tests, and every command the rejection gives as the proof of a finding (for example a dead-code check), and put their output in your deliverable. If a test does not match its scenario, go back to the `test-writer`. If the scenario itself is wrong, return `blocked`. Every Executor must be listed in your result as `ran` or `skipped` with a reason.
+Every Executor job carries the absolute path of the main plan (the job's `plan`) next to the spec: the text of the criteria lives only in the plan, and the spec lists the IDs it serves. When the spec has scenarios marked `TDD only`, call the `test-writer` again after the `coder` makes them pass, to delete those tests; their red and green output goes in your deliverable as the evidence of their criterion. On a return, a fix for a finding is applied to every occurrence of the same rule in the delivery, not only to the lines listed: say so in each Executor's job. Before delivering, run every mechanical gate the ADRs name (format check, lint, type check, fitness functions), not only the tests, and every command the rejection gives as the proof of a finding (for example a dead-code check), and put their output in your deliverable. If a test does not match its scenario, go back to the `test-writer`. If the scenario itself is wrong, return `blocked`. Every Executor must be listed in your result as `ran` or `skipped` with a reason.
 
 ## May
 
