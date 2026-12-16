@@ -32,7 +32,8 @@ Instead of keeping one agent per stack with predefined patterns (like ECC), the 
 
 ### Flow stages
 
-- Refinement, planning and breakdown when needed
+- Breakdown into slices, when the task allows it
+- Refinement and planning
 
 - Implementation
 
@@ -52,6 +53,8 @@ Each stage of the flow is a gate validated by the next stage, that is, it only a
 
 Each stage has a main agent and several sub-agents, each with a single, very well-defined responsibility.
 
+Not every task is a single delivery. The first stage looks at the whole task and, when it allows it, splits it into slices: small end-to-end deliveries that each work alone (a `00-setup` slice only when several slices share a foundation that can be proven on its own). Each slice runs the whole flow, from refinement to its own draft PR, with a clean state, one after the other, and each PR is stacked on the previous slice's branch. The user approves once: the first slice's plan together with the whole breakdown.
+
 ### Orchestration layers
 
 There are three orchestration layers. Each layer only talks to the layer directly below it and only returns results to the layer directly above it.
@@ -65,6 +68,7 @@ Main agent, orchestrated by Claude Code. It runs on the model of the user's sess
 - Drives the flow: decides which Leader to call and in which order
 - Before a new run, checks that the harness it runs from is current with the remote and, when it is behind, asks the user whether to update first
 - Opens one Engineer per repository involved and decides the order when one depends on another's contract
+- When the task is split, runs the slices one by one, each in its own run with a clean state, stacking each slice's branches on the previous slice's; the first slice's plan is presented with the whole breakdown, and later slices' plans go ahead without the user when the Plan Analyzer approves them with no open points inside the slice's scope
 - Presents the plan validated by the Plan Analyzer to the user, to approve or refuse; if refused, returns it to the Feature refiner with the comments
 - Keeps the state of the flow: current stage, attempts and what has already been produced
 - Writes the execution record and, at the end of the flow, the report, in `builder/runs/<task>/`
@@ -80,7 +84,7 @@ Main agent, orchestrated by Claude Code. It runs on the model of the user's sess
 
 #### Leaders
 
-One per stage of the flow: Feature refiner, Plan Analyzer, Engineer, Reviewer, Security Auditor, Tester and Task finisher.
+One per stage of the flow: Task splitter, Feature refiner, Plan Analyzer, Engineer, Reviewer, Security Auditor, Tester and Task finisher.
 
 **Does:**
 - Splits the stage's work into jobs and hands each one to the right Executor, with objective, scope and acceptance criteria
@@ -113,11 +117,45 @@ Sub-agents with a single responsibility.
 
 Every Leader receives from Root a job with the previous stage's deliverable, validates that deliverable before starting, and returns a status (approved, rejected or blocked), the stage's deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. A rejection is the gate working: Root calls the user only when a gate stalls (the same finding back after 2 fix attempts) or rejects 8 times since the user last entered, and then only the rework is held, never the gate. Each rejection lists its blocking findings with stable ids, so the hooks can tell a stall from new findings. From its second round on, the Plan Analyzer reviews only whether the earlier gaps closed and the text changed to close them; from the third round of a planning cycle on (a cycle restarts when the plan returns to planning for a reason other than its rejection: a refused plan, an open point to change, an unviable plan) it raises no new gap and approves, listing the gaps still open as open points that the user decides on when approving the plan, so planning never pauses for a rejection limit.
 
+### Task splitter
+
+**Scope:**
+
+Look at the whole task once, at a coarse level, and decide whether it ships as a single delivery or as ordered slices, each one a small end-to-end delivery that works alone and runs the whole flow with its own stacked draft PR.
+
+**Validates the input (the user's prompt, via Root):**
+- The prompt identifies the task in the Task manager and the task exists (the epic, when there is one, comes in as context)
+- If something is missing, returns blocked with the question for the user
+
+**Deliverable:**
+
+The breakdown at `runs/<task>/breakdown.md`: the decision (single delivery or split) with its reason against the slicing checklist, the capability map and, when split, every slice in delivery order with its id, objective, in and out of scope, repositories, dependencies and how it proves it works alone. The user sees it with the first plan; there is no separate approval.
+
+**Executors:**
+
+Scope mapper, Slicer and Slice validator
+
+**May:**
+- Read the Task manager, the code and the ADRs
+- Keep the task as a single delivery when the checklist says so
+- Propose a setup slice when several slices depend on the same foundation and it can be proven on its own
+- On a return from the Feature refiner, re-slice only the slices not yet delivered
+
+**May not:**
+- Write acceptance criteria, a plan or a spec
+- Create a requirement that did not come from the task, the epic or a user answer
+- Change a slice already delivered
+- Create items in the Task manager
+
+**Returns:**
+
+Receives from the Feature refiner (a slice or a single-delivery task that holds more than one user flow, or a slice not deliverable alone)
+
 ### Feature refiner
 
 **Scope:**
 
-Turn the task, coming from the Task manager, into a complete and unambiguous execution plan, contextualized by the ADRs and the current code.
+Turn the task, coming from the Task manager, into a complete and unambiguous execution plan, contextualized by the ADRs and the current code. In a split task, the unit is the slice: one plan per slice, refined just in time on the code of the earlier slices, read from a baseline worktree at the previous slice's branch that Root creates before the refinement.
 
 **Validates the input (the user's prompt, via Root):**
 - The prompt identifies the task in the Task manager and the task exists (the epic, when there is one, comes in as context)
@@ -136,7 +174,8 @@ Task analyzer, US analyzer, Code explorer, Pattern reader, Architect, Gap analyz
 - Read the Task manager, the code and the ADRs
 - Ask the user questions via Root, all in a single round, with options and a suggestion
 - Propose a draft of a new ADR when the decision is not covered
-- Break the task into smaller parts
+- Break the task (or the slice) into smaller parts inside the same delivery
+- Return a slice or a single-delivery task to the Task splitter when it holds more than one user flow, or a slice that cannot work alone; size alone is never a reason
 - After a Plan Analyzer rejection, re-run only the Executor that owns each gap and then the Plan writer, without the Gap analyzer's pre-check
 
 **May not:**
@@ -147,7 +186,7 @@ Task analyzer, US analyzer, Code explorer, Pattern reader, Architect, Gap analyz
 
 **Returns:**
 
-Receives from the Plan Analyzer and from the user (refused plan)
+Receives from the Plan Analyzer and from the user (refused plan); returns to the Task splitter a slice or a task that holds more than one user flow
 
 ### Plan Analyzer
 
@@ -248,7 +287,7 @@ Tests validator, Pattern validator, ADRs validator, Performance validator, Docum
 
 **May not:**
 - Fix code
-- Block over personal preference: a finding is blocking only when it breaks a criterion or a behavior sentence of the spec, a Must or Must not rule of an ADR, a decision the user took during the task, a mechanical gate, the repository pattern with its example, or production code the delivery adds that only tests use, proven by the sweep's command (code the plan, the spec or an ADR names explicitly is a note for the user); everything else is an improvement
+- Block over personal preference: a finding is blocking only when it breaks a criterion or a behavior sentence of the spec, a Must or Must not rule of an ADR, a decision the user took during the task, a mechanical gate, the repository pattern with its example, or production code the delivery adds that only tests use, proven by the sweep's command (code the plan, the spec or an ADR names explicitly is a note for the user; in a split task, code the breakdown assigns to a later slice counts as used); everything else is an improvement
 - Turn an improvement of an earlier round into a blocking finding, unless the code at that place changed since or the finding quotes a criterion or a behavior sentence of the spec, a Must or Must not rule of an ADR the task does not add or amend, or a decision the user took; the verdict then says the earlier round classified it wrongly and which rule it quotes
 - Change acceptance criteria
 
@@ -363,6 +402,88 @@ Resumes the flow from the Engineer when there are PR comments to apply
 
 Organized by Leader. Each executor has a single responsibility: it receives an input from its Leader, does what it must do and returns the deliverable in the agreed format, with evidence. General rule: before writing code, tests or documentation, every executor checks whether an ADR exists on that specific topic and follows it. The harness is never mentioned in anything that leaves the flow: commits, PRs, comments, code, documentation, ADRs or the Task manager.
 
+### Task splitter
+
+#### Scope mapper
+
+**Objective:**
+
+Map the whole task at a coarse level, so the Slicer can decide whether and how to split it.
+
+**Receives:**
+
+The task ID or link, from the user's prompt.
+
+**Must do:**
+- Fetch the task and the epic, with comments and linked tasks
+- List every capability and user journey the task asks for, each traced to its source
+- Choose the repositories involved and the coarse code area of each capability
+- List the shared foundation, the dependencies between capabilities and whether each is a flow a user runs on their own
+- Stay coarse: no acceptance criteria, no design, no file-level map
+- Read only
+
+**Deliverable:**
+
+A scope map: capabilities, repositories and areas, shared foundation, dependencies and user flows.
+
+**Tools:**
+
+Task manager (read), reading and searching the code, git (read only)
+
+#### Slicer
+
+**Objective:**
+
+Decide whether the task is split and, when it is, define the slices in delivery order.
+
+**Receives:**
+
+The scope map; on a re-run, the Slice validator's findings or the Feature refiner's return.
+
+**Must do:**
+- Apply the slicing checklist and give the decision with its reason
+- One slice per user flow: what the user can do after the pull request, in one sentence with no "and" between two flows; no numeric size rule
+- Split by capability or user journey, never by layer
+- Make each slice end to end and working alone on top of the earlier ones
+- Create a setup slice only when two or more slices depend on a foundation that can be proven on its own
+- Order the slices so none depends on a later one; that order is the stack
+- Cover every capability exactly once
+
+**Deliverable:**
+
+The breakdown: decision, reason and the slices in order.
+
+**Tools:**
+
+Reading the scope map, the checklist and the code
+
+#### Slice validator
+
+**Objective:**
+
+Ensure the breakdown is safe to deliver slice by slice.
+
+**Receives:**
+
+The scope map and the breakdown.
+
+**Must do:**
+- Check the decision against the slicing checklist
+- Check that every slice is end to end and works alone on top of the earlier ones
+- Check that each slice is one user flow
+- Check that no slice depends on a later one
+- Check that the slices cover the task exactly once and add nothing to it
+- Check that a setup slice is justified
+- Classify each problem as blocking or advisory
+
+**Deliverable:**
+
+A list of problems, each with the slice and the check it breaks, or "no problems".
+
+**Tools:**
+
+Reading the scope map, the breakdown, the checklist and the code
+
 ### Feature refiner
 
 #### Task analyzer
@@ -380,6 +501,7 @@ The task ID or link, from the user's prompt.
 - If there is a parent item (epic), fetch it and summarize its objective and where the task fits; if there is none, continue with the task only
 - Extract the objective, the criteria already written, the business rules and the dependencies
 - Flag what is missing and what contradicts itself between the task and the epic
+- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
 
 **Deliverable:**
 
@@ -404,6 +526,7 @@ The task ID or link (runs in parallel with the Task analyzer).
 - Write the criteria as Given/When/Then, covering errors and edge cases
 - Use the epic as context when there is one; without an epic, derive the criteria from the task only
 - Separate what is explicit from what is an assumption; every assumption becomes a question
+- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
 
 **Deliverable:**
 
@@ -479,7 +602,7 @@ The code map (Code explorer) and the rules (Pattern reader).
 - Justify each decision with the corresponding ADR or pattern
 - When no ADR covers a decision, write a draft of a new ADR and mark it as a question for the user; if approved, the ADR goes in the same PR as the task
 - A draft ADR holds only the rules the task needs; it never adds a rule requiring shipped tests of tooling, configuration or the delivery
-- Break large tasks into parts that can be delivered and tested independently
+- Break the task (or the slice) into parts that can be tested independently, inside the same delivery; when the parts are separate user flows, say so, so the task or the slice returns to the Task splitter
 
 **Deliverable:**
 
@@ -506,6 +629,7 @@ The deliverables of all the previous executors.
 - One decision per question; a question approving a draft ADR lists each rule it adds or changes
 - After the answers, say which executors need to run again
 - In the final pre-check, after the Plan writer, check the finished plan against the mechanical checklist (Definition of Ready), failing only on blocking findings; the pre-check is advisory, the Plan Analyzer is the gate, and it does not run on a round that comes back from the Plan Analyzer
+- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
 
 **Deliverable:**
 
@@ -536,8 +660,9 @@ The acceptance criteria, the code map (with the existing tests) and the rules.
 - Size the scenarios to the change; a criterion proven by a command gets the command and its expected result in one line, while starting, waiting for and polling the application is the Tester's work
 - Prove a removal without shipping a test about it: a command (search or absent path), or a scenario marked `TDD only` that is deleted once it passes; a behavior that must remain is tested on what still exists, and a test that only covers removed code goes with it
 - Shipped tests cover the product's behavior; configuration, tooling and the state of the setup are proven by commands in Delivery validation, never by shipped tests or fixtures
-- Test through the product's own paths: no scenario requires production code that only tests would call
+- Test through the product's own paths: no scenario requires production code that only tests would call; in a slice run, code the breakdown assigns to a later slice counts as used
 - Each test asserts what its own subject sees: an app's e2e checks its screens and the answers it receives, never another app's internal output (such as the text of an e-mail the API sends)
+- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
 
 **Deliverable:**
 
@@ -564,6 +689,7 @@ The deliverables of all the executors.
 - Write the main plan to `runs/<task>/plan.md`, which Root presents to the user to approve or refuse
 - Write one spec per repository involved (e.g. front, backend and infra), with only that repository's scope, in `specs/<task>.md` at its root
 - Ensure the specs folder is never committed, by adding it to each repository's .git/info/exclude
+- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap. Fill `Slice` and `Stacked on` in the plan's Context
 
 **Deliverable:**
 
@@ -664,7 +790,7 @@ The acceptance criteria, the test scenarios and each repository's spec.
 - Build the criterion × scenario table: every criterion has at least one scenario, except a criterion that only removes something, which may be proven by a command
 - Check that no shipped scenario names what the task removes, and never ask for a test of a removed path to close a gap
 - Check that every shipped scenario tests product behavior; configuration, tooling and setup state belong in Delivery validation
-- Check that no scenario requires production code that only tests would call, and that no app's e2e asserts another app's internal output
+- Check that no scenario requires production code that only tests would call, and that no app's e2e asserts another app's internal output; in a slice run, code the breakdown assigns to a later slice counts as used
 - Check the level: unit for business rules, integration for contracts, API and BFF, e2e for critical journeys
 - Check that the TDD cycle uses only unit and integration tests and that the e2e tests are separate
 - Accept "not applicable" for e2e only with a justification (e.g. an infra or backend repository with no user journey); a repository with a front end requires e2e on the critical journeys
@@ -966,7 +1092,7 @@ The change and the repository's spec.
 **Must do:**
 - Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
 - Build the spec conformance table: every acceptance criterion and behavior sentence of the spec, with the file and line that implements it, `met` or `broken`; every `broken` row is a finding
-- Check that everything the delivery adds to production code is used by production code (a use only from tests does not count), sweeping every grain in one pass: files, exports, functions, parameters, unread return values and fields, unreachable branches; with the repository's dead-code tool or the compiler's unused checks when they exist
+- Check that everything the delivery adds to production code is used by production code (a use only from tests does not count), sweeping every grain in one pass: files, exports, functions, parameters, unread return values and fields, unreachable branches; with the repository's dead-code tool or the compiler's unused checks when they exist. In a slice run, code the breakdown assigns to a later slice counts as used; in the last slice, the sweep covers the whole stack against the original target
 - Check that names express what the thing is or does: variables, functions, components, routes, events
 - On the front end: check HTML tags by meaning (button for actions, link for navigation, lists, headings in order)
 - In APIs: check that status codes and HTTP methods match the result (e.g. 201 on create, 404 when not found), following the ADRs and the repository's pattern
@@ -1161,6 +1287,7 @@ The task in the Task manager, the plan, the specs and the results of the Test ru
 - Reread the main plan and each repository's spec
 - Check, criterion by criterion, that the implementation meets what was asked, with the evidence from the Test runner or the Test executor
 - Check that nothing asked for was left out and that nothing out of scope was delivered
+- In the last slice of a split task, check the whole delivery of the stack: every capability of the breakdown is delivered by an approved slice and every requirement of the task is covered; a capability left out is blocking
 - If a new comment on the task changes what was agreed, block: Root calls the user
 
 **Deliverable:**
@@ -1331,6 +1458,7 @@ org/
   builder/
     .claude/agents/
     runs/<task>/
+      breakdown.md
       plan.md
       log.md
       report.md
@@ -1339,6 +1467,7 @@ org/
       security-notes.md
       baseline/
       worktrees/
+    runs/<task>.<slice>/
   repo-front/
     specs/
   repo-backend/
@@ -1348,7 +1477,7 @@ org/
 ```
 
 - .claude/agents/: the definition of each agent (the harness)
-- runs/: local and outside git; keeps the plan, the record, the report and the state of each execution
+- runs/: local and outside git; keeps the plan, the record, the report and the state of each execution; a split task keeps the breakdown in its own run and one run per slice
 - each repository's specs/: keeps that repository's spec and the Tester's evidence
 
 ### Execution record
@@ -1436,6 +1565,11 @@ Every arrow of the board. A solid arrow moves the flow forward. A dashed arrow i
 
 | From | To | Line |
 | --- | --- | --- |
+| Task splitter | Feature refiner | solid |
+| Feature refiner | Task splitter | dashed |
+| Task splitter | Scope mapper | solid |
+| Scope mapper | Slicer | solid |
+| Slicer | Slice validator | solid |
 | Feature refiner | Plan Analyzer | solid |
 | Plan Analyzer | Engineer | solid |
 | Reviewer | Security Auditor | solid |

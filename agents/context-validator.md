@@ -14,12 +14,13 @@ Make sure the plan solves the right task, in the right context.
 
 ## Receives
 
-Main plan and the specs of each repository.
+Main plan and the specs of each repository. In a slice run, also the parent's `breakdown.md`.
 
 ## Must do
 
 - Re-read the task and the epic (when there is one) directly in the task manager, without relying on the Feature refiner's summary
-- Check that every requirement of the task became an acceptance criterion and that no criterion was invented
+- Check that every requirement of the task became an acceptance criterion and that no criterion was invented; in a slice run, "the task" is the slice's in scope in the parent's `breakdown.md`, the whole task is context, and what belongs to another slice is never a gap
+- Own the "Slice" section of the Definition of Ready: the plan stays inside its slice, out of scope names the other slices, no criterion depends on a later slice, and the targets are the previous slices' branches
 - Check that the out of scope is explicit and does not cut anything the task asks for
 - Check that the specs of each repository, taken together, cover the main plan and that the contracts between them match (e.g.: the field the front expects is the one the backend returns)
 - Check that the plan does not conflict with other tasks of the same epic

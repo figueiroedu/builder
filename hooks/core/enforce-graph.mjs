@@ -1,4 +1,4 @@
-import { UNKNOWN_CALLER, activeTask, appendEvent, callerOf, denyTool, isMaintenance, loadFlow, loadState, run, saveState, stageOf, verdictOf } from './lib.mjs';
+import { UNKNOWN_CALLER, activeTask, appendEvent, callerOf, denyTool, isMaintenance, loadFlow, loadState, parentState, run, saveState, sliceStates, stageOf, verdictOf } from './lib.mjs';
 
 function allowedChildren(flow, caller) {
   if (caller === flow.root.name) return flow.root.children;
@@ -6,9 +6,34 @@ function allowedChildren(flow, caller) {
   return flow.leaders[caller]?.executors || [];
 }
 
-function gateProblem(flow, state, child) {
+function sliceProblem(flow, state, task, child) {
+  const splitter = flow.slicing?.leader;
+  if (!splitter) return null;
+  const index = flow.pipeline.indexOf(child);
+  if (state.parent) {
+    if (child === splitter) return `run ${task} is a slice of ${state.parent}; re-slicing runs in the parent run, so activate ${state.parent} first`;
+    const parent = parentState(state);
+    const slices = sliceStates(parent);
+    const position = slices.findIndex((slice) => slice.run === task);
+    if (position < 0) return `run ${task} is not listed in the slices of ${state.parent}`;
+    for (const earlier of slices.slice(0, position)) {
+      if (verdictOf(flow, earlier.state, 'task-finisher') !== 'approved' || !earlier.state.report_written) {
+        return `slice "${earlier.id}" (run ${earlier.run}) has no approved task-finisher and written report yet, so slice ${task} cannot start`;
+      }
+    }
+    return null;
+  }
+  if (state.slices.length && index > flow.pipeline.indexOf(splitter)) {
+    return `run ${task} is split into slices; "${child}" runs inside each slice run (runs/<task>${flow.slicing.separator}<slice>), never in the parent run`;
+  }
+  return null;
+}
+
+function gateProblem(flow, state, task, child) {
   const index = flow.pipeline.indexOf(child);
   if (index >= 0) {
+    const sliced = sliceProblem(flow, state, task, child);
+    if (sliced) return sliced;
     for (const previous of flow.pipeline.slice(0, index)) {
       if (verdictOf(flow, state, previous) !== 'approved') {
         return `stage "${previous}" is not approved yet, so "${child}" cannot be dispatched`;
@@ -29,6 +54,9 @@ function gateProblem(flow, state, child) {
       }
     }
     return null;
+  }
+  if (child === 'harness-improver' && state.parent) {
+    return `run ${task} is a slice of ${state.parent}; the harness-improver is called once, from the parent run ${state.parent}, after every slice`;
   }
   if (child === 'harness-improver' && !state.report_written) {
     return 'report.md must be written before calling harness-improver';
@@ -69,7 +97,7 @@ run((input) => {
   if (!task) return;
   if (caller !== flow.root.name && !(caller === UNKNOWN_CALLER && (flow.pipeline.includes(child) || child === 'harness-improver'))) return;
   const state = loadState(task);
-  const problem = gateProblem(flow, state, child);
+  const problem = gateProblem(flow, state, task, child);
   if (problem) {
     denyTool(problem);
     return;

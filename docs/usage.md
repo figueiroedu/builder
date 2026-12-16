@@ -52,10 +52,12 @@ claude
 
 Give Root a task ID or link. An epic is context, not a task: Root asks for the task to deliver.
 
-Root runs the stages in order. You are asked only when the flow cannot decide for you:
+Root runs the stages in order. The first one, the Task splitter, looks at the whole task and decides whether it ships as one delivery or as slices: small end-to-end deliveries that each work alone (with a `00-setup` slice only when several slices share a foundation). A split task runs the whole flow once per slice, one after the other, each slice in its own run `runs/<task>.<slice>/`, and each slice's draft PR is stacked on the previous slice's branch, so the stack merges in order.
 
-- the Feature refiner's questions, all in one round, with options and a suggestion;
-- the plan, to approve or refuse;
+You are asked only when the flow cannot decide for you:
+
+- the Task splitter's or the Feature refiner's questions, all in one round, with options and a suggestion;
+- the plan, to approve or refuse. For a split task you approve once: the first slice's plan, shown with the whole breakdown. Later slices go ahead on their own when the Plan Analyzer approves them with no open points, inside the slice's scope;
 - a manual login (and 2FA) in the browser window the Test executor left open, when the testing manual has no test credentials;
 - a real secret found in the change (you must revoke it);
 - a new comment on the task that changes what was agreed;
@@ -65,8 +67,8 @@ Root runs the stages in order. You are asked only when the flow cannot decide fo
 
 When the flow ends you get:
 
-- one **draft PR** per repository, never merged and never marked ready for review;
-- `runs/<task>/report.md`, a short summary of the run;
+- one **draft PR** per repository (per slice, stacked, when the task was split), never merged and never marked ready for review;
+- `runs/<task>/report.md`, a short summary of the run (for a split task, one line per slice, with each slice's own report in its run);
 - possibly a **Harness improver PR** on this repository.
 
 ## Where things live

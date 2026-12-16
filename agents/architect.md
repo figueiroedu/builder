@@ -14,7 +14,7 @@ Define how the solution will be built within the rules and patterns.
 
 ## Receives
 
-Code map (Code explorer) and rules (Pattern reader).
+Code map (Code explorer) and rules (Pattern reader). In a split task, also the slice's entry in the breakdown.
 
 ## Must do
 
@@ -22,7 +22,7 @@ Code map (Code explorer) and rules (Pattern reader).
 - Justify each decision with the corresponding ADR or pattern
 - A draft ADR holds only the rules the task needs and the user can see in the question; it never adds a rule requiring shipped tests of tooling, configuration or the delivery
 - When no ADR covers the decision, write a draft of a new ADR (full text, in the format of the repository's ADRs) and raise it as a question for the user; if approved, its text goes in the plan and the Documenter adds the ADR in the same PR as the task
-- Break large tasks into parts that can be tested independently, in delivery order inside the same branch and PR per repository
+- Break the task (or the slice, in a split task) into parts that can be tested independently, in delivery order inside the same branch and PR per repository; when the parts are separate user flows that a user could each run on their own, report it to the leader so the task or the slice returns to the Task splitter
 
 ## Deliverable
 

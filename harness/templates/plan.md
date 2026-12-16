@@ -7,6 +7,8 @@
 - Summary: <what the task asks and where it fits>
 - Out of scope: <explicit list>
 - Repositories involved: <sibling repository directory, role, target branch and absolute spec path, one per line>
+- Slice: <"<id> (<n> of <N>), breakdown: <absolute path of runs/<task>/breakdown.md>", or "none (single delivery)">
+- Stacked on: <the previous slice's branch per repository, or "none">
 
 ## Objective
 
@@ -76,7 +78,7 @@ Validator is one of: test-runner (automated suites), test-executor (application 
 
 ## Breakdown
 
-Independently testable parts, in delivery order, when the task is large. Otherwise state "single delivery". Parts are an implementation order inside the same task: there is still one branch and one draft PR per repository.
+Independently testable parts, in delivery order, when the task (or the slice) needs more than one step. Otherwise state "single part". Parts are an implementation order inside the same delivery: there is still one branch and one draft PR per repository. Splitting the task into separate deliveries is the Task splitter's decision, recorded in `breakdown.md`, never a breakdown of this plan.
 
 | Order | Part | Repository | Depends on (contract) |
 |-------|------|------------|-----------------------|

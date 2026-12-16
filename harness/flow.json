@@ -4,6 +4,7 @@
     "name": "root",
     "model": "session",
     "children": [
+      "task-splitter",
       "feature-refiner",
       "plan-analyzer",
       "engineer",
@@ -15,6 +16,7 @@
     ]
   },
   "pipeline": [
+    "task-splitter",
     "feature-refiner",
     "plan-analyzer",
     "engineer",
@@ -25,6 +27,30 @@
   ],
   "user_gate_after": "plan-analyzer",
   "leaders": {
+    "task-splitter": {
+      "model": "opus",
+      "color": "cyan",
+      "phase": "planning",
+      "executors": [
+        "scope-mapper",
+        "slicer",
+        "slice-validator"
+      ],
+      "steps": [
+        [
+          "scope-mapper"
+        ],
+        [
+          "slicer"
+        ],
+        [
+          "slice-validator"
+        ]
+      ],
+      "on_demand": [],
+      "returns_to": [],
+      "per_repo": false
+    },
     "feature-refiner": {
       "model": "opus",
       "color": "cyan",
@@ -236,6 +262,31 @@
     }
   },
   "edges": [
+    {
+      "from": "task-splitter",
+      "to": "feature-refiner",
+      "kind": "forward"
+    },
+    {
+      "from": "feature-refiner",
+      "to": "task-splitter",
+      "kind": "return"
+    },
+    {
+      "from": "task-splitter",
+      "to": "scope-mapper",
+      "kind": "forward"
+    },
+    {
+      "from": "scope-mapper",
+      "to": "slicer",
+      "kind": "forward"
+    },
+    {
+      "from": "slicer",
+      "to": "slice-validator",
+      "kind": "forward"
+    },
     {
       "from": "feature-refiner",
       "to": "plan-analyzer",
@@ -570,6 +621,13 @@
     "stall_attempts": 2,
     "rejection_ceiling": 8,
     "leader_result_max_blocks": 3
+  },
+  "slicing": {
+    "leader": "task-splitter",
+    "separator": ".",
+    "approval": "first-slice",
+    "checklist": "harness/checklists/slicing.md",
+    "template": "harness/templates/breakdown.md"
   },
   "maintenance": {
     "agent": "builder-config",

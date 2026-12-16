@@ -117,7 +117,8 @@ function defaultState(task) {
     harness_improver_called: false,
     report_written: false,
     deviations: [],
-    leader_blocks: {}
+    leader_blocks: {},
+    slices: []
   };
 }
 
@@ -133,6 +134,7 @@ export function loadState(task) {
   state.repos = state.repos || {};
   state.deviations = state.deviations || [];
   state.leader_blocks = state.leader_blocks || {};
+  state.slices = Array.isArray(state.slices) ? state.slices : [];
   return state;
 }
 
@@ -152,8 +154,27 @@ export function stageOf(state, name) {
   return state.stages[name];
 }
 
+export function parentState(state) {
+  return TASK_ID.test(state?.parent || '') ? loadState(state.parent) : null;
+}
+
+export function sliceStates(state) {
+  return (state?.slices || [])
+    .filter((slice) => TASK_ID.test(slice?.run || ''))
+    .map((slice) => ({ id: slice.id ?? slice.run, run: slice.run, state: loadState(slice.run) }));
+}
+
+function predatesSplitter(flow, state) {
+  const later = flow.pipeline.slice(flow.pipeline.indexOf(flow.slicing.leader) + 1);
+  return !state.parent && later.some((name) => state.stages[name]?.verdict);
+}
+
 export function verdictOf(flow, state, name) {
+  const splitter = flow.slicing?.leader;
+  const parent = name === splitter ? parentState(state) : null;
+  if (parent) return parent.stages[name]?.verdict ?? null;
   const stage = state.stages[name];
+  if (!stage && name === splitter && predatesSplitter(flow, state)) return 'approved';
   if (!stage) return null;
   if (!flow.leaders[name]?.per_repo) return stage.verdict ?? null;
   const repos = Object.keys(state.repos || {});

@@ -22,6 +22,7 @@ Task ID or link (runs in parallel with the Task analyzer). On a re-run, also the
 - Write the criteria in Given/When/Then, covering error and edge cases
 - Use the epic as context when there is one; without an epic, derive the criteria from the task alone
 - Separate what is explicit from what is an assumption; every assumption becomes a question
+- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
 
 ## Deliverable
 

@@ -24,6 +24,7 @@ The deliverables of all previous executors (paths in `runs/<task>/refinement/`),
 - One decision per question: never bundle several decisions in one question, and never fold a decision into an "accept the rest" option. A question that approves a draft ADR or an amendment lists each rule it adds or changes, one per line, so the user approves rules, not a title
 - After the answers, say which executors need to run again
 - Pre-check run (after the Plan writer): check the written plan and specs against the Definition of Ready; for each failed item, name the plan section and the executors to run again. The pre-check is advisory: the Plan Analyzer is the gate. Report only blocking failures (Severity section of the Definition of Ready); list advisory ones as notes
+- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
 
 ## Deliverable
 

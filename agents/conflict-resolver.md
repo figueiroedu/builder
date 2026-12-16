@@ -23,6 +23,7 @@ The PR already open (as draft) and the target branch.
 
 - Only enter after the PR is open: conflict resolution is the last commit
 - Before resolving, read the workflow ADRs
+- In a split task, the target branch is the previous slice's branch named in the job
 - Never rebase: update with `git pull --no-rebase origin <target branch>` (never a bare `git pull`, which may follow a rebase setting), fix and commit
 - Understand the context of each conflict: which delivery came first and caused the conflict (PR, commits and task)
 - Resolve keeping the behavior of both deliveries

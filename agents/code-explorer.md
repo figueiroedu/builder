@@ -14,7 +14,7 @@ Map the code that will change, or where the new code will live.
 
 ## Receives
 
-Task summary (Task analyzer) and acceptance criteria (US analyzer), and the path of the organization folder that holds the sibling repositories.
+Task summary (Task analyzer) and acceptance criteria (US analyzer), and the path of the organization folder that holds the sibling repositories. In a slice run, also the baseline worktree of each repository an earlier slice touched: read the code there, at the previous slice's branch, and the main checkout only for the other repositories.
 
 ## Must do
 

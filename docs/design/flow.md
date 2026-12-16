@@ -12,6 +12,7 @@ flowchart LR
   root(["Root<br/>session model"])
   subgraph pipeline["Pipeline"]
     direction LR
+    task_splitter["Task splitter<br/>opus"]
     feature_refiner["Feature refiner<br/>opus"]
     plan_analyzer["Plan analyzer<br/>opus"]
     engineer["Engineer<br/>opus"]
@@ -23,6 +24,8 @@ flowchart LR
   harness_improver["Harness improver<br/>opus"]
   user <--> root
   root ==>|"dispatches every stage"| pipeline
+  task_splitter --> feature_refiner
+  feature_refiner -. return .-> task_splitter
   feature_refiner --> plan_analyzer
   plan_analyzer -->|"user approves the plan"| engineer
   reviewer --> security_auditor
@@ -39,6 +42,7 @@ flowchart LR
   classDef support fill:#fff9db,stroke:#f08c00
   class root root
   class harness_improver support
+  style task_splitter stroke:#0c8599,stroke-width:2px
   style feature_refiner stroke:#0c8599,stroke-width:2px
   style plan_analyzer stroke:#c2255c,stroke-width:2px
   style engineer stroke:#2f9e44,stroke-width:2px
@@ -46,6 +50,22 @@ flowchart LR
   style security_auditor stroke:#f08c00,stroke-width:2px
   style tester stroke:#6741d9,stroke-width:2px
   style task_finisher stroke:#9c36b5,stroke-width:2px
+```
+
+## Task splitter
+
+Executors, in order (`+` runs in parallel): Scope mapper → Slicer → Slice validator.
+
+```mermaid
+flowchart TD
+  task_splitter(["Task splitter<br/>opus"])
+  scope_mapper["Scope mapper"]
+  slicer["Slicer"]
+  slice_validator["Slice validator"]
+  task_splitter --> scope_mapper
+  scope_mapper --> slicer
+  slicer --> slice_validator
+  style task_splitter fill:#0c8599,color:#fff,stroke:#0c8599
 ```
 
 ## Feature refiner

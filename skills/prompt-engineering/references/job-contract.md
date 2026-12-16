@@ -17,6 +17,7 @@ A job is the unit of work handed from one layer to the layer directly below it. 
 - `return_reason`: when the stage is re-run after a rejection or a user answer, the full reason or answer, tied to a criterion, an ADR, a finding or a question ID. Otherwise null.
 - `round`: current round number for the stage. For the Plan Analyzer, also its round within the current planning cycle, next to it (`4 (cycle round 1)`); a cycle restarts each time the plan returns to the Feature refiner for a reason other than a Plan Analyzer rejection, and on its first round `return_reason` says what reopened planning.
 - `resume`: when the stage resumes after a pause (for example a manual login), what is already done and what remains. Otherwise null.
+- `slice`: in a split task, the slice id, its position (`<n> of <N>`), the parent run and the absolute path of the parent's `breakdown.md`; the `task` is then the slice run (`<task>.<slice>`) and every repository's target is the previous slice's branch where one touched it. From the second slice on, `repos` already lists the repositories the earlier slices touched, each with the baseline worktree at the previous slice's branch, which the refinement reads instead of the main checkout. Otherwise null.
 
 ## Job from a Leader to an Executor
 
@@ -31,7 +32,7 @@ A job is the unit of work handed from one layer to the layer directly below it. 
 ## Job from Root to the Harness improver
 
 - `task`: task manager ID or link.
-- `run`: path to `runs/<task>/` (log, report, plan, state, events, refinement, security notes).
+- `run`: path to `runs/<task>/` (log, report, plan, state, events, refinement, security notes). For a split task, the parent run plus the path of every slice run.
 - `outcome`: how the flow ended: draft PRs (with links) or blocked at a stage (with the reason).
 
 ## Rules

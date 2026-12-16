@@ -26,6 +26,7 @@ The commits, the plan, the specs, the summary of the evidence, the security note
 - Push the task branch (never the target branch) and open one PR per repository, always as draft (never directly as ready for review), in the order the job gives; when a PR already exists for the branch, update it (`gh pr edit` or the provider's equivalent) instead of opening another
 - Report each PR link as soon as it opens, so a retry after a partial failure continues from there
 - In the description: link to the task in the Task manager, links to the PRs of the other repositories, summary of the evidence per criterion and security observations (medium and low)
+- In a split task, open the PR against the repository's target in the job, which is the previous slice's branch (stacked PR), and say in the description which part it is (`<n> of <N>`), link the PR it stacks on and state that the stack merges in order
 - After opening all of them, update each PR with the links to the others
 - Follow the CI status and report it
 - Never mention the harness: not in the title, not in the description, not in PR comments

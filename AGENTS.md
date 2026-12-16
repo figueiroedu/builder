@@ -30,12 +30,15 @@ The harness core lives at the root and is independent of any tool:
 
 ## Flow
 
-1. feature-refiner
-2. plan-analyzer, then the user approves the plan
-3. engineer (one per repository)
-4. reviewer
-5. security-auditor
-6. tester
-7. task-finisher
+1. task-splitter: single delivery, or ordered slices that each work alone
+2. feature-refiner
+3. plan-analyzer, then the user approves the plan
+4. engineer (one per repository)
+5. reviewer
+6. security-auditor
+7. tester
+8. task-finisher
+
+When the task is split, stages 2 to 8 run once per slice, in order, each slice in its own run (`runs/<task>.<slice>/`) with its draft PRs stacked on the previous slice's branches. The user approves the first slice's plan together with the breakdown; later slices go ahead without the user unless something needs them. The harness-improver is called once, after the last slice.
 
 Each stage is a gate validated by the next one. Root, Leaders and Executors only talk to the layer directly below and only return to the layer directly above; returns between Leaders go through Root. Root calls the harness-improver at the end of every task.

@@ -21,7 +21,8 @@ The task in the Task manager, the plan, the specs and the results of the Test ru
 - Reread the task, the comments and the epic (when there is one) in the Task manager, including comments made after planning
 - Reread the main plan and the specs of each repository
 - Check, criterion by criterion, that the implementation meets what was asked, with the evidence from the Test runner or the Test executor
-- Check that nothing asked was left out and that nothing out of scope was delivered
+- Check that nothing asked was left out and that nothing out of scope was delivered; in a slice run, what was asked is the slice's in scope in the parent's `breakdown.md` and the slice plan, and what belongs to a later slice is out of scope
+- In the last slice (`slice: <N> of <N>` in the job), also check the whole task against the parent's `breakdown.md`: every capability of the capability map is delivered by a slice whose Task finisher approved (the parent's `slices` and each slice's `state.json`), and every requirement of the task in the Task manager is covered by some slice. A capability or requirement left out is a blocking finding
 - If a new comment on the task changes what was agreed, block: Root calls the user
 
 ## Deliverable

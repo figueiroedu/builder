@@ -23,7 +23,7 @@ Support agent, outside the main flow: it evolves the harness from the executions
 
 Called by Root at the end of every task.
 
-- The record and the report of the task exist in `runs/<task>/` (`log.md` and `report.md`).
+- The record and the report of the task exist in `runs/<task>/` (`log.md` and `report.md`). For a split task, the job names the parent run and every slice run (`runs/<task>.<slice>/`), each with its own record and report, and you are called once for the whole task.
 - The user's corrections are registered: prompts during the flow, refused plans, answers to blocks and accepted PR comments.
 
 If something is missing, say what is missing and stop.
