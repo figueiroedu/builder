@@ -17,7 +17,7 @@ Reference files: `harness/flow.json`, `skills/prompt-engineering/references/job-
 
 ## Scope
 
-Review the quality of the code delivered by the Engineer against the plan and the ADRs.
+Review the quality of the code delivered by the Engineer against the plan and the ADRs: the code against the ADRs, the repository pattern and the criteria, and the quality of the code and of the tests. Whether the code matches a planned internal structure is not judged: the internal design is the Engineer's.
 
 ## Validate input
 

@@ -266,7 +266,7 @@ Receives from the Reviewer, Security Auditor, Tester and Task finisher
 
 **Scope:**
 
-Review the quality of the code delivered by the Engineer against the plan and the ADRs.
+Review the quality of the code delivered by the Engineer against the plan and the ADRs: the code against the ADRs, the pattern and the criteria, and the quality of the code and the tests, never whether it matches a planned internal structure.
 
 **Validates the input:**
 - A complete Engineer report, with build, tests and lint passing
@@ -332,7 +332,7 @@ Returns to the Engineer
 
 **Scope:**
 
-Prove, with evidence, that the delivery meets the plan's acceptance criteria.
+Prove, with evidence, that the delivery meets the plan's acceptance criteria, each with the application running; the design is not judged here.
 
 **Validates the input:**
 - A delivery approved by the Reviewer and by the Security Auditor
@@ -938,7 +938,7 @@ The change, the repository's spec and the Engineer's report.
 **Must do:**
 - Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
 - Check that every scenario of the spec has a test, including the e2e; a `TDD only` scenario has its red and green output in the Engineer's report instead
-- Look for tests that pass without proving anything: weak or missing asserts, skipped tests (skip or only), a mock that replaces the code under test itself
+- Look for tests that pass without proving anything: weak or missing asserts, skipped tests (skip or only), a mock that replaces the code under test itself; a test that would still pass with the behavior it names broken, or that no criterion and no rule of the code reaches, is blocking
 - Check that the tests verify behavior, not internal details
 - Check that no existing test was deleted or loosened, except a test that only covered code the task removes
 - Flag, as blocking, a shipped test that names what the task removes, even to assert that it is gone
@@ -1097,7 +1097,7 @@ The change and the repository's spec.
 
 **Must do:**
 - Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
-- Build the spec conformance table: every acceptance criterion and behavior sentence of the spec, with the file and line that implements it, `met` or `broken`; every `broken` row is a finding
+- Build the spec conformance table from the criteria and the technical outline: every acceptance criterion and behavior sentence of the spec, with the file and line that implements it, `met` or `broken`; every `broken` row is a finding
 - Check that everything the delivery adds to production code is used by production code (a use only from tests does not count), sweeping every grain in one pass: files, exports, functions, parameters, unread return values and fields, unreachable branches; with the repository's dead-code tool or the compiler's unused checks when they exist. In a slice run, code the breakdown assigns to a later slice counts as used; in the last slice, the sweep covers the whole stack against the original target
 - Check that names express what the thing is or does: variables, functions, components, routes, events
 - On the front end: check HTML tags by meaning (button for actions, link for navigation, lists, headings in order)

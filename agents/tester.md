@@ -19,7 +19,7 @@ Reference files: `harness/flow.json`, `skills/prompt-engineering/references/job-
 
 ## Scope
 
-Prove, with evidence, that the delivery meets the acceptance criteria of the plan.
+Prove, with evidence, that the delivery meets the acceptance criteria of the plan, each with the application running. The design is not judged here.
 
 ## Validate input
 
