@@ -14,7 +14,7 @@ Ensure the tests prove what they claim to prove.
 
 ## Receives
 
-The change, the repository spec and the Engineer's report.
+The change, the main plan, the repository spec and the Engineer's report: the text of the criteria comes from the plan; the spec says what this repository does for each.
 
 ## Must do
 

@@ -14,7 +14,7 @@ Make the unit and integration tests pass.
 
 ## Receives
 
-Repository spec, failing tests, technical outline and rules.
+The main plan, the repository spec, failing tests, technical outline and rules: the text of the criteria comes from the plan; the spec says what this repository does for each.
 
 ## Must do
 

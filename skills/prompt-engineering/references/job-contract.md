@@ -27,6 +27,7 @@ A job is the unit of work handed from one layer to the layer directly below it. 
 - `inputs`: the outputs of earlier Executors that this Executor receives, as named on its card, by absolute path or short excerpt.
 - `changed`: for review, security and test Executors, the list of files changed in the repository (`git status --porcelain` plus `git diff --name-status <target>...HEAD` in the worktree), since the Engineer does not commit.
 - `rules`: the ADRs and patterns already identified as relevant, with references.
+- `plan`: for the Engineer's and the Reviewer's Executors, the absolute path of the main plan next to the spec, since the text of the criteria lives only in the plan.
 - `round` and `return_reason`: on a re-run of an Engineer Executor, the round and the full reason being addressed; otherwise null. Review, security and test Executors never receive previous verdicts or findings, even when their Leader received the previous findings.
 
 ## Job from Root to the Harness improver

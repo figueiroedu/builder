@@ -14,7 +14,7 @@ Write the tests of the plan: the planned integration tests before the code (TDD)
 
 ## Receives
 
-Repository spec (scenarios with ID, level, entry point and data) and the rules (ADRs and patterns).
+The main plan, the repository spec (scenarios with ID, level, entry point and data) and the rules (ADRs and patterns): the text of the criteria comes from the plan; the spec says what this repository does for each.
 
 ## Must do
 

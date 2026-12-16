@@ -14,7 +14,7 @@ Ensure the semantics of the delivery: it does what the spec says, and each thing
 
 ## Receives
 
-The change and the repository spec.
+The change, the main plan and the repository spec: the text of the criteria comes from the plan; the spec says what this repository does for each.
 
 ## Must do
 

@@ -242,7 +242,7 @@ Code and tests on the working branch, with a report per acceptance criterion: wh
 
 **Executors:**
 
-Test writer, Coder, Coder simplifier and Documenter, in this order; the Test writer is called again after the Coder to delete the `TDD only` tests
+Test writer, Coder, Coder simplifier and Documenter, in this order; the Test writer is called again after the Coder to delete the `TDD only` tests. Every job carries the absolute path of the main plan next to the spec, since the text of the criteria lives only in the plan
 
 **May:**
 - Create the branch, following the workflow ADR, and work in its own git worktree (no limit of worktrees)
@@ -279,7 +279,7 @@ A verdict with findings classified as blocking or improvement, each with file, l
 
 **Executors:**
 
-Tests validator, Pattern validator, ADRs validator, Performance validator, Documentation validator, Accessibility validator and Semantic validator
+Tests validator, Pattern validator, ADRs validator, Performance validator, Documentation validator, Accessibility validator and Semantic validator. Every job carries the absolute path of the main plan next to the spec paths, since the text of the criteria lives only in the plan
 
 **May:**
 - Reject and return to the Engineer with actionable findings
@@ -821,7 +821,7 @@ Write the plan's tests: the planned integration tests before the code (TDD), uni
 
 **Receives:**
 
-The repository's spec (scenarios with ID, level, entry point and data) and the rules (ADRs and patterns).
+The main plan, the repository's spec (scenarios with ID, level, entry point and data) and the rules (ADRs and patterns): the text of the criteria comes from the plan; the spec says what this repository does for each.
 
 **Must do:**
 - Before writing any test, check whether an ADR exists on that specific topic (e.g. testing pattern, mocks, test data) and follow it
@@ -851,7 +851,7 @@ Make the unit and integration tests pass.
 
 **Receives:**
 
-The repository's spec, the failing tests, the technical outline and the rules.
+The main plan, the repository's spec, the failing tests, the technical outline and the rules: the text of the criteria comes from the plan; the spec says what this repository does for each.
 
 **Must do:**
 - Before writing any code, check whether an ADR exists on that specific topic and follow it
@@ -933,7 +933,7 @@ Ensure the tests prove what they claim to prove.
 
 **Receives:**
 
-The change, the repository's spec and the Engineer's report.
+The change, the main plan, the repository's spec and the Engineer's report: the text of the criteria comes from the plan; the spec says what this repository does for each.
 
 **Must do:**
 - Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
@@ -1093,7 +1093,7 @@ Ensure the semantics of the delivery: it does what the spec says, and each thing
 
 **Receives:**
 
-The change and the repository's spec.
+The change, the main plan and the repository's spec: the text of the criteria comes from the plan; the spec says what this repository does for each.
 
 **Must do:**
 - Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
