@@ -13,7 +13,7 @@ Only blocking findings fail an item of this list.
 
 ## Plan structure (Context validator)
 
-- [ ] The main plan is at `runs/<task>/plan.md` and contains every section of the plan template: Context, Objective, Acceptance criteria, Constraints, Test scenarios, Delivery validation, Breakdown, Draft ADRs, Open questions.
+- [ ] The main plan is at `runs/<task>/plan.md` and contains every section of the plan template: Context, Objective, Acceptance criteria, Constraints, Data model, Test scenarios, Delivery validation, Breakdown, Draft ADRs, Open questions.
 - [ ] Open questions is empty.
 - [ ] One spec exists per repository involved, at `specs/<task>.md` in that repository's main checkout, containing only the scope of that repository.
 

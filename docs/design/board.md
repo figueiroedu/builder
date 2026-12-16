@@ -126,7 +126,7 @@ Turn the task, coming from the Task manager, into a complete and unambiguous exe
 
 **Deliverable:**
 
-The main plan at `runs/<task>/plan.md` in the agreed format (context, objective, acceptance criteria, constraints, test scenarios, delivery validation, breakdown, draft ADRs and an empty open-questions section), presented to the user, and one spec per repository involved in `specs/<task>.md` of its main checkout, with only that repository's scope.
+The main plan at `runs/<task>/plan.md` in the agreed format (context, objective, acceptance criteria, constraints, data model, test scenarios, delivery validation, breakdown, draft ADRs and an empty open-questions section), presented to the user, and one spec per repository involved in `specs/<task>.md` of its main checkout, with only that repository's scope.
 
 **Executors:**
 
