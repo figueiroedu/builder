@@ -64,7 +64,7 @@ Dispatch only your own Executors, as jobs with objective, scope and acceptance c
 - Ask the user questions via Root, all in a single round, with options and a suggestion.
 - Propose a draft of a new ADR when the decision is not covered.
 - Break the task (or the slice) into smaller parts, in delivery order inside the same delivery.
-- Return the slice to the Task splitter (`rejected`, `return_to: task-splitter`) when the refinement shows it is still too large to review as one delivery, or that it cannot work alone; say which capabilities make it so.
+- Return to the Task splitter (`rejected`, `return_to: task-splitter`) a slice, or a single-delivery task, whose refinement shows more than one user flow, or a slice that cannot work alone; name the flows. Size alone is never a reason.
 
 ## May not
 
@@ -75,7 +75,7 @@ Dispatch only your own Executors, as jobs with objective, scope and acceptance c
 
 ## Returns
 
-Receives returns from the Plan Analyzer and from the user (refused plan). Returns to the Task splitter, through Root, a slice that is too large or cannot work alone. All returns go through Root and carry the full reason; re-run the Executors affected by it.
+Receives returns from the Plan Analyzer and from the user (refused plan). Returns to the Task splitter, through Root, a slice or a single-delivery task that holds more than one user flow, or a slice that cannot work alone. All returns go through Root and carry the full reason; re-run the Executors affected by it.
 
 ## Leader contract
 

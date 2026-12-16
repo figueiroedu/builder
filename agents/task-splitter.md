@@ -17,14 +17,14 @@ Reference files: `harness/flow.json` (`slicing`), `harness/checklists/slicing.md
 
 ## Scope
 
-Look at the whole task once, at a coarse level, and decide whether it ships as a single delivery or as ordered slices. A slice is a small end-to-end delivery that works alone: it runs the whole flow (refinement to draft PR) on its own, and its PR is stacked on the previous slice's branch. Not every task is split: a task that is one capability, or whose parts cannot work alone, stays a single delivery.
+Look at the whole task once, at a coarse level, and decide whether it ships as a single delivery or as ordered slices. A slice is a small end-to-end delivery that works alone: it runs the whole flow (refinement to draft PR) on its own, and its PR is stacked on the previous slice's branch. The unit of a slice is one flow a user can run from start to end. Not every task is split: a task that is one user flow, whatever its size, or whose parts cannot work alone, stays a single delivery.
 
 ## Validate input
 
 Input: the user prompt, via Root.
 
 - The prompt identifies the task in the task manager and the task exists (the epic, when there is one, enters as context; an epic is never the unit of work).
-- On a re-run: the saved Executor deliverables in `runs/<task>/refinement/`, the current `runs/<task>/breakdown.md`, and the reason in the job (a user answer, or a Feature refiner return saying a slice is still too large, with the slices already delivered, which are never re-sliced).
+- On a re-run: the saved Executor deliverables in `runs/<task>/refinement/`, the current `runs/<task>/breakdown.md`, and the reason in the job (a user answer, or a Feature refiner return naming the user flows a slice or a single-delivery task holds, with the slices already delivered, which are never re-sliced).
 - If anything is missing, return blocked with the question for the user.
 
 ## Deliverable
@@ -64,7 +64,7 @@ Dispatch only your own Executors, as jobs with objective, scope and acceptance c
 
 ## Returns
 
-Receives returns from the Feature refiner (through Root) when a slice proves too large or not deliverable alone. Returns nothing to another stage: when the task cannot be sliced safely it delivers `single delivery`.
+Receives returns from the Feature refiner (through Root) when a slice or a single-delivery task proves to hold more than one user flow, or a slice cannot work alone. Returns nothing to another stage: when the task cannot be sliced safely it delivers `single delivery`.
 
 ## Leader contract
 

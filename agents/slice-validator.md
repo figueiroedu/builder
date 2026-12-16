@@ -21,6 +21,7 @@ The scope map (Scope mapper) and the breakdown (Slicer).
 - Check the decision against `harness/checklists/slicing.md` (in the builder repository): a task that meets the split signals is not left as a single delivery without a reason, and a split does not produce slices that cannot work alone
 - Check that every slice is end to end: it delivers a behavior a user or a client can exercise, or, for `00-setup`, a foundation proven by a command or a test
 - Check that every slice works alone on top of the previous ones: merged in order, the product builds, its tests pass and nothing is left half-wired
+- Check that each slice is one user flow: its one-sentence answer to "what can the user do after this pull request that they could not do before?" has no "and" between two flows (`00-setup` excepted)
 - Check that no slice depends on a later one, and that the dependencies follow the order
 - Check that every capability of the scope map is in exactly one slice and that nothing outside the task was added
 - Check that a `00-setup` slice exists only when two or more slices need its foundation

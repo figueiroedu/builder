@@ -23,13 +23,13 @@ The task ID or link, from the user prompt. On a re-run, also the earlier deliver
 - Choose the repositories involved among the sibling repositories, with the role and target branch of each, and the coarse code area each capability touches (module or directory, not files)
 - List the foundation the capabilities share (schemas, configuration, infrastructure, test infrastructure, translations) and which capabilities need it
 - List the dependencies between capabilities (one needs the contract or the data of another) and any order the task or the epic imposes
-- Give a rough size signal per capability: repositories touched, screens, endpoints, integrations and an estimate of acceptance criteria
+- For each capability, say whether a user can run it from start to end on its own, as one flow
 - Stay coarse: no acceptance criteria, no design and no file-level map; that is the refinement of each slice
 - Read only: never change files and never write to the task manager
 
 ## Deliverable
 
-A scope map: capabilities with their source, repositories and areas, shared foundation, dependencies and size signals.
+A scope map: capabilities with their source, repositories and areas, shared foundation, dependencies and which capabilities are flows a user runs on their own.
 
 ## Tools
 

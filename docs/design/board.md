@@ -149,7 +149,7 @@ Scope mapper, Slicer and Slice validator
 
 **Returns:**
 
-Receives from the Feature refiner (a slice still too large or not deliverable alone)
+Receives from the Feature refiner (a slice or a single-delivery task that holds more than one user flow, or a slice not deliverable alone)
 
 ### Feature refiner
 
@@ -175,7 +175,7 @@ Task analyzer, US analyzer, Code explorer, Pattern reader, Architect, Gap analyz
 - Ask the user questions via Root, all in a single round, with options and a suggestion
 - Propose a draft of a new ADR when the decision is not covered
 - Break the task (or the slice) into smaller parts inside the same delivery
-- Return a slice to the Task splitter when it is still too large to review as one delivery, or cannot work alone
+- Return a slice or a single-delivery task to the Task splitter when it holds more than one user flow, or a slice that cannot work alone; size alone is never a reason
 - After a Plan Analyzer rejection, re-run only the Executor that owns each gap and then the Plan writer, without the Gap analyzer's pre-check
 
 **May not:**
@@ -186,7 +186,7 @@ Task analyzer, US analyzer, Code explorer, Pattern reader, Architect, Gap analyz
 
 **Returns:**
 
-Receives from the Plan Analyzer and from the user (refused plan); returns to the Task splitter a slice that is still too large
+Receives from the Plan Analyzer and from the user (refused plan); returns to the Task splitter a slice or a task that holds more than one user flow
 
 ### Plan Analyzer
 
@@ -418,13 +418,13 @@ The task ID or link, from the user's prompt.
 - Fetch the task and the epic, with comments and linked tasks
 - List every capability and user journey the task asks for, each traced to its source
 - Choose the repositories involved and the coarse code area of each capability
-- List the shared foundation, the dependencies between capabilities and a rough size signal for each
+- List the shared foundation, the dependencies between capabilities and whether each is a flow a user runs on their own
 - Stay coarse: no acceptance criteria, no design, no file-level map
 - Read only
 
 **Deliverable:**
 
-A scope map: capabilities, repositories and areas, shared foundation, dependencies and size signals.
+A scope map: capabilities, repositories and areas, shared foundation, dependencies and user flows.
 
 **Tools:**
 
@@ -442,6 +442,7 @@ The scope map; on a re-run, the Slice validator's findings or the Feature refine
 
 **Must do:**
 - Apply the slicing checklist and give the decision with its reason
+- One slice per user flow: what the user can do after the pull request, in one sentence with no "and" between two flows; no numeric size rule
 - Split by capability or user journey, never by layer
 - Make each slice end to end and working alone on top of the earlier ones
 - Create a setup slice only when two or more slices depend on a foundation that can be proven on its own
@@ -469,6 +470,7 @@ The scope map and the breakdown.
 **Must do:**
 - Check the decision against the slicing checklist
 - Check that every slice is end to end and works alone on top of the earlier ones
+- Check that each slice is one user flow
 - Check that no slice depends on a later one
 - Check that the slices cover the task exactly once and add nothing to it
 - Check that a setup slice is justified
@@ -598,7 +600,7 @@ The code map (Code explorer) and the rules (Pattern reader).
 - Justify each decision with the corresponding ADR or pattern
 - When no ADR covers a decision, write a draft of a new ADR and mark it as a question for the user; if approved, the ADR goes in the same PR as the task
 - A draft ADR holds only the rules the task needs; it never adds a rule requiring shipped tests of tooling, configuration or the delivery
-- Break the task (or the slice) into parts that can be tested independently, inside the same delivery; when the slice is still too large to review as one delivery, say so, so it returns to the Task splitter
+- Break the task (or the slice) into parts that can be tested independently, inside the same delivery; when the parts are separate user flows, say so, so the task or the slice returns to the Task splitter
 
 **Deliverable:**
 

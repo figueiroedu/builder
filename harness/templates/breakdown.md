@@ -2,13 +2,13 @@
 
 ## Decision
 
-<single delivery | split into N slices> - <reason, with the signals of harness/checklists/slicing.md that weighed>
+<single delivery | split into N slices> - <reason: the user flows the task holds, against harness/checklists/slicing.md>
 
 ## Capability map
 
-| Capability | Source in the task | Repositories | Shared foundation | Size signal |
-|------------|--------------------|--------------|-------------------|-------------|
-| <capability> | <sentence or comment> | <repos> | <foundation or none> | <screens, endpoints, integrations, estimated criteria> |
+| Capability | Source in the task | Repositories | Shared foundation | User flow |
+|------------|--------------------|--------------|-------------------|-----------|
+| <capability> | <sentence or comment> | <repos> | <foundation or none> | <yes: the flow a user runs from start to end, or no: what it needs> |
 
 ## Slices
 
@@ -16,7 +16,7 @@ Omit this section for a single delivery. Slices are in delivery order, which is 
 
 ### <nn>-<slug>
 
-- Objective: <one sentence>
+- Objective: <what the user can do after this pull request that they could not do before, in one sentence>
 - In scope: <capabilities from the map>
 - Out of scope: <what the other slices deliver>
 - Repositories: <repos>

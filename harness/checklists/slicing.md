@@ -4,25 +4,26 @@ Checklist the Slicer applies and the Slice validator checks, in the Task splitte
 
 ## Split signals
 
-Split when the task shows one or more of these signals and the slices can each work alone:
+The unit of a slice is one complete flow a user can run from start to end. Each flow a user can run on its own is one slice: a task with three ways to sign in gives three slices, one per way. For each slice, answer in one sentence "what can the user do after this pull request that they could not do before?"; an answer that needs "and" between two flows is two slices.
 
-- More than one capability or user journey that a user can exercise on its own (for example magic link sign-in and OAuth sign-in).
+Signals that a task holds more than one flow:
+
+- More than one capability or user journey that a user can run on its own (for example magic link sign-in and OAuth sign-in).
 - More than one external provider or integration, each usable without the others.
-- A shared foundation (schemas, configuration, infrastructure, test infrastructure) plus several features on top of it.
-- A large expected size: many screens or endpoints, several repositories per capability, or an estimate well above twenty acceptance criteria for the whole task.
+- A shared foundation (schemas, configuration, infrastructure, test infrastructure) plus several flows on top of it.
 
-The signals are judgment aids, not thresholds: the reason states which ones weighed.
+There is no numeric size rule: size alone never splits a task, and the reason states which flows the task holds.
 
 ## Keep a single delivery
 
-- The task is one capability or one user journey.
+- The task is one user flow, whatever its size.
 - The parts only work together (no part can be merged and exercised alone).
-- The task is already small (a fix, a single screen, a single endpoint, a configuration change).
 
 When in doubt between splitting into slices that do not work alone and a single delivery, keep the single delivery.
 
 ## A valid slice
 
+- [ ] One flow: it answers "what can the user do after this pull request that they could not do before?" in one sentence, with no "and" between two flows (`00-setup` excepted).
 - [ ] End to end: it delivers a behavior a user or a client can exercise, through every layer it needs (data, API, screen, translations, tests).
 - [ ] Works alone: merged on top of the earlier slices, the product builds, its tests pass and nothing is left half-wired or unreachable.
 - [ ] Split by capability, never by layer: a slice is not "the schemas" or "the screens".
