@@ -31,6 +31,7 @@ Acceptance criteria, code map (with the existing tests) and rules.
 - Test through the product's own paths: a scenario never requires production code that only tests would call (a method, export, field or branch with no product use). A rule whose product path does not exist yet (for example isolation of data no screen or endpoint reads) is proven where the product already reads that data, or left for the task that adds the path. In a slice run, production code the parent's `breakdown.md` assigns to a later slice counts as used: the foundation of `00-setup` is proven by its own command or test, and the scenario names the later slice that will use it. Code no slice of the breakdown uses still counts as only-tests code
 - Each test asserts what its own subject sees: an e2e scenario of an app checks that app's screens and the answers it receives (the endpoint was called and answered success), never another app's internal output, such as the text of an e-mail the API sends; that output is proven in the tests of the app that produces it
 - When a criterion is proven by a command, give the command and its expected result in one line. How to start the application, wait for it, poll a check or set timeouts is the Tester's work during execution, not part of the plan
+- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
 
 ## Deliverable
 

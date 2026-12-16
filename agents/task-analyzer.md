@@ -23,6 +23,7 @@ Task ID or link, coming from the user prompt. On a re-run, also the earlier deli
 - If there is a parent item (epic), fetch it and summarize its objective and where the task fits; if there is none, proceed with the task alone
 - Extract the objective, the criteria already written, the business rules and the dependencies
 - Flag what is missing and what contradicts between the task and the epic
+- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
 
 ## Deliverable
 

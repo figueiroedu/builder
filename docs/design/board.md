@@ -501,6 +501,7 @@ The task ID or link, from the user's prompt.
 - If there is a parent item (epic), fetch it and summarize its objective and where the task fits; if there is none, continue with the task only
 - Extract the objective, the criteria already written, the business rules and the dependencies
 - Flag what is missing and what contradicts itself between the task and the epic
+- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
 
 **Deliverable:**
 
@@ -525,6 +526,7 @@ The task ID or link (runs in parallel with the Task analyzer).
 - Write the criteria as Given/When/Then, covering errors and edge cases
 - Use the epic as context when there is one; without an epic, derive the criteria from the task only
 - Separate what is explicit from what is an assumption; every assumption becomes a question
+- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
 
 **Deliverable:**
 
@@ -627,6 +629,7 @@ The deliverables of all the previous executors.
 - One decision per question; a question approving a draft ADR lists each rule it adds or changes
 - After the answers, say which executors need to run again
 - In the final pre-check, after the Plan writer, check the finished plan against the mechanical checklist (Definition of Ready), failing only on blocking findings; the pre-check is advisory, the Plan Analyzer is the gate, and it does not run on a round that comes back from the Plan Analyzer
+- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
 
 **Deliverable:**
 
@@ -659,6 +662,7 @@ The acceptance criteria, the code map (with the existing tests) and the rules.
 - Shipped tests cover the product's behavior; configuration, tooling and the state of the setup are proven by commands in Delivery validation, never by shipped tests or fixtures
 - Test through the product's own paths: no scenario requires production code that only tests would call; in a slice run, code the breakdown assigns to a later slice counts as used
 - Each test asserts what its own subject sees: an app's e2e checks its screens and the answers it receives, never another app's internal output (such as the text of an e-mail the API sends)
+- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
 
 **Deliverable:**
 
@@ -685,6 +689,7 @@ The deliverables of all the executors.
 - Write the main plan to `runs/<task>/plan.md`, which Root presents to the user to approve or refuse
 - Write one spec per repository involved (e.g. front, backend and infra), with only that repository's scope, in `specs/<task>.md` at its root
 - Ensure the specs folder is never committed, by adding it to each repository's .git/info/exclude
+- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap. Fill `Slice` and `Stacked on` in the plan's Context
 
 **Deliverable:**
 
