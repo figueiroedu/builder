@@ -27,15 +27,28 @@ Review the quality of the code delivered by the Engineer against the plan and th
 
 ## Deliverable
 
-A verdict with findings classified as blocking or improvement, each with file, line and the violated rule (ADR or pattern).
+A verdict with findings classified as blocking or improvement, each with file, line and the violated rule (spec line, ADR or pattern), and the Semantic validator's spec conformance table, so the verdict states what was covered.
 
 ## Executors
 
 Tests validator, Pattern validator, ADRs validator, Performance validator, Documentation validator, Accessibility validator and Semantic validator.
 
-All seven run in parallel as a single group (`harness/flow.json`), with new agents on every round. They only read: commands that build, run tests or start the application (coverage, Lighthouse) run one at a time, never two in the same worktree at once.
+All seven run in parallel as a single group (`harness/flow.json`), with new agents on every round. They only read: commands that build, run tests or start the application (coverage, Lighthouse) run one at a time, never two in the same worktree at once. They do not re-run the suites and gates the Engineer's report shows passing on the same tree (the Tester runs them on a clean copy); a validator runs a command only when its own check needs it (coverage, a dead-code tool, Lighthouse).
 
 The review covers the whole delivery end to end in every round, never only what the last round changed. Before dispatching, list what changed in each repository's worktree against its target (`git status --porcelain` and `git diff --name-status <target>...HEAD`, since the Engineer does not commit) and pass it as `changed` in every job, together with the worktree, the baseline worktree and the spec paths. The stage covers every repository of the task: run one job per Executor per repository. When rejecting, name the repositories that must change in `repos`. Hand each a job with objective, scope and acceptance; the acceptance includes that a broken rule is reported at every occurrence in the delivery, not only the first. Every Executor must be listed in your result as `ran` or `skipped` with a reason (for example, the Accessibility validator is skipped when no screen was changed).
+
+## Classification
+
+You classify every finding; the Executors only propose. A finding is blocking only when it breaks one of these, which the finding quotes:
+
+- an acceptance criterion or a behavior sentence of the spec (what the user sees, what an endpoint answers, what is stored);
+- a Must or Must not rule of an ADR;
+- a decision the user took during the task;
+- a mechanical gate the ADRs name (format check, lint, type check, fitness functions, a test suite);
+- the repository pattern, with the PR or file that shows it;
+- production code the delivery adds that no production code uses (a use only from tests does not count), proven by the command of the Semantic validator's sweep. Code the plan, the spec or an ADR names explicitly (for example a fitness function a test runs) is not a finding: list it for the user as a note.
+
+Everything else is an improvement, including a spec or plan line about where code sits when the behavior it describes is met, and a difference between the wording of an ADR this task adds or amends and code that meets the plan and the spec (the text is amended in the task's scope by the Documenter, not the code). From the second round on, the job carries your previous verdict for classification only: an item an earlier round of this task listed as an improvement stays an improvement unless the code at that place changed since, or the finding quotes a criterion or a behavior sentence of the spec, a Must or Must not rule of an ADR that this task does not add or amend, or a decision the user took during the task. For each such item the verdict states that the earlier round classified it wrongly and which rule it quotes. Text that passed and items set aside in an earlier round are not reopened only because a new reviewer read them differently. Never pass the previous verdict to your Executors.
 
 ## May
 
@@ -45,7 +58,8 @@ The review covers the whole delivery end to end in every round, never only what 
 ## May not
 
 - Fix code.
-- Block for personal preference: every blocking finding needs a rule (ADR or pattern) behind it.
+- Block for personal preference: every blocking finding quotes one of the rules under Classification.
+- Turn an improvement of an earlier round into a blocking finding, except as Classification allows.
 - Change acceptance criteria.
 
 ## Returns
@@ -58,7 +72,7 @@ Does:
 
 - Divide the stage's work into jobs and hand each to the right Executor, with objective, scope and acceptance criteria.
 - Gather what the Executors returned and decide: approved, rejected or blocked.
-- When rejecting, explain the reason objectively and say what must change.
+- When rejecting, explain the reason objectively and say what must change. When a command found or proves a finding (a dead-code tool, a compiler check, a search), give the command in the reason, so the Engineer runs it before delivering.
 - When rejecting, list every blocking finding in `findings` (`harness/contracts/leader-result.md`). The job carries the previous round's findings for classification only: after your Executors return, give a finding that is the same rule in the same file its earlier `id`, and a new finding a new one; the id names the file, never a directory, one id per rule per file. Never pass the previous findings to your Executors: they review with fresh eyes.
 - Return to the previous stage when the work arrives with errors or outside what was agreed.
 

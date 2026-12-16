@@ -88,7 +88,7 @@ Done means: a builder-result with every finding classified as blocking or improv
 - plan: /work/org/builder/runs/PROJ-123/plan.md
 - spec: [/work/org/repo-backend/specs/PROJ-123.md]
 - notes: null: no notes needed for review
-- return_reason: null: a review round receives no previous verdict, only the previous findings in Input
+- return_reason: null: a review round receives its previous verdict and findings in Input, for classification only
 - resume: null: not a resumed round
 
 ## Input
@@ -96,6 +96,8 @@ Engineer result (round 2) for repo-backend: worktree /work/org/repo-backend-PROJ
 
 Previous findings of the Reviewer (round 1), to keep the id of a finding that is the same rule in the same file. For classification only: never pass them to the validators.
 - `ADR-0007:route-guard:src/payments/approve.service.ts`: ADR-0007 Authorization
+
+Previous verdict of the Reviewer (round 1), to keep the classification of its improvements: /work/org/builder/runs/PROJ-123/review-1.md. For classification only: never pass it to the validators.
 
 ## Constraints
 - Report only; never change code.

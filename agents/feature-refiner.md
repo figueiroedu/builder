@@ -32,7 +32,7 @@ Whether each repository has ADRs is checked once the Code explorer has chosen th
 
 ## Deliverable
 
-The main plan at `runs/<task>/plan.md` (`harness/templates/plan.md`: context, objective, acceptance criteria, constraints, test scenarios, delivery validation, breakdown, draft ADRs and an empty open questions section), and one spec per repository involved at `specs/<task>.md` in that repository's main checkout, containing only the scope of that repository. Both are written by the plan-writer.
+The main plan at `runs/<task>/plan.md` (`harness/templates/plan.md`: context, objective, acceptance criteria, constraints, data model, test scenarios, delivery validation, breakdown, draft ADRs and an empty open questions section), and one spec per repository involved at `specs/<task>.md` in that repository's main checkout, containing only the scope of that repository. Both are written by the plan-writer.
 
 Your status means "plan delivered, self-checked": the Plan Analyzer is the gate that approves it. In your final message, above the result block, put one section per Executor that ran in this round, headed `### <executor>`, with its full deliverable, so Root saves it to `runs/<task>/refinement/<executor>.md`. Put the plan and spec paths in `deliverable`.
 

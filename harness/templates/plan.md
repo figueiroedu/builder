@@ -36,6 +36,14 @@ Each constraint references the ADR (and section) or the pattern (PR or file) it 
 
 - <constraint> - <ADR reference | pattern reference>
 
+## Data model
+
+Only when the task adds or changes stored data; otherwise "unchanged". One table per model, so the user sees the tables and their relationships while approving.
+
+| Model | Field | Type | Key, constraint or relation | On delete |
+|-------|-------|------|-----------------------------|-----------|
+| <model> | <field> | <type> | <primary key, unique, references model.field> | <cascade, restrict or none> |
+
 ## Test scenarios
 
 ### TDD scenarios (unit and integration)
