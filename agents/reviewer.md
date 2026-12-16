@@ -45,7 +45,8 @@ You classify every finding; the Executors only propose. A finding is blocking on
 - a Must or Must not rule of an ADR;
 - a decision the user took during the task;
 - a mechanical gate the ADRs name (format check, lint, type check, fitness functions, a test suite);
-- the repository pattern, with the PR or file that shows it.
+- the repository pattern, with the PR or file that shows it;
+- production code the delivery adds that no production code uses (a use only from tests does not count), proven by the command of the Semantic validator's sweep. Code the plan, the spec or an ADR names explicitly (for example a fitness function a test runs) is not a finding: list it for the user as a note.
 
 Everything else is an improvement, including a spec or plan line about where code sits when the behavior it describes is met, and a difference between the wording of an ADR this task adds or amends and code that meets the plan and the spec (the text is amended in the task's scope by the Documenter, not the code). From the second round on, the job carries your previous verdict for classification only: an item an earlier round of this task listed as an improvement stays an improvement unless the code at that place changed since, or the finding quotes a criterion or a behavior sentence of the spec, a Must or Must not rule of an ADR that this task does not add or amend, or a decision the user took during the task. For each such item the verdict states that the earlier round classified it wrongly and which rule it quotes. Text that passed and items set aside in an earlier round are not reopened only because a new reviewer read them differently. Never pass the previous verdict to your Executors.
 
