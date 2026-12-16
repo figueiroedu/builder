@@ -886,3 +886,14 @@ test('slices: a run that predates the splitter is a single delivery and reopens 
   assert.ok(denied(hook(fresh, 'enforce-graph', agentCall('root', 'feature-refiner'))));
 });
 
+test('slices: a returned slice left out of the parent slices dispatches no stage', () => {
+  const ctx = splitFixture();
+  writeRun(ctx, `${TASK}.01-old`, { parent: TASK, slice: '01-old', stages: approved('feature-refiner'), plan_approved: true });
+  activate(ctx, `${TASK}.01-old`);
+  for (const child of ['feature-refiner', 'plan-analyzer', 'engineer', 'task-finisher']) {
+    const res = hook(ctx, 'enforce-graph', agentCall('root', child));
+    assert.ok(denied(res));
+    assert.match(JSON.stringify(res.json), /not listed in the slices/);
+  }
+});
+

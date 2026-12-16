@@ -52,7 +52,7 @@ Dispatch only your own Executors, as jobs with objective, scope and acceptance c
 - Read the task manager, the code and the ADRs.
 - Decide `single delivery` without slicing when the checklist says so.
 - Propose a `00-setup` slice when two or more slices depend on the same foundation and that foundation can be proven on its own.
-- On a re-run after a Feature refiner return, re-slice only the slices not yet delivered.
+- On a re-run after a Feature refiner return, re-slice only the slices not yet delivered, the returned one included, with ids no earlier run used.
 
 ## May not
 

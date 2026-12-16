@@ -26,7 +26,7 @@ The scope map (Scope mapper). On a re-run, the Slice validator's findings, or th
 - Order the slices so none depends on a later one; the stack follows that order
 - For each slice give: id `<nn>-<slug>`, objective, in scope (capabilities from the scope map), out of scope (what the other slices deliver), repositories, depends on, and how it proves it works alone
 - Cover every capability of the scope map exactly once across the slices
-- On a re-run after a Feature refiner return, keep the delivered slices as they are and re-slice only the rest
+- On a re-run after a Feature refiner return, keep the delivered slices as they are and re-slice only the rest, the returned slice included; never reuse the id of a slice that already has a run (continue the numbering or change the slug)
 
 ## Deliverable
 
