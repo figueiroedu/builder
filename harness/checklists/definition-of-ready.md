@@ -70,6 +70,6 @@ Applies when the plan's Context names a slice; for a single delivery the items p
 ## ADRs and patterns (Context validator)
 
 - [ ] The plan respects the repository ADRs.
-- [ ] Every architecture decision references an ADR or a pattern (PR or file).
-- [ ] Where no ADR covers a decision, a draft ADR was asked in the question round and approved by the user, and its full text is in the plan's Draft ADRs section.
+- [ ] Every architecture decision references an ADR or a pattern (PR or file), or, when it matters only to this task, states its reason in the technical outline.
+- [ ] Where no ADR covers a rule the project will keep for later tasks (a library choice, a pattern every feature follows), a draft ADR was asked in the question round and approved by the user, and its full text is in the plan's Draft ADRs section.
 - [ ] Build, test and lint commands are identified from the ADRs (or, when the user chose to proceed without ADRs, from the repository's scripts, named as such).
