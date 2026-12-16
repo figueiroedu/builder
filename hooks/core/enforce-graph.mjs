@@ -55,6 +55,9 @@ function gateProblem(flow, state, task, child) {
     }
     return null;
   }
+  if (child === 'harness-improver' && state.parent) {
+    return `run ${task} is a slice of ${state.parent}; the harness-improver is called once, from the parent run ${state.parent}, after every slice`;
+  }
   if (child === 'harness-improver' && !state.report_written) {
     return 'report.md must be written before calling harness-improver';
   }

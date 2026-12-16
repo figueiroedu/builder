@@ -897,3 +897,14 @@ test('slices: a returned slice left out of the parent slices dispatches no stage
   }
 });
 
+test('slices: a slice run never calls the harness improver', () => {
+  const ctx = splitFixture();
+  writeRun(ctx, SLICES[0].run, { parent: TASK, slice: '01-a', stages: FINISHED, report_written: true });
+  activate(ctx, SLICES[0].run);
+  const res = hook(ctx, 'enforce-graph', agentCall('root', 'harness-improver'));
+  assert.ok(denied(res));
+  assert.match(JSON.stringify(res.json), /parent run PROJ-1/);
+  activate(ctx, TASK);
+  writeState(ctx, { report_written: true });
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'harness-improver'))));
+});
