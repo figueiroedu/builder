@@ -155,7 +155,7 @@ Receives from the Feature refiner (a slice or a single-delivery task that holds 
 
 **Scope:**
 
-Turn the task, coming from the Task manager, into a complete and unambiguous execution plan, contextualized by the ADRs and the current code. In a split task, the unit is the slice: one plan per slice, refined just in time on the code of the earlier slices.
+Turn the task, coming from the Task manager, into a complete and unambiguous execution plan, contextualized by the ADRs and the current code. In a split task, the unit is the slice: one plan per slice, refined just in time on the code of the earlier slices, read from a baseline worktree at the previous slice's branch that Root creates before the refinement.
 
 **Validates the input (the user's prompt, via Root):**
 - The prompt identifies the task in the Task manager and the task exists (the epic, when there is one, comes in as context)

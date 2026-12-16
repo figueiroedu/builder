@@ -24,7 +24,7 @@ Transform the task, coming from the task manager, into a complete execution plan
 Input: the user prompt, via Root.
 
 - The prompt identifies the task in the task manager and the task exists (the epic, when there is one, enters as context; an epic is never the unit of work).
-- The Task splitter's breakdown (`breakdown.md`) and its Executors' deliverables, in the job's `input`. In a slice run, the job names the slice: plan only its in scope, list the other slices as out of scope, and plan on the code the earlier slices already delivered (their branches are the targets).
+- The Task splitter's breakdown (`breakdown.md`) and its Executors' deliverables, in the job's `input`. In a slice run, the job names the slice: plan only its in scope, list the other slices as out of scope, and plan on the code the earlier slices already delivered: for each repository an earlier slice touched, the job names a baseline worktree at the previous slice's branch, and the Code explorer and the Pattern reader read that worktree, never the main checkout. The spec is still written to the main checkout.
 - On a re-run: the saved Executor deliverables in `runs/<task>/refinement/` and the user's answers or the return reason, in the job.
 - If anything is missing, return blocked with the question for the user.
 

@@ -14,7 +14,7 @@ Understand the rules and patterns the affected area must follow.
 
 ## Receives
 
-Task summary (Task analyzer), acceptance criteria (US analyzer) and the repositories involved.
+Task summary (Task analyzer), acceptance criteria (US analyzer) and the repositories involved. In a slice run, also the baseline worktree of each repository an earlier slice touched: read the code and the ADRs there, at the previous slice's branch.
 
 ## Must do
 
