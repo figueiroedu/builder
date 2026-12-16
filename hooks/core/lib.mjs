@@ -164,10 +164,17 @@ export function sliceStates(state) {
     .map((slice) => ({ id: slice.id ?? slice.run, run: slice.run, state: loadState(slice.run) }));
 }
 
+function predatesSplitter(flow, state) {
+  const later = flow.pipeline.slice(flow.pipeline.indexOf(flow.slicing.leader) + 1);
+  return !state.parent && later.some((name) => state.stages[name]?.verdict);
+}
+
 export function verdictOf(flow, state, name) {
-  const parent = name === flow.slicing?.leader ? parentState(state) : null;
+  const splitter = flow.slicing?.leader;
+  const parent = name === splitter ? parentState(state) : null;
   if (parent) return parent.stages[name]?.verdict ?? null;
   const stage = state.stages[name];
+  if (!stage && name === splitter && predatesSplitter(flow, state)) return 'approved';
   if (!stage) return null;
   if (!flow.leaders[name]?.per_repo) return stage.verdict ?? null;
   const repos = Object.keys(state.repos || {});

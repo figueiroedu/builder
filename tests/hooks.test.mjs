@@ -878,3 +878,11 @@ test('slices: resume shows the parent and the state of every slice', () => {
   assert.match(text, /Slice 02-b of parent run PROJ-1/);
   assert.match(text, /01-a \(run PROJ-1\.01-a\): task-finisher=none/);
 });
+
+test('slices: a run that predates the splitter is a single delivery and reopens at any stage', () => {
+  const ctx = fixture({ state: { stages: FINISHED, plan_approved: true, report_written: true } });
+  assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'task-finisher'))));
+  const fresh = fixture({ state: {} });
+  assert.ok(denied(hook(fresh, 'enforce-graph', agentCall('root', 'feature-refiner'))));
+});
+
