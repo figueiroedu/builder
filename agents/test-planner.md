@@ -18,12 +18,12 @@ Acceptance criteria, code map (with the existing tests) and rules.
 
 ## Must do
 
-- Write one or more scenarios per acceptance criterion, in Given/When/Then
+- Write one scenario per acceptance criterion, in Given/When/Then, run through the real entry point of the flow (the endpoint, the screen or the command). A second scenario for the same criterion needs a different outcome to observe
 - Describe behavior, not implementation
-- Choose the right level: unit for business rules, integration for contracts, BFF and API, e2e for critical journeys
-- Cover happy path, error, edge cases and the regressions pointed out by the Code explorer
-- Indicate the file and the test data, following the existing tests and the test manual (its path comes from the Pattern reader)
-- Order for the TDD, which uses only unit and integration: one criterion at a time, from integration to unit
+- Choose the level: integration for contracts, BFF and API, e2e for critical journeys. Never plan unit scenarios: the Engineer adds unit tests during the cycle where a rule has logic worth isolating
+- Give every criterion its scenario, and a scenario to each regression the Code explorer named
+- Indicate the entry point and the test data, following the test manual (its path comes from the Pattern reader); where the test lives follows the repository's test pattern and is decided when it is written
+- Order for the TDD, which uses only integration scenarios: one criterion at a time
 - Separate the e2e scenarios: they stay outside the TDD cycle and serve to guarantee the delivery and protect against future regressions
 - Size the scenarios to the change: the behaviors the task changes and the regressions the Code explorer named. What the task only deletes needs one check that it is gone, not a scenario per file
 - Prove a removal without shipping a test about it: prefer a command in Delivery validation (a search or an absent path); when a red-then-green run is worth it (a route that stops answering), mark the scenario `TDD only` so it is deleted once it passes. A behavior that must remain where something was removed (an access gate, a listing) is tested on a path or case that still exists, never on the removed one. An existing test, or test row, that only covers removed code is deleted with it
@@ -35,7 +35,7 @@ Acceptance criteria, code map (with the existing tests) and rules.
 
 ## Deliverable
 
-Scenarios with ID, criterion, level, file and data.
+Scenarios with ID, criterion, level, entry point and data.
 
 ## Tools
 

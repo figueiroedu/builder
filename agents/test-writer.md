@@ -10,11 +10,11 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 
 ## Objective
 
-Write the tests of the plan: unit and integration before the code (TDD) and the e2e outside the cycle.
+Write the tests of the plan: the planned integration tests before the code (TDD), unit tests only where a rule's logic needs them, and the e2e outside the cycle.
 
 ## Receives
 
-Repository spec (scenarios with ID, level, file and data) and the rules (ADRs and patterns).
+Repository spec (scenarios with ID, level, entry point and data) and the rules (ADRs and patterns).
 
 ## Must do
 

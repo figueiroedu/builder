@@ -14,7 +14,7 @@ Make the unit and integration tests pass.
 
 ## Receives
 
-Repository spec, failing tests, solution design and rules.
+Repository spec, failing tests, technical outline and rules.
 
 ## Must do
 

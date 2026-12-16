@@ -19,7 +19,9 @@ Task ID or link (runs in parallel with the Task analyzer). On a re-run, also the
 ## Must do
 
 - Identify who uses it, with which permission, what they need and why
-- Write the criteria in Given/When/Then, covering error and edge cases
+- Write the criteria in Given/When/Then. A criterion states what a user (or the client of an API, when the task has no screen) does and what they observe; it never names a file, class, method, table, configuration or internal state
+- Write one criterion per outcome of the flow the user can tell apart: the success, and each failure the user can reach and see (for example a wrong password, an expired link, no permission)
+- Include an error or edge case when the task or the user states it, or when a user reaches it by following the flow. A case that exists only inside the code is not a criterion: the Engineer covers it with a test when the logic needs it
 - Use the epic as context when there is one; without an epic, derive the criteria from the task alone
 - Separate what is explicit from what is an assumption; every assumption becomes a question
 - In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap

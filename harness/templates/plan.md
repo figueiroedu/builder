@@ -16,7 +16,7 @@
 
 ## Acceptance criteria
 
-Each criterion is verifiable by a test or a command. Cover error and edge cases.
+Each criterion states what a user (or the client of an API) does and observes, and is verifiable by a test or a command. One criterion per outcome the user can tell apart: the success and each failure a user can reach and see. A criterion never names a file, class, method, table, configuration or internal state. The criteria are written once, here; each repository spec lists the IDs it serves.
 
 ### AC1 - <short name>
 
@@ -46,24 +46,23 @@ Only when the task adds or changes stored data; otherwise "unchanged". One table
 
 ## Test scenarios
 
-### TDD scenarios (unit and integration)
+### TDD scenarios (integration)
 
-Ordered for TDD: one criterion at a time, from integration to unit.
+One scenario per criterion, through the real entry point of the flow, ordered for TDD one criterion at a time. Unit scenarios are not planned: the Engineer adds unit tests during the cycle where a rule has logic worth isolating. Where each test lives follows the repository's test pattern.
 
-| ID | Criterion | Level | File | Data |
-|----|-----------|-------|------|------|
-| SC-01 | AC1 | integration | <path> | <test data> |
-| SC-02 | AC1 | unit | <path> | <test data> |
+| ID | Criterion | Level | Entry point | Data |
+|----|-----------|-------|-------------|------|
+| SC-01 | AC1 | integration | <endpoint, screen or command> | <test data> |
 
-Scenarios describe behavior, not implementation, and cover happy path, error, edge cases and regressions. Shipped tests cover the product's behavior; configuration, tooling and the state of the setup are proven by commands in Delivery validation.
+Scenarios describe behavior, not implementation: every criterion has its scenario, and each regression the Code explorer named has one. Shipped tests cover the product's behavior; configuration, tooling and the state of the setup are proven by commands in Delivery validation.
 
 A scenario that only proves that something the task removes is gone is marked `TDD only` in its Level (for example `integration, TDD only`): it is written and run red then green during the cycle, then deleted, and its recorded runs are its evidence. Shipped tests never name what the task removes.
 
 ### End-to-end scenarios (outside the TDD cycle)
 
-| ID | Criterion | Level | File | Data |
-|----|-----------|-------|------|------|
-| SC-10 | AC1 | e2e | <path> | <test data> |
+| ID | Criterion | Level | Entry point | Data |
+|----|-----------|-------|-------------|------|
+| SC-10 | AC1 | e2e | <screen or journey> | <test data> |
 
 "Not applicable" for e2e requires a justification (for example an infra repository or a backend without a user journey).
 

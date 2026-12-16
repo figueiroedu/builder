@@ -19,6 +19,9 @@ The main plan (acceptance criteria and delivery validation).
 ## Must do
 
 - Check the Given/When/Then format in all criteria
+- Check that each criterion states what a user (or an API client) does and observes, and names no file, class, method, table, configuration or internal state
+- Check that every flow has its success and the failures a user can reach; never ask for a criterion about a case that exists only inside the code
+- Check that a repository spec lists the IDs of the criteria it serves instead of copying their text
 - For each criterion, describe how it would be proven: which test or command runs and which result is expected
 - Mark as failing a criterion that depends on judgment ("nice screen", "good performance" without a number)
 - Check that each criterion has a validator (test-runner, test-executor or task-validator) and an expected evidence

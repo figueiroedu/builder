@@ -18,7 +18,7 @@ The deliverables of all previous executors (paths in `runs/<task>/refinement/`),
 
 ## Must do
 
-- First run (before the Test planner): check the sections already produced (context, objective, acceptance criteria, constraints, solution design, breakdown) against what the executors delivered; test scenarios and delivery validation are not expected yet
+- First run (before the Test planner): check the sections already produced (context, objective, acceptance criteria, constraints, data model, technical outline, breakdown) against what the executors delivered; test scenarios and delivery validation are not expected yet
 - Before asking, look for the answer in the task manager, the code, the ADRs and the latest merged PRs
 - Merge every question raised by the executors (assumptions, ADR conflicts, draft ADRs, repositories without ADRs) with your own into one list, each with an id, options and a suggestion
 - One decision per question: never bundle several decisions in one question, and never fold a decision into an "accept the rest" option. A question that approves a draft ADR or an amendment lists each rule it adds or changes, one per line, so the user approves rules, not a title

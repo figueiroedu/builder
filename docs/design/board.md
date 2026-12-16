@@ -192,13 +192,14 @@ Receives from the Plan Analyzer and from the user (refused plan); returns to the
 
 **Scope:**
 
-Entry gate of execution (Definition of Ready): ensures the plan is complete, unambiguous and verifiable before any line of code.
+Entry gate of execution (Definition of Ready): ensures the plan is complete, unambiguous and verifiable before any line of code. It judges whether the task is one user flow, whether the criteria can be proven and whether the contracts and the data model hold, never the internal design.
 
 **Validates the input (the Feature refiner's plan):**
 - The context matches the task and the epic (when there is one), and what is out of scope is explicit
-- No vague terms, missing numbers or undefined error behavior
+- No vague terms, no missing number the product needs, and error behavior defined for every flow
 - Each acceptance criterion is verifiable by a test or a command
-- Every criterion has unit, integration and e2e scenarios at the right level, with error and edge cases
+- Every criterion has its behavior scenario through the real entry point of the flow (integration or e2e)
+- The plan states behavior, contracts and data model, and leaves the internal design to the Engineer
 - Each criterion has a validating agent and the expected evidence
 - The plan respects the ADRs
 - Zero open questions
@@ -523,7 +524,8 @@ The task ID or link (runs in parallel with the Task analyzer).
 
 **Must do:**
 - Identify who uses it, with which permission, what they need and why
-- Write the criteria as Given/When/Then, covering errors and edge cases
+- Write the criteria as Given/When/Then: what a user (or an API client) does and observes, never a file, class, method, table, configuration or internal state
+- One criterion per outcome the user can tell apart: the success and each failure a user can reach and see; a case that exists only inside the code is not a criterion
 - Use the epic as context when there is one; without an epic, derive the criteria from the task only
 - Separate what is explicit from what is an assumption; every assumption becomes a question
 - In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
@@ -598,7 +600,7 @@ Define how the solution will be built within the rules and patterns.
 The code map (Code explorer) and the rules (Pattern reader).
 
 **Must do:**
-- Decide where each part goes, which contracts are new or change, and the structure, in each repository involved
+- Decide the boundaries in each repository involved: areas, contracts with their exact shape, data model and the rules that apply; never classes, methods or files to create, except a contract
 - Justify each decision with the corresponding ADR or pattern
 - When no ADR covers a decision, write a draft of a new ADR and mark it as a question for the user; if approved, the ADR goes in the same PR as the task
 - A draft ADR holds only the rules the task needs; it never adds a rule requiring shipped tests of tooling, configuration or the delivery
@@ -606,7 +608,7 @@ The code map (Code explorer) and the rules (Pattern reader).
 
 **Deliverable:**
 
-The solution design, decisions with references and ADR drafts.
+The technical outline (areas, contracts, data model, rules that apply, new dependencies), decisions with references and ADR drafts.
 
 **Tools:**
 
@@ -650,12 +652,12 @@ Write the test scenarios for the TDD.
 The acceptance criteria, the code map (with the existing tests) and the rules.
 
 **Must do:**
-- Write one or more scenarios per acceptance criterion, as Given/When/Then
+- Write one scenario per acceptance criterion, as Given/When/Then, through the real entry point of the flow; a second one only for a different outcome
 - Describe behavior, not implementation
-- Choose the right level: unit for business rules, integration for contracts, BFF and API, e2e for critical journeys
-- Cover the happy path, errors, edge cases and the regressions the Code explorer pointed out
-- State the file and the test data, following the existing tests and the testing manual
-- Order them for the TDD, which uses only unit and integration tests: one criterion at a time, from integration down to unit
+- Choose the level: integration for contracts, BFF and API, e2e for critical journeys; never plan unit scenarios
+- Give every criterion its scenario, and each regression the Code explorer pointed out
+- State the entry point and the test data, following the testing manual; where the test lives is decided when it is written
+- Order them for the TDD, which uses only integration scenarios: one criterion at a time
 - Keep the e2e scenarios separate: they stay outside the TDD cycle and serve to guarantee the delivery and protect against future regressions
 - Size the scenarios to the change; a criterion proven by a command gets the command and its expected result in one line, while starting, waiting for and polling the application is the Tester's work
 - Prove a removal without shipping a test about it: a command (search or absent path), or a scenario marked `TDD only` that is deleted once it passes; a behavior that must remain is tested on what still exists, and a test that only covers removed code goes with it
@@ -666,7 +668,7 @@ The acceptance criteria, the code map (with the existing tests) and the rules.
 
 **Deliverable:**
 
-Scenarios with ID, criterion, level, file and data.
+Scenarios with ID, criterion, level, entry point and data.
 
 **Tools:**
 
@@ -738,8 +740,8 @@ The main plan and each repository's spec.
 
 **Must do:**
 - Look for vague terms ("improve", "fast", "appropriate", "if needed")
-- Look for missing numbers and limits: sizes, timeouts, pagination, formats
-- Check that each criterion defines the behavior in case of error
+- Look for a missing number or limit the product needs (a value the user sees, or one the task, an ADR or the user states); any other value is the Engineer's decision
+- Check that each flow defines the behavior in case of error
 - Check that it is clear who uses it and with which permission
 - Check that every architecture decision has a reference (ADR or pattern)
 - Classify each ambiguity: if only the user can answer, block; otherwise reject when it is blocking under the Definition of Ready severity, and mark it advisory when it is not
@@ -764,6 +766,7 @@ The plan's acceptance criteria.
 
 **Must do:**
 - Check the Given/When/Then format in every criterion
+- Check that each criterion states what a user does and observes, and that every flow has its success and the failures a user can reach
 - For each criterion, describe how it would be proven: which test or command runs and which result is expected
 - Reject a criterion that depends on judgment ("nice screen", "good performance" without a number)
 - Check that each criterion has a validating agent and an expected evidence
@@ -791,10 +794,10 @@ The acceptance criteria, the test scenarios and each repository's spec.
 - Check that no shipped scenario names what the task removes, and never ask for a test of a removed path to close a gap
 - Check that every shipped scenario tests product behavior; configuration, tooling and setup state belong in Delivery validation
 - Check that no scenario requires production code that only tests would call, and that no app's e2e asserts another app's internal output; in a slice run, code the breakdown assigns to a later slice counts as used
-- Check the level: unit for business rules, integration for contracts, API and BFF, e2e for critical journeys
-- Check that the TDD cycle uses only unit and integration tests and that the e2e tests are separate
+- Check that each scenario runs through the real entry point at integration or e2e level; a planned unit scenario is a finding
+- Check that the TDD cycle uses only integration tests and that the e2e tests are separate
 - Accept "not applicable" for e2e only with a justification (e.g. an infra or backend repository with no user journey); a repository with a front end requires e2e on the critical journeys
-- Check that there are happy path, error, edge and regression scenarios
+- Check that every criterion has its scenario and the regressions the Code explorer named have one
 - Check that the scenarios describe behavior, not implementation
 - Check that the scenarios can run in the repository (the test infrastructure and test data exist)
 

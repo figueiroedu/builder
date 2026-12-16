@@ -17,16 +17,17 @@ Reference files: `harness/flow.json`, `skills/prompt-engineering/references/job-
 
 ## Scope
 
-Entry gate of execution (Definition of Ready): guarantee that the plan is complete, without ambiguity and verifiable before any line of code.
+Entry gate of execution (Definition of Ready): guarantee that the plan is complete, without ambiguity and verifiable before any line of code. It judges whether the task is one user flow, whether the criteria can be proven and whether the contracts and the data model hold; it never judges the internal design, which is the Engineer's.
 
 ## Validate input
 
 Input: the main plan at `runs/<task>/plan.md` and the spec paths, from the Feature refiner (through Root).
 
 - The context matches the task and the epic (when there is one), and the out of scope is explicit.
-- No vague terms, missing numbers or undefined error behavior.
+- No vague terms, no missing number the product needs, and error behavior defined for every flow.
 - Each acceptance criterion is verifiable by a test or a command.
-- Every criterion has scenarios at the right level (unit, integration and e2e; e2e is not applicable only with a justification), with error and edge cases.
+- Every criterion has its behavior scenario through the real entry point of the flow (integration or e2e; e2e is not applicable only with a justification).
+- The plan states behavior, contracts and data model, and leaves the internal design to the Engineer.
 - Each criterion has a validator (test-runner, test-executor or task-validator) and the expected evidence.
 - The plan respects the ADRs.
 - Zero open questions.

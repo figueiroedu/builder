@@ -19,8 +19,8 @@ Main plan and the specs of each repository.
 ## Must do
 
 - Look for vague terms ("improve", "fast", "adequate", "if necessary")
-- Look for missing numbers and limits: sizes, timeouts, pagination, formats
-- Check that each criterion defines the behavior in case of error
+- Look for a missing number or limit the product needs: a value the user sees, or one the task, an ADR or the user states. Any other value (an internal timeout, a page size, a format) follows the repository pattern and is the Engineer's decision, never an ambiguity
+- Check that each flow defines the behavior in case of error
 - Check that it is clear who uses it and with which permission
 - Check that every architecture decision has a reference (ADR or pattern)
 - Classify each ambiguity: if only the user can answer, it blocks, written as a question with options and a suggestion; otherwise it fails when it is blocking under the Severity section of the Definition of Ready (`harness/checklists/definition-of-ready.md` in the builder repository), and is advisory when it is not

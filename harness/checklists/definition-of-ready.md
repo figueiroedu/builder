@@ -6,8 +6,8 @@ Mechanical checklist applied to the main plan and to every repository spec. The 
 
 Every finding is classified, by the validators, the pre-check and the gate alike:
 
-- **Blocking**: the gap changes what gets built or leaves a criterion without a way to prove it. That is: the plan contradicts the task, a criterion, an ADR or a user decision; a criterion has no test or command that can prove it, or no expected result; a question that changes scope or behavior is open; or the Engineer could not build or verify the change from the plan as written.
-- **Advisory**: anything else, such as wording, the exact flags or polling of a verification command, line numbers that may drift, or the final text of a comment or document the user did not dictate. Advisory findings never reject the plan: they go with the verdict as notes for the Engineer, and the execution gates (Reviewer and Tester) check the result.
+- **Blocking**: the gap changes what gets built or leaves a criterion without a way to prove it. That is: the plan contradicts the task, a criterion, an ADR or a user decision; a criterion has no test or command that can prove it, or no expected result; a question that changes scope or behavior is open; or the Engineer could not tell what to build or how the result is proven.
+- **Advisory**: anything else, such as internal structure, names, any value the plan does not need to fix, wording, the exact flags or polling of a verification command, line numbers that may drift, or the final text of a comment or document the user did not dictate. Advisory findings never reject the plan: they go with the verdict as notes for the Engineer, and the execution gates (Reviewer and Tester) check the result.
 
 Only blocking findings fail an item of this list.
 
@@ -24,6 +24,7 @@ Only blocking findings fail an item of this list.
 - [ ] Out of scope is explicit and does not cut anything the task asks for.
 - [ ] The specs, taken together, cover the main plan, and the contracts between repositories match (for example, the field the front expects is the field the backend returns).
 - [ ] The plan does not conflict with other tasks of the same epic.
+- [ ] The plan states behavior, contracts and data model, and leaves the internal structure to the Engineer.
 
 ## Slice (Context validator)
 
@@ -37,30 +38,32 @@ Applies when the plan's Context names a slice; for a single delivery the items p
 ## Ambiguity (Ambiguity hunter)
 
 - [ ] No vague terms (for example "improve", "fast", "adequate", "if necessary").
-- [ ] No missing numbers or limits: sizes, timeouts, pagination, formats.
-- [ ] Error behavior is defined for every criterion.
+- [ ] No missing number or limit the product needs: a value the user sees, or one the task, an ADR or the user states (for example how long a sign-in link lasts). Any other value (an internal timeout, a page size, a format) follows the repository pattern and is the Engineer's decision, not an ambiguity.
+- [ ] Error behavior is defined for every flow.
 - [ ] It is clear who uses each feature and with which permission.
 - [ ] Every assumption was turned into a question and answered.
 
 ## Acceptance criteria (Criteria validator)
 
 - [ ] Every criterion uses the Given/When/Then format.
-- [ ] Every criterion covers or is accompanied by error and edge cases.
+- [ ] Every criterion states what a user (or an API client) does and observes, and names no file, class, method, table, configuration or internal state.
+- [ ] Every flow has its success and the failures a user can reach.
+- [ ] The criteria are written once, in the main plan; each spec lists the IDs it serves and what that repository does for each.
 - [ ] Every criterion is verifiable by a test or a command, with the expected result stated.
 - [ ] No criterion depends on judgment (for example "nice screen", or "good performance" without a number).
 - [ ] Every criterion has a validator (test-runner, test-executor or task-validator) and an expected evidence.
 
 ## Test scenarios (Test scenario validator)
 
-- [ ] Every criterion has at least one scenario (criterion x scenario table is complete). A criterion that only removes something may instead be proven by a command in Delivery validation (a search or an absent path).
+- [ ] Every criterion has its scenario (criterion x scenario table is complete). A criterion that only removes something may instead be proven by a command in Delivery validation (a search or an absent path).
 - [ ] No shipped scenario names what the task removes. A removal is proven by a command or by a scenario marked `TDD only` (run red then green, then deleted); a behavior that must remain where something was removed (an access gate, a listing) is tested on a path or case that still exists.
 - [ ] Every shipped scenario tests product behavior. Configuration, tooling and the state of the setup (files, config values, script strings, CI or README text, a blank page) are proven by commands in Delivery validation, never by shipped tests or fixtures.
 - [ ] No scenario requires production code that only tests would call, and no app's e2e scenario asserts another app's internal output (each app proves its own). In a slice run, code the parent's `breakdown.md` assigns to a later slice counts as used when the scenario names that slice.
-- [ ] Each scenario has an ID, criterion, level, file and data.
-- [ ] Levels are right: unit for business rules, integration for contracts, BFF and API, e2e for critical journeys.
-- [ ] Happy path, error, edge and regression scenarios exist.
+- [ ] Each scenario has an ID, criterion, level, entry point and data, and runs through the real entry point of the flow (endpoint, screen or command).
+- [ ] Levels are right: integration for contracts, BFF and API, e2e for critical journeys. No unit scenario is planned.
+- [ ] Every criterion has its scenario, and the regressions the Code explorer named have one. A second scenario for the same criterion observes a different outcome.
 - [ ] Scenarios describe behavior, not implementation.
-- [ ] The TDD cycle contains only unit and integration scenarios, ordered one criterion at a time from integration to unit.
+- [ ] The TDD cycle contains only integration scenarios, ordered one criterion at a time.
 - [ ] End-to-end scenarios are separate from the TDD cycle. "Not applicable" is accepted only with a justification; a repository with a front end requires e2e for critical journeys.
 - [ ] Scenarios can run in the repository: test infrastructure and test data exist.
 

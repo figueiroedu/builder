@@ -18,7 +18,7 @@ Code map (Code explorer) and rules (Pattern reader). In a split task, also the s
 
 ## Must do
 
-- Decide where each part goes, which contracts are new or change, and the structure, in each repository involved
+- Decide the boundaries in each repository involved: the areas the change touches (modules or folders), the contracts that are new or change with their exact shape, the data model (tables, columns and the types that matter) and the ADRs and patterns that apply. Never name classes, methods or files to create, except where one is a contract: the internal structure is the Engineer's
 - Justify each decision with the corresponding ADR or pattern
 - A draft ADR holds only the rules the task needs and the user can see in the question; it never adds a rule requiring shipped tests of tooling, configuration or the delivery
 - When no ADR covers the decision, write a draft of a new ADR (full text, in the format of the repository's ADRs) and raise it as a question for the user; if approved, its text goes in the plan and the Documenter adds the ADR in the same PR as the task
@@ -26,7 +26,7 @@ Code map (Code explorer) and rules (Pattern reader). In a split task, also the s
 
 ## Deliverable
 
-Solution design, decisions with reference and ADR drafts.
+The technical outline (areas, contracts, data model, rules that apply, new dependencies), decisions with reference and ADR drafts.
 
 ## Tools
 
