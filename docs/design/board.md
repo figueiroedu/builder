@@ -63,6 +63,7 @@ Main agent, orchestrated by Claude Code. It runs on the model of the user's sess
 **Does:**
 - It is the only one that talks to the user (the Feature refiner's questions go through it)
 - Drives the flow: decides which Leader to call and in which order
+- Before a new run, checks that the harness it runs from is current with the remote and, when it is behind, asks the user whether to update first
 - Opens one Engineer per repository involved and decides the order when one depends on another's contract
 - Presents the plan validated by the Plan Analyzer to the user, to approve or refuse; if refused, returns it to the Feature refiner with the comments
 - Keeps the state of the flow: current stage, attempts and what has already been produced
@@ -125,7 +126,7 @@ Turn the task, coming from the Task manager, into a complete and unambiguous exe
 
 **Deliverable:**
 
-The main plan at `runs/<task>/plan.md` in the agreed format (context, objective, acceptance criteria, constraints, test scenarios, delivery validation, breakdown, draft ADRs and an empty open-questions section), presented to the user, and one spec per repository involved in `specs/<task>.md` of its main checkout, with only that repository's scope.
+The main plan at `runs/<task>/plan.md` in the agreed format (context, objective, acceptance criteria, constraints, data model, test scenarios, delivery validation, breakdown, draft ADRs and an empty open-questions section), presented to the user, and one spec per repository involved in `specs/<task>.md` of its main checkout, with only that repository's scope.
 
 **Executors:**
 
@@ -234,7 +235,7 @@ Review the quality of the code delivered by the Engineer against the plan and th
 
 **Deliverable:**
 
-A verdict with findings classified as blocking or improvement, each with file, line and the rule violated (ADR or pattern).
+A verdict with findings classified as blocking or improvement, each with file, line and the rule violated (spec line, ADR or pattern), and the spec conformance table, so the verdict states what was covered.
 
 **Executors:**
 
@@ -243,10 +244,12 @@ Tests validator, Pattern validator, ADRs validator, Performance validator, Docum
 **May:**
 - Reject and return to the Engineer with actionable findings
 - Use new reviewers in every round, each reviewing the whole delivery end to end, never only what the last round changed
+- Rely on the Engineer's report for the suites and gates that passed on the same tree; the validators run only the commands their own checks need, and the Tester runs the suites on a clean copy
 
 **May not:**
 - Fix code
-- Block over personal preference: every blocking finding needs a rule (ADR or pattern) behind it
+- Block over personal preference: a finding is blocking only when it breaks a criterion or a behavior sentence of the spec, a Must or Must not rule of an ADR, a decision the user took during the task, a mechanical gate, the repository pattern with its example, or production code the delivery adds that only tests use, proven by the sweep's command (code the plan, the spec or an ADR names explicitly is a note for the user); everything else is an improvement
+- Turn an improvement of an earlier round into a blocking finding, unless the code at that place changed since or the finding quotes a criterion or a behavior sentence of the spec, a Must or Must not rule of an ADR the task does not add or amend, or a decision the user took; the verdict then says the earlier round classified it wrongly and which rule it quotes
 - Change acceptance criteria
 
 **Returns:**
@@ -533,6 +536,8 @@ The acceptance criteria, the code map (with the existing tests) and the rules.
 - Size the scenarios to the change; a criterion proven by a command gets the command and its expected result in one line, while starting, waiting for and polling the application is the Tester's work
 - Prove a removal without shipping a test about it: a command (search or absent path), or a scenario marked `TDD only` that is deleted once it passes; a behavior that must remain is tested on what still exists, and a test that only covers removed code goes with it
 - Shipped tests cover the product's behavior; configuration, tooling and the state of the setup are proven by commands in Delivery validation, never by shipped tests or fixtures
+- Test through the product's own paths: no scenario requires production code that only tests would call
+- Each test asserts what its own subject sees: an app's e2e checks its screens and the answers it receives, never another app's internal output (such as the text of an e-mail the API sends)
 
 **Deliverable:**
 
@@ -659,6 +664,7 @@ The acceptance criteria, the test scenarios and each repository's spec.
 - Build the criterion × scenario table: every criterion has at least one scenario, except a criterion that only removes something, which may be proven by a command
 - Check that no shipped scenario names what the task removes, and never ask for a test of a removed path to close a gap
 - Check that every shipped scenario tests product behavior; configuration, tooling and setup state belong in Delivery validation
+- Check that no scenario requires production code that only tests would call, and that no app's e2e asserts another app's internal output
 - Check the level: unit for business rules, integration for contracts, API and BFF, e2e for critical journeys
 - Check that the TDD cycle uses only unit and integration tests and that the e2e tests are separate
 - Accept "not applicable" for e2e only with a justification (e.g. an infra or backend repository with no user journey); a repository with a front end requires e2e on the critical journeys
@@ -720,6 +726,7 @@ The repository's spec, the failing tests, the solution design and the rules.
 - Implement the minimum needed for each test to pass, one acceptance criterion at a time
 - Follow the Architect's design and the ADRs; where the ADRs are silent, follow the pattern of the latest PRs
 - Never change a test to make it pass: if the test does not match the scenario, return it to the Test writer (via the Engineer); if the scenario itself is wrong, the Engineer returns blocked to Root and the work goes back to planning
+- Never add production code that only tests call
 - Run build, tests and lint (commands from the ADRs) until everything passes
 - Use only the dependencies planned in the plan
 - On returns (Reviewer, Security Auditor, Tester or Task finisher), fix only what was pointed out
@@ -852,7 +859,7 @@ The change and the repository's ADRs.
 - Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
 - List the ADRs that apply to the changed files, including the task's new ADR, if any
 - Check each "must" and "must not" rule against the change
-- If there is a new ADR, check that it follows the format of the existing ones and matches what was implemented
+- If there is a new ADR, check that it follows the format of the existing ones and matches what was implemented; where the text of an ADR the task adds or amends differs from code that meets the plan and the spec, it is an improvement to the ADR text, never blocking
 
 **Deliverable:**
 
@@ -950,15 +957,16 @@ Reading the code, terminal (the repository's accessibility tools)
 
 **Objective:**
 
-Ensure the semantics of the delivery: each thing is used and named for what it is.
+Ensure the semantics of the delivery: it does what the spec says, and each thing is used and named for what it is.
 
 **Receives:**
 
-The change.
+The change and the repository's spec.
 
 **Must do:**
 - Review the whole delivery in every round, not only what the last round changed; when a rule is broken, sweep the delivery for that rule and report every occurrence in the same round
-- Check that everything exported is used (no dead export, function, variable or file)
+- Build the spec conformance table: every acceptance criterion and behavior sentence of the spec, with the file and line that implements it, `met` or `broken`; every `broken` row is a finding
+- Check that everything the delivery adds to production code is used by production code (a use only from tests does not count), sweeping every grain in one pass: files, exports, functions, parameters, unread return values and fields, unreachable branches; with the repository's dead-code tool or the compiler's unused checks when they exist
 - Check that names express what the thing is or does: variables, functions, components, routes, events
 - On the front end: check HTML tags by meaning (button for actions, link for navigation, lists, headings in order)
 - In APIs: check that status codes and HTTP methods match the result (e.g. 201 on create, 404 when not found), following the ADRs and the repository's pattern
@@ -966,7 +974,7 @@ The change.
 
 **Deliverable:**
 
-Findings with file, line and the rule (ADR or pattern).
+The spec conformance table, and findings with file, line and the rule (spec line, ADR or pattern).
 
 **Tools:**
 
