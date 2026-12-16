@@ -238,7 +238,7 @@ Implement one repository's spec with TDD, following the ADRs: first the tests, t
 
 **Deliverable:**
 
-Code and tests on the working branch, with a report per acceptance criterion: what changed, files changed, and the output of build, tests, lint and every other mechanical gate the ADRs name (format check, type check, fitness functions).
+Code and tests on the working branch, with a report per acceptance criterion: what changed, files changed, and the output of build, tests, lint and every other mechanical gate the ADRs name (format check, type check, fitness functions). The report lists the unit tests the cycle added and the criterion each one serves.
 
 **Executors:**
 
@@ -817,15 +817,16 @@ Reading the plan, the specs and the test code
 
 **Objective:**
 
-Write the plan's tests: unit and integration before the code (TDD), and the e2e outside the cycle.
+Write the plan's tests: the planned integration tests before the code (TDD), unit tests only where a rule's logic needs them, and the e2e outside the cycle.
 
 **Receives:**
 
-The repository's spec (scenarios with ID, level, file and data) and the rules (ADRs and patterns).
+The repository's spec (scenarios with ID, level, entry point and data) and the rules (ADRs and patterns).
 
 **Must do:**
 - Before writing any test, check whether an ADR exists on that specific topic (e.g. testing pattern, mocks, test data) and follow it
-- Write the unit and integration tests of each scenario before the code, in the indicated file and with the indicated data, following the pattern of the existing tests
+- Write the integration tests of each planned scenario before the code, through the indicated entry point and with the indicated data, where the repository's test pattern puts them
+- Add a unit test during the cycle only where a rule has logic worth isolating, each one exercising a behavior a criterion reaches; never a test that only shows a function exists, was called or returns its mock's value
 - Run those tests and confirm they fail for the right reason (the behavior does not exist yet), and not because of a syntax, import or configuration error
 - Write the e2e tests outside the TDD cycle: they can be written at the start, but must be ready by the end of the stage, to guarantee the delivery and protect against future regressions
 - Do not put the scenario ID (e.g. SC-03) in the test name or in the code; if tracing is needed, at most a comment, following the repository's comment pattern. The test × scenario link stays in the deliverable
@@ -836,7 +837,7 @@ The repository's spec (scenarios with ID, level, file and data) and the rules (A
 
 **Deliverable:**
 
-Tests per scenario and the output showing that the unit and integration tests fail.
+Tests per scenario, the unit tests added with the criterion each one serves, and the output showing that they fail.
 
 **Tools:**
 
@@ -850,12 +851,12 @@ Make the unit and integration tests pass.
 
 **Receives:**
 
-The repository's spec, the failing tests, the solution design and the rules.
+The repository's spec, the failing tests, the technical outline and the rules.
 
 **Must do:**
 - Before writing any code, check whether an ADR exists on that specific topic and follow it
 - Implement the minimum needed for each test to pass, one acceptance criterion at a time
-- Follow the Architect's design and the ADRs; where the ADRs are silent, follow the pattern of the latest PRs
+- Keep inside the technical outline (contracts, data model, ADRs, and the pattern of the latest PRs where the ADRs are silent); the internal structure is the Engineer's. When the outline itself proves wrong, the Engineer returns blocked
 - Never change a test to make it pass: if the test does not match the scenario, return it to the Test writer (via the Engineer); if the scenario itself is wrong, the Engineer returns blocked to Root and the work goes back to planning
 - Never add production code that only tests call
 - Run build, tests and lint (commands from the ADRs) until everything passes
@@ -884,7 +885,7 @@ The code changed by the Coder, with the tests passing.
 - Before changing any code, check whether an ADR exists on that specific topic and follow it
 - In the code changed in this task, remove duplication, dead code and unnecessary abstractions
 - When the round removes code, tests or files, search the repository for what existed only for them (config entries and globs, parameters and options, exports, helpers, dependencies, scripts) and remove it in the same round
-- Align names and structure with the ADRs and the repository's pattern
+- Align names and structure with the ADRs and the repository's pattern; no planned file or class layout binds it
 - Do not touch code outside the task's scope
 - Run the tests after each change; if something breaks, undo the change
 

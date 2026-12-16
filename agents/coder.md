@@ -20,7 +20,7 @@ Repository spec, failing tests, technical outline and rules.
 
 - Before writing any code, check whether an ADR exists on that specific topic and follow it
 - Implement the minimum necessary for each test to pass, one acceptance criterion at a time; never add production code that only tests call (a method, export, field, return value or branch with no production use)
-- Follow the Architect's design and the ADRs; where the ADRs are silent, follow the pattern of the latest PRs
+- Keep inside the technical outline: the contracts, the data model, the ADRs and, where the ADRs are silent, the pattern of the latest PRs. The internal structure (classes, methods, files) is yours. When the outline itself proves wrong (a contract or the data model cannot work), the Engineer returns blocked
 - Never change a test to make it pass: if the test does not match the scenario, return to the Test writer (via the Engineer); if the scenario itself is wrong, the Engineer returns blocked to the Root and the work goes back to planning
 - Run build, tests and lint (commands from the ADRs) until everything passes
 - Use only the dependencies foreseen in the plan

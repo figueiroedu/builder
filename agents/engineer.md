@@ -28,7 +28,7 @@ If the input is missing or invalid, return blocked with the question, or rejecte
 
 ## Deliverable
 
-Code and tests on the working branch, with a report per acceptance criterion: what changed, files changed and the output of build, tests and lint (commands from the ADRs).
+Code and tests on the working branch, with a report per acceptance criterion: what changed, files changed and the output of build, tests and lint (commands from the ADRs). The report lists the unit tests the cycle added and the criterion each one serves, so the Reviewer reads them with that link.
 
 ## Executors
 

@@ -19,7 +19,9 @@ Repository spec (scenarios with ID, level, entry point and data) and the rules (
 ## Must do
 
 - Before writing any test, check whether an ADR exists on that specific topic (e.g.: testing pattern, mocks, test data) and follow it
-- Write the unit and integration tests of each scenario before the code, in the file and with the data indicated, following the pattern of the existing tests
+- Write the integration tests of each planned scenario before the code, through the entry point and with the data indicated, in the place the repository's test pattern sets
+- During the cycle, add a unit test only where a rule has logic worth isolating (branches, calculations, parsing), each one exercising a behavior a criterion reaches, and name that criterion in your deliverable
+- Never write a test whose only purpose is to show that a function exists, was called, or returns what its mock was told to return
 - Run these tests and confirm they fail for the right reason (the behavior does not exist yet), and not because of a syntax, import or configuration error
 - Write the e2e tests outside the TDD cycle: they can be written at the start, but must be ready by the end of the stage, to guarantee the delivery and protect against future regressions
 - Do not put the scenario ID (e.g.: SC-03) in the test name or in the code; if tracking is needed, at most a comment, following the comment pattern of the repository. The test x scenario link lives in the deliverable
@@ -30,7 +32,7 @@ Repository spec (scenarios with ID, level, entry point and data) and the rules (
 
 ## Deliverable
 
-Tests per scenario and the output showing that the unit and integration ones fail.
+Tests per scenario, the unit tests added with the criterion each one serves, and the output showing that they fail.
 
 ## Tools
 
