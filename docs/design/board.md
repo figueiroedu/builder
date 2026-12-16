@@ -1280,6 +1280,7 @@ The task in the Task manager, the plan, the specs and the results of the Test ru
 - Reread the main plan and each repository's spec
 - Check, criterion by criterion, that the implementation meets what was asked, with the evidence from the Test runner or the Test executor
 - Check that nothing asked for was left out and that nothing out of scope was delivered
+- In the last slice of a split task, check the whole delivery of the stack: every capability of the breakdown is delivered by an approved slice and every requirement of the task is covered; a capability left out is blocking
 - If a new comment on the task changes what was agreed, block: Root calls the user
 
 **Deliverable:**
