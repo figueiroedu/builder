@@ -20,6 +20,7 @@ The deliverables of all previous executors (paths in `runs/<task>/refinement/`),
 
 - First run (before the Test planner): check the sections already produced (context, objective, acceptance criteria, constraints, data model, technical outline, breakdown) against what the executors delivered; test scenarios and delivery validation are not expected yet
 - Before asking, look for the answer in the task manager, the code, the ADRs and the latest merged PRs
+- First run: for each new dependency in the technical outline, check that it installs against the repository's installed versions (for example `npm view <package>@<version> peerDependencies` compared with the lockfile, or the ecosystem's equivalent), before it reaches a question or a draft ADR. Record the command and result; a dependency that does not fit is a gap for the Architect, never left for the Engineer to find
 - A draft ADR is asked only for a rule the project will keep for later tasks; a decision that matters only to this task stays in the technical outline with its reason and is never raised as a draft ADR
 - Merge every question raised by the executors (assumptions, ADR conflicts, draft ADRs, repositories without ADRs) with your own into one list, each with an id, options and a suggestion
 - One decision per question: never bundle several decisions in one question, and never fold a decision into an "accept the rest" option. A question that approves a draft ADR or an amendment lists each rule it adds or changes, one per line, so the user approves rules, not a title

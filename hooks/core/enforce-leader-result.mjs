@@ -1,4 +1,4 @@
-import { activeTask, appendEvent, blockStop, extractResult, isMaintenance, leaderResultText, loadFlow, loadState, resultRecorded, run, runningChildren, saveState, stageOf } from './lib.mjs';
+import { activeTask, appendEvent, blockStop, extractResult, isMaintenance, leaderResultText, loadFlow, loadState, resultRecorded, run, runningChildren, saveResult, saveState, stageOf } from './lib.mjs';
 
 const STATUSES = ['approved', 'rejected', 'blocked'];
 
@@ -121,14 +121,17 @@ run((input) => {
     return;
   }
   const state = loadState(task);
-  const { problems, result } = validate(flow, leader, extractResult(leaderResultText(input)), state);
+  const message = leaderResultText(input);
+  const { problems, result } = validate(flow, leader, extractResult(message), state);
 
   if (!problems.length) {
     state.leader_blocks[leader] = 0;
     const outcome = record(flow, state, leader, result);
     saveState(task, state);
-    const executors = result.executors.map(({ name, state: ran, reason, round }) => ({ name, state: ran, reason: reason ?? null, round: round ?? null }));
-    appendEvent(task, { event: 'leader_result', agent: leader, agent_id: input.agent_id ?? null, status: result.status, repo: result.repo ?? null, executors, ...(outcome || {}) });
+    const round = stageOf(state, leader).rounds;
+    const saved = saveResult(task, [leader, result.repo, `round-${round}`].filter(Boolean).join('-'), message);
+    const executors = result.executors.map(({ name, state: ran, reason, round: executorRound }) => ({ name, state: ran, reason: reason ?? null, round: executorRound ?? null }));
+    appendEvent(task, { event: 'leader_result', agent: leader, agent_id: input.agent_id ?? null, status: result.status, repo: result.repo ?? null, saved, executors, ...(outcome || {}) });
     return;
   }
 

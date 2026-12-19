@@ -392,6 +392,18 @@ test('leader result: report delivered through SubagentHandback is found in the t
   assert.equal(readState(ctx).stages.reviewer.verdict, 'approved');
 });
 
+test('leader result: the full hand-back is saved in the run under the leader and its round', () => {
+  const ctx = fixture({ state: { plan_approved: true, stages: { ...approved(...PLAN, 'engineer'), reviewer: { verdict: null, rounds: 2, rejections: 0 } } } });
+  const transcript = path.join(ctx.org, 'agent.jsonl');
+  const text = `## Verdict\n\nFull report.\n\n${resultText('reviewer')}`;
+  const entry = { type: 'assistant', message: { content: [{ type: 'tool_use', name: 'SubagentHandback', input: { message: text } }] } };
+  fs.writeFileSync(transcript, `${JSON.stringify(entry)}\n`);
+  hook(ctx, 'enforce-leader-result', { ...stop('reviewer', 'handed back'), agent_transcript_path: transcript });
+  const file = path.join(ctx.builder, 'runs', TASK, 'results', 'reviewer-round-2.md');
+  assert.equal(fs.readFileSync(file, 'utf8'), text.trimEnd() + '\n');
+  assert.equal(events(ctx).find((e) => e.event === 'leader_result').saved, path.join('results', 'reviewer-round-2.md'));
+});
+
 test('git: commit before tester approval is denied, allowed after', () => {
   const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer', 'reviewer', 'security-auditor') } });
   const commit = bash(ctx, 'committer', 'git commit -m "feat: add endpoint"');
@@ -492,6 +504,49 @@ test('git: heredoc bodies that merely contain git text do not trigger the always
   assert.ok(!denied(hook(ctx, 'enforce-git', bash(ctx, 'root', command))));
 });
 
+test('git: the mention check reads only heredocs fed to the git or provider command', () => {
+  const ctx = fixture({ active: false });
+  const check = (command) => denied(hook(ctx, 'enforce-git', bash(ctx, 'root', command)));
+  assert.ok(!check("python3 - <<'EOF'\nprint('builder-result')\nEOF\ngh pr view 12 --json body"));
+  assert.ok(check("gh pr create --draft --body-file - <<'EOF'\nmade by the harness\nEOF"));
+  assert.ok(check("cat <<'EOF' | git commit -F -\nfix: x\n\nCo-Authored-By: Claude\nEOF"));
+});
+
+test('git: the builder repository refuses product and run details', () => {
+  const ctx = fixture({ active: false });
+  const product = path.join(ctx.org, 'acme-shop');
+  fs.mkdirSync(path.join(product, '.git'), { recursive: true });
+  fs.writeFileSync(path.join(product, '.git', 'config'), '[remote "origin"]\n\turl = git@github.com:acme-corp/acme-shop.git\n');
+  fs.mkdirSync(path.join(ctx.builder, 'runs', 'shop-checkout'), { recursive: true });
+  fs.writeFileSync(path.join(ctx.builder, 'runs', 'shop-checkout', 'state.json'), JSON.stringify({ task: 'shop-checkout', repos: { 'acme-shop': { checkout: product } }, slices: [{ id: '01-cart', run: 'shop-checkout.01-cart' }] }));
+  fs.mkdirSync(path.join(ctx.builder, 'runs', 'web'), { recursive: true });
+  fs.writeFileSync(path.join(ctx.builder, 'runs', 'web', 'state.json'), JSON.stringify({ task: 'web', repos: { web: {} } }));
+  const check = (command, cwd = ctx.wt) => hook(ctx, 'enforce-git', bash(ctx, 'root', command, cwd)).json?.hookSpecificOutput?.permissionDecisionReason || null;
+  assert.match(check('git commit -m "fix(hooks): handle the acme-shop case"'), /product or run detail.*acme-shop/);
+  assert.match(check('gh pr create --draft --title "x" --body "seen in Shop-Checkout"'), /matched shop-checkout/);
+  assert.match(check('gh pr edit 3 --body "see acme-corp/x#1"'), /matched acme-corp/);
+  assert.match(check('git checkout -b improve/shop-checkout.01-cart'), /product or run detail/);
+  assert.equal(check('git commit -m "fix(hooks): handle a late stop"'), null);
+  assert.equal(check('gh pr create --draft --title "x" --body "a web of rules"'), null);
+  assert.equal(check('git checkout -b improve/late-stop'), null);
+  assert.equal(check('git commit -m "fix: acme-shop"', ctx.front), null);
+});
+
+test('git: a commit in the builder repository refuses staged lines that name a product', () => {
+  const ctx = fixture({ active: false });
+  fs.mkdirSync(path.join(ctx.builder, 'runs', 'shop-checkout'), { recursive: true });
+  fs.writeFileSync(path.join(ctx.builder, 'runs', 'shop-checkout', 'state.json'), JSON.stringify({ task: 'shop-checkout', repos: { 'acme-shop': {} } }));
+  const repo = path.join(ctx.builder, 'harness-copy');
+  spawnSync('git', ['init', '-q', repo]);
+  fs.writeFileSync(path.join(repo, 'notes.md'), 'a generic rule\n');
+  spawnSync('git', ['-C', repo, 'add', 'notes.md']);
+  const check = () => denied(hook(ctx, 'enforce-git', bash(ctx, 'root', 'git commit -m "docs: add a note"', repo)));
+  assert.ok(!check());
+  fs.writeFileSync(path.join(repo, 'notes.md'), 'a generic rule\nlearned on acme-shop\n');
+  spawnSync('git', ['-C', repo, 'add', 'notes.md']);
+  assert.ok(check());
+});
+
 test('git: no active run allows ordinary commits and pushes', () => {
   const ctx = fixture({ active: false });
   assert.ok(!denied(hook(ctx, 'enforce-git', bash(ctx, 'root', 'git commit -m "docs: tidy"'))));
@@ -542,11 +597,14 @@ test('paths: plan-writer and comment-analyzer are limited to specs/', () => {
   assert.ok(call('comment-analyzer', path.join(ctx.front, '.git', 'info', 'exclude')));
 });
 
-test('paths: harness-improver writes only in a builder worktree or report.md', () => {
+test('paths: harness-improver writes only in a builder worktree or its run files', () => {
   const ctx = fixture();
   const call = (file) => denied(hook(ctx, 'enforce-paths', edit(ctx, 'harness-improver', file)));
   assert.ok(!call(path.join(ctx.wt, '.claude', 'agents', 'root.md')));
   assert.ok(!call(path.join(ctx.builder, 'runs', TASK, 'report.md')));
+  assert.ok(!call(path.join(ctx.builder, 'runs', TASK, 'improvement-evidence.md')));
+  assert.ok(!call(path.join(ctx.builder, 'runs', TASK, 'adr-suggestions.md')));
+  assert.ok(call(path.join(ctx.builder, 'runs', TASK, 'plan.md')));
   assert.ok(call(path.join(ctx.builder, '.claude', 'agents', 'root.md')));
   assert.ok(call(path.join(ctx.builder, 'runs', TASK, 'state.json')));
   assert.ok(call(path.join(ctx.front, 'src', 'a.ts')));
@@ -895,6 +953,19 @@ test('slices: a returned slice left out of the parent slices dispatches no stage
     assert.ok(denied(res));
     assert.match(JSON.stringify(res.json), /not listed in the slices/);
   }
+});
+
+test('slices: a late stop of an earlier slice leader is not recorded in the next slice', () => {
+  const ctx = splitFixture();
+  activate(ctx, SLICES[0].run);
+  hook(ctx, 'enforce-leader-result', stop('task-finisher', resultText('task-finisher'), 'tf1'));
+  activate(ctx, SLICES[1].run);
+  assert.equal(hook(ctx, 'enforce-leader-result', stop('task-finisher', resultText('task-finisher'), 'tf1')).json, null);
+  const next = JSON.parse(fs.readFileSync(path.join(ctx.builder, 'runs', SLICES[1].run, 'state.json'), 'utf8'));
+  assert.equal(next.stages['task-finisher'], undefined);
+  hook(ctx, 'enforce-leader-result', stop('task-finisher', resultText('task-finisher'), 'tf2'));
+  const own = JSON.parse(fs.readFileSync(path.join(ctx.builder, 'runs', SLICES[1].run, 'state.json'), 'utf8'));
+  assert.equal(own.stages['task-finisher'].verdict, 'approved');
 });
 
 test('slices: a slice run never calls the harness improver', () => {

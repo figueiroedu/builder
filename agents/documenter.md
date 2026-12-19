@@ -39,6 +39,7 @@ Writing in the documentation files, terminal. Edit and Write only on documentati
 - Never mention the harness or the Builder in commits, PRs, code, documentation, comments, ADRs or the task manager.
 - Stay inside the received scope. Never decide whether the flow advances and never approve your own work. Never call other agents.
 - Report anything ambiguous or blocked to the leader instead of assuming.
+- Create and change files only with the Write and Edit tools, never through shell redirection, heredocs, `sed -i` or a script that writes files: the path rules only see Write and Edit. Bash is for running commands; files written by the repository's own tools (formatters, code generators, installs) and `git mv` are fine.
 - End the final message with exactly one `executor-result` block:
 
 ```executor-result

@@ -40,6 +40,7 @@ Applies when the plan's Context names a slice; for a single delivery the items p
 - [ ] No vague terms (for example "improve", "fast", "adequate", "if necessary").
 - [ ] No missing number or limit the product needs: a value the user sees, or one the task, an ADR or the user states (for example how long a sign-in link lasts). Any other value (an internal timeout, a page size, a format) follows the repository pattern and is the Engineer's decision, not an ambiguity.
 - [ ] Error behavior is defined for every flow.
+- [ ] A flow that can end in more than two ways has one outcome table (plan template, Constraints), and the criteria, constraints and scenarios cite its rows instead of restating the cases in their own words.
 - [ ] It is clear who uses each feature and with which permission.
 - [ ] Every assumption was turned into a question and answered.
 
@@ -72,4 +73,5 @@ Applies when the plan's Context names a slice; for a single delivery the items p
 - [ ] The plan respects the repository ADRs.
 - [ ] Every architecture decision references an ADR or a pattern (PR or file), or, when it matters only to this task, states its reason in the technical outline.
 - [ ] Where no ADR covers a rule the project will keep for later tasks (a library choice, a pattern every feature follows), a draft ADR was asked in the question round and approved by the user, and its full text is in the plan's Draft ADRs section.
+- [ ] Every new dependency names its exact version and the evidence that it installs against the repository's installed versions (command and result), and the framework or an existing library does not already provide the capability.
 - [ ] Build, test and lint commands are identified from the ADRs (or, when the user chose to proceed without ADRs, from the repository's scripts, named as such).

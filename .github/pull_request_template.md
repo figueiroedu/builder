@@ -1,6 +1,7 @@
 <!--
 Describe the change in terms of the harness only: no organization, product
 repository, task ID or run detail, and no AI attribution lines.
+Run evidence stays in the local run folder and is never pasted here.
 -->
 
 ## What changed

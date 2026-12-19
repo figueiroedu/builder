@@ -36,6 +36,14 @@ Each constraint references the ADR (and section) or the pattern (PR or file) it 
 
 - <constraint> - <ADR reference | pattern reference>
 
+### Outcome table
+
+Only when a flow can end in more than two ways (a callback, a link, a token or state hand-off, a retry); otherwise omit this subsection. One row per case the flow can meet, written once here: the criteria, the constraints, the scenarios and the specs cite the rows by ID instead of restating them.
+
+| Row | Case (input and state) | What the user observes | State left behind |
+|-----|------------------------|------------------------|-------------------|
+| R1 | <case> | <response, screen or redirect> | <what is created, consumed or cleared> |
+
 ## Data model
 
 Only when the task adds or changes stored data; otherwise "unchanged". One table per model, so the user sees the tables and their relationships while approving.

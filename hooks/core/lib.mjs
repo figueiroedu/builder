@@ -198,8 +198,15 @@ export function appendEvent(task, event) {
   }
 }
 
-export function resultRecorded(task, agentId) {
-  if (!agentId) return false;
+function familyRuns(task) {
+  const state = loadState(task);
+  const parent = TASK_ID.test(state.parent || '') ? state.parent : null;
+  const top = parent ? loadState(parent) : state;
+  const runs = [parent || task, ...(top.slices || []).map((slice) => slice?.run).filter((run) => TASK_ID.test(run || ''))];
+  return [...new Set([task, ...runs])];
+}
+
+function recordedIn(task, agentId) {
   let lines;
   try {
     lines = fs.readFileSync(path.join(runDir(task), 'events.jsonl'), 'utf8').split('\n').filter(Boolean);
@@ -214,6 +221,23 @@ export function resultRecorded(task, agentId) {
       return false;
     }
   });
+}
+
+export function saveResult(task, name, text) {
+  try {
+    const dir = path.join(runDir(task), 'results');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, `${name.replace(/[^A-Za-z0-9._-]/g, '-')}.md`);
+    fs.writeFileSync(file, `${text.trimEnd()}\n`);
+    return path.relative(runDir(task), file);
+  } catch {
+    return null;
+  }
+}
+
+export function resultRecorded(task, agentId) {
+  if (!agentId) return false;
+  return familyRuns(task).some((run) => recordedIn(run, agentId));
 }
 
 export function runningChildren(task, names, ownerId) {
@@ -328,6 +352,50 @@ export function repoIdentity(start) {
     if (parent === dir) return null;
     dir = parent;
   }
+}
+
+function remoteParts(dir) {
+  const identity = dir ? repoIdentity(dir) : null;
+  if (!identity) return [];
+  try {
+    const config = fs.readFileSync(path.join(identity.root, '.git', 'config'), 'utf8');
+    return [...config.matchAll(/^\s*url\s*=\s*(\S+)/gm)].flatMap((match) => match[1].replace(/\.git$/, '').split(/[/:]/).filter(Boolean).slice(-2));
+  } catch {
+    return [];
+  }
+}
+
+export function productTerms() {
+  const runs = path.join(builderRoot(), 'runs');
+  let names;
+  try {
+    names = fs.readdirSync(runs);
+  } catch {
+    return [];
+  }
+  const terms = new Set();
+  const add = (term) => {
+    if (typeof term === 'string' && term) terms.add(term);
+  };
+  for (const name of names.filter((entry) => TASK_ID.test(entry))) {
+    let state;
+    try {
+      state = JSON.parse(fs.readFileSync(path.join(runs, name, 'state.json'), 'utf8'));
+    } catch {
+      continue;
+    }
+    [name, state.task, state.parent].forEach(add);
+    const slices = Array.isArray(state.slices) ? state.slices.filter(Boolean) : [];
+    for (const slice of slices) [slice.id, slice.run].forEach(add);
+    for (const repos of [state.repos, ...slices.map((slice) => slice.repos)]) {
+      for (const [key, repo] of Object.entries(repos || {})) {
+        add(key);
+        remoteParts(repo?.checkout || repo?.worktree).forEach(add);
+      }
+    }
+  }
+  const own = new Set([path.basename(builderRoot()), ...remoteParts(builderRoot())].map((term) => term.toLowerCase()));
+  return [...terms].filter((term) => term.length >= 4 && !own.has(term.toLowerCase()));
 }
 
 export function classifyPath(p) {

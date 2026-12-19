@@ -83,8 +83,9 @@ function problemFor(input, flow, task) {
   if (caller === 'harness-improver') {
     if (kind === 'builder-worktree') return null;
     const runsDir = path.join(builderRoot(), 'runs');
-    if (path.basename(real) === 'report.md' && path.dirname(path.dirname(real)) === runsDir) return null;
-    return 'harness-improver may only write in a separate builder worktree or append to runs/<task>/report.md';
+    const runFiles = flow.paths[caller].filter((entry) => entry.startsWith('runs/*/')).map((entry) => entry.slice('runs/*/'.length));
+    if (runFiles.includes(path.basename(real)) && path.dirname(path.dirname(real)) === runsDir) return null;
+    return `harness-improver may only write in a separate builder worktree or ${runFiles.map((file) => `runs/<task>/${file}`).join(', ')}`;
   }
   if (kind !== 'other' && !target) return `${caller} cannot edit the builder repository`;
   return null;

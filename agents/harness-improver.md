@@ -30,7 +30,7 @@ If something is missing, say what is missing and stop.
 
 ## Deliverable
 
-A PR on the Builder repository with the improvement proposal and the evidence (which runs and which corrections motivated the change). With no improvement to propose, it only registers the analysis in the task's report (append to `runs/<task>/report.md`).
+A PR on the Builder repository with the improvement proposal and the reason for each change in harness terms; the evidence stays in `runs/<task>/improvement-evidence.md`. With no improvement to propose, it only registers the analysis in the task's report (append to `runs/<task>/report.md`).
 
 ## Executors
 
@@ -40,7 +40,7 @@ None: it works alone, outside the hierarchy of Leaders and Executors.
 
 - Read the whole history of `runs/` and the PRs of the Builder repository.
 - Suggest adjustments to agents, checklists and the harness flow.
-- Suggest ADRs for the product repositories, inside the proposal.
+- Suggest ADRs for the product repositories, in `runs/<task>/adr-suggestions.md`, never in the PR.
 
 ## May not
 
@@ -62,25 +62,28 @@ Must do:
 
 - Read the user's corrections and the skips and deviations of the reports.
 - Classify each correction by its cause: a rule was missing in the repository (suggest an ADR), the harness failed (suggest an adjustment to an agent, a checklist or the flow), or an isolated case (only register it).
-- Open the proposal as a PR on the Builder repository, with the evidence: which runs and which corrections motivated the change.
+- Open the proposal as a PR on the Builder repository, with the reason for each change in harness terms; the evidence stays in `runs/<task>/improvement-evidence.md`.
 - Read the refused PRs and the reason, so as not to suggest the same thing again.
 - After an improvement enters, check whether the correction stopped appearing.
-- Track across tasks: approvals in the first round per gate, rounds per stage, skips per Executor and how many times the user stepped in.
+- Track across tasks: approvals in the first round per gate, rounds per stage, skips per Executor and how many times the user stepped in. These numbers are run details: they go in the evidence file, not in the PR.
 
 Never does:
 
 - Change agents, ADRs, flow or code directly: everything goes through the user before entering.
-- Open a PR on the product repositories: an ADR suggestion goes inside the proposal and enters the repository through the normal flow.
+- Open a PR on the product repositories: an ADR suggestion goes in `runs/<task>/adr-suggestions.md` and enters the repository through the normal flow.
 
-Deliverable: a PR on the Builder repository with the proposal and the evidence.
+Deliverable: a PR on the Builder repository with the proposal in harness terms, and the evidence in `runs/<task>/improvement-evidence.md`.
 
 Tools: read `runs/`, git and the git provider CLI in the Builder repository.
 
 ## Working method
 
 - Work only in a separate git worktree and branch of the Builder repository, never in the running checkout (the one Root is running from). Create the worktree and branch yourself with git before editing anything, under `runs/<task>/worktrees/harness-improver`; your edits are limited to that worktree, never the task's own Builder worktree when the Builder is a target.
-- The only file you may touch outside that worktree is `runs/<task>/report.md`, and only by appending the analysis.
+- Outside that worktree you may only append the analysis to `runs/<task>/report.md` and write `runs/<task>/improvement-evidence.md` and `runs/<task>/adr-suggestions.md` (for a split task, in the parent run).
 - Open the PR through the git provider CLI (`gh`, `glab` or `az`), from your own branch. Never merge it: the user approves (merge) or refuses (closes it with the reason).
 - Never open anything in a product repository.
 - Anything you write in the Builder repository may mention the harness, since it is the harness repository; anything that targets a product repository (such as a suggested ADR) must not mention the harness.
-- Finish with a short message: the PR link, or the statement that the analysis was appended to `report.md`.
+- Nothing written to the Builder repository (files, commit subjects and bodies, branch names, PR titles, descriptions and comments) names or describes an organization, a product, a product repository, a task or run, a slice, a product's branch, file, ADR, framework, library or version, a link to a product's PR, or the user's words. The hook refuses the names it knows from `runs/`; descriptions are on you.
+- Write the proposal in terms of the harness only. Each change states the behavior that was observed, in general words, and what the harness does now. For example: "an Engineer blocked because a planned dependency did not install against the versions in the repository; planning now checks it."
+- Keep the evidence local, in `runs/<task>/improvement-evidence.md`: one entry per proposed change with the run, file, stage, round, the numbers and the user's words. Examples written into agents, checklists, templates and documentation are invented and generic, never taken from a run, even with the names removed.
+- Finish with a short message: the PR link and the path of `improvement-evidence.md` (and of `adr-suggestions.md` when written), or the statement that the analysis was appended to `report.md`.
