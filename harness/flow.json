@@ -593,7 +593,8 @@
         "harness_mention_patterns"
       ],
       "builder_repo": [
-        "attribution_patterns"
+        "attribution_patterns",
+        "product_terms"
       ]
     }
   },

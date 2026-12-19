@@ -354,6 +354,50 @@ export function repoIdentity(start) {
   }
 }
 
+function remoteParts(dir) {
+  const identity = dir ? repoIdentity(dir) : null;
+  if (!identity) return [];
+  try {
+    const config = fs.readFileSync(path.join(identity.root, '.git', 'config'), 'utf8');
+    return [...config.matchAll(/^\s*url\s*=\s*(\S+)/gm)].flatMap((match) => match[1].replace(/\.git$/, '').split(/[/:]/).filter(Boolean).slice(-2));
+  } catch {
+    return [];
+  }
+}
+
+export function productTerms() {
+  const runs = path.join(builderRoot(), 'runs');
+  let names;
+  try {
+    names = fs.readdirSync(runs);
+  } catch {
+    return [];
+  }
+  const terms = new Set();
+  const add = (term) => {
+    if (typeof term === 'string' && term) terms.add(term);
+  };
+  for (const name of names.filter((entry) => TASK_ID.test(entry))) {
+    let state;
+    try {
+      state = JSON.parse(fs.readFileSync(path.join(runs, name, 'state.json'), 'utf8'));
+    } catch {
+      continue;
+    }
+    [name, state.task, state.parent].forEach(add);
+    const slices = Array.isArray(state.slices) ? state.slices.filter(Boolean) : [];
+    for (const slice of slices) [slice.id, slice.run].forEach(add);
+    for (const repos of [state.repos, ...slices.map((slice) => slice.repos)]) {
+      for (const [key, repo] of Object.entries(repos || {})) {
+        add(key);
+        remoteParts(repo?.checkout || repo?.worktree).forEach(add);
+      }
+    }
+  }
+  const own = new Set([path.basename(builderRoot()), ...remoteParts(builderRoot())].map((term) => term.toLowerCase()));
+  return [...terms].filter((term) => term.length >= 4 && !own.has(term.toLowerCase()));
+}
+
 export function classifyPath(p) {
   const abs = realResolve(p);
   const root = builderRoot();

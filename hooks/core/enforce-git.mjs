@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { UNKNOWN_CALLER, activeTask, callerOf, classifyPath, currentBranch, repoIdentity, denyTool, isBuilderTarget, isMaintenance, loadFlow, loadState, patterns, run, verdictOf } from './lib.mjs';
+import { execFileSync } from 'node:child_process';
+import { UNKNOWN_CALLER, activeTask, callerOf, classifyPath, currentBranch, repoIdentity, denyTool, isBuilderTarget, isMaintenance, loadFlow, loadState, patterns, productTerms, run, verdictOf } from './lib.mjs';
 
 const WRAPPERS = new Set(['env', 'command', 'sudo', 'time', 'nohup', 'exec', 'builtin']);
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash']);
@@ -263,18 +264,53 @@ function fileTexts(words, cwd) {
   return texts;
 }
 
-function mentionPatterns(flow, dir) {
-  const builderRepo = classifyPath(dir).kind !== 'other';
-  const keys = builderRepo ? flow.git.mention_scope.builder_repo : flow.git.mention_scope.product_repos;
-  return keys.flatMap((key) => patterns(flow.git[key]));
+function termPattern(term) {
+  return new RegExp(`(?<![\\p{L}\\p{N}_])${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`, 'iu');
 }
 
-function findMention(flow, dir, texts) {
-  const list = mentionPatterns(flow, dir);
+function mentionChecks(flow, dir) {
+  const builderRepo = classifyPath(dir).kind !== 'other';
+  const keys = builderRepo ? flow.git.mention_scope.builder_repo : flow.git.mention_scope.product_repos;
+  return keys.flatMap((key) => {
+    if (key === 'product_terms') return productTerms().map((term) => ({ pattern: termPattern(term), term }));
+    return patterns(flow.git[key]).map((pattern) => ({ pattern, term: null }));
+  });
+}
+
+function findMention(flow, dir, texts, productOnly = false) {
+  const checks = mentionChecks(flow, dir).filter((check) => !productOnly || check.term);
   for (const body of texts) {
-    for (const pattern of list) if (pattern.test(body)) return pattern.source;
+    for (const check of checks) {
+      if (!check.pattern.test(body)) continue;
+      if (check.term) return `a product or run detail must never be written to the Builder repository (matched ${check.term}); keep it in runs/<task>/improvement-evidence.md`;
+      return `the harness or the model must never be mentioned (matched ${check.pattern.source})`;
+    }
   }
   return null;
+}
+
+function createdBranches(info) {
+  const { sub, args } = info;
+  const valueOf = (flags) => {
+    const index = args.findIndex((arg) => flags.includes(arg));
+    return index === -1 ? [] : [args[index + 1]].filter(Boolean);
+  };
+  if (sub === 'checkout') return valueOf(['-b', '-B', '--orphan']);
+  if (sub === 'switch') return valueOf(['-c', '-C', '--create', '--force-create', '--orphan']);
+  if (sub === 'worktree' && args[0] === 'add') return valueOf(['-b', '-B']);
+  if (sub === 'branch' && !args.some((arg) => /^(-[dDlrav]|--(delete|list|show-current|remotes|all|contains|merged|no-merged|points-at|set-upstream-to|unset-upstream))/.test(arg))) {
+    return args.filter((arg) => !arg.startsWith('-'));
+  }
+  return [];
+}
+
+function stagedAdditions(dir) {
+  try {
+    const diff = execFileSync('git', ['-C', dir, 'diff', '--cached', '--no-color', '--no-ext-diff', '-U0'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+    return diff.split('\n').filter((line) => line.startsWith('+') && !line.startsWith('+++')).map((line) => line.slice(1)).join('\n');
+  } catch {
+    return '';
+  }
 }
 
 function requirementMet(flow, state, requirement) {
@@ -311,7 +347,13 @@ function analyze(input, flow) {
       if (stagesSpecs(git, target)) return 'specs/ must never be staged';
       if (TEXT_SUBCOMMANDS.has(git.sub)) {
         const hit = findMention(flow, target, [...messageTexts(words), ...fileTexts(words, target), ...heredocBodies(command)]);
-        if (hit) return `the harness or the model must never be mentioned (matched ${hit})`;
+        if (hit) return hit;
+      }
+      const branchHit = findMention(flow, target, createdBranches(git), true);
+      if (branchHit) return branchHit;
+      if (git.sub === 'commit' && classifyPath(target).kind !== 'other') {
+        const diffHit = findMention(flow, target, [stagedAdditions(target)], true);
+        if (diffHit) return diffHit;
       }
       if (['commit', 'push'].includes(git.sub)) writes.push({ action: git.sub, target, git, provider: null, words });
       continue;
@@ -320,7 +362,7 @@ function analyze(input, flow) {
     if (isMerge(provider)) return 'merging a pull request is forbidden';
     if (isReady(provider)) return 'marking a pull request ready for review is forbidden';
     const hit = findMention(flow, cwd, [...messageTexts(words), ...fileTexts(words, cwd), ...heredocBodies(command)]);
-    if (hit) return `the harness or the model must never be mentioned (matched ${hit})`;
+    if (hit) return hit;
     if (provider.kind === 'pr' && ['create', 'edit', 'update'].includes(provider.sub)) {
       writes.push({ action: `pr ${provider.sub}`, target: cwd, git: null, provider, words });
     }
