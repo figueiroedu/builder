@@ -227,9 +227,22 @@ function messageTexts(words) {
   return texts;
 }
 
+function feedsGitOrProvider(command, index) {
+  const end = command.indexOf('\n', index);
+  const opener = command.slice(command.lastIndexOf('\n', index) + 1, end === -1 ? command.length : end).replace(/<<-?\s*(['"]?)[A-Za-z_]\w*\1/g, ' ');
+  return tokenize(opener).some((tokens) => {
+    let i = 0;
+    while (i < tokens.length && (/^[A-Za-z_]\w*=/.test(tokens[i]) || WRAPPERS.has(tokens[i]))) i += 1;
+    const words = tokens.slice(i);
+    return words.length > 0 && Boolean(gitInfo(words) || providerInfo(words));
+  });
+}
+
 function heredocBodies(command) {
   const bodies = [];
-  for (const match of command.matchAll(/<<-?\s*(['"]?)([A-Za-z_]\w*)\1[^\n]*\n([\s\S]*?)\n\s*\2\s*(\n|$)/g)) bodies.push(match[3]);
+  for (const match of command.matchAll(/<<-?\s*(['"]?)([A-Za-z_]\w*)\1[^\n]*\n([\s\S]*?)\n\s*\2\s*(\n|$)/g)) {
+    if (feedsGitOrProvider(command, match.index)) bodies.push(match[3]);
+  }
   return bodies;
 }
 

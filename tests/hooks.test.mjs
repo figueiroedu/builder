@@ -504,6 +504,14 @@ test('git: heredoc bodies that merely contain git text do not trigger the always
   assert.ok(!denied(hook(ctx, 'enforce-git', bash(ctx, 'root', command))));
 });
 
+test('git: the mention check reads only heredocs fed to the git or provider command', () => {
+  const ctx = fixture({ active: false });
+  const check = (command) => denied(hook(ctx, 'enforce-git', bash(ctx, 'root', command)));
+  assert.ok(!check("python3 - <<'EOF'\nprint('builder-result')\nEOF\ngh pr view 12 --json body"));
+  assert.ok(check("gh pr create --draft --body-file - <<'EOF'\nmade by the harness\nEOF"));
+  assert.ok(check("cat <<'EOF' | git commit -F -\nfix: x\n\nCo-Authored-By: Claude\nEOF"));
+});
+
 test('git: no active run allows ordinary commits and pushes', () => {
   const ctx = fixture({ active: false });
   assert.ok(!denied(hook(ctx, 'enforce-git', bash(ctx, 'root', 'git commit -m "docs: tidy"'))));
