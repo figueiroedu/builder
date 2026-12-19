@@ -31,3 +31,5 @@ A plain `claude` session in the Builder directory always runs the flow as Root. 
 - Write into `runs/` of an active task, or change a run's `state.json`.
 - Weaken or bypass a hook to get a change through; a hook change is a harness change like any other, made in the open and validated by the tests.
 - Mention the harness, the model or any assistant in commits or PRs of product repositories.
+- Write to the Builder repository (files, commit subjects and bodies, branch names, PR titles, descriptions and comments) anything that names or describes an organization, a product, a product repository, a task or run, a slice, a product's branch, file, ADR, framework, library or version, a link to a product's PR, or the user's words. A spec or a note it is given may carry run details; none of it reaches a commit, a branch name or a PR.
+- Take an example from a run. Examples written into agents, checklists, templates and documentation are invented and generic, even when a run inspired them and the names are removed.

@@ -11,10 +11,11 @@ Commits exist to make the code review easy. Each commit carries one responsibili
 
 The repository decides first. A workflow ADR (commits, branches) wins over everything in this skill, then the pattern of the latest merged PRs, then the existing history. If the repository defines its own format, types, scopes, language or task references, follow it.
 
-Two rules are never overridable, because the flow enforces them on every repository:
+These rules are never overridable, because the flow enforces them:
 
 - No attribution: no `Co-authored-by`, no "Generated with", no 🤖, no trailer that credits a tool.
 - No mention of the harness, the model, the agents or any assistant in a product repository (subject, body or footer).
+- In the Builder repository, no run detail: the body explains the harness behavior and the reason in general words, never a product, repository, task, run, slice, library, version, ADR number or the user's words.
 
 ## Workflow
 
