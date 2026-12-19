@@ -73,4 +73,5 @@ Applies when the plan's Context names a slice; for a single delivery the items p
 - [ ] The plan respects the repository ADRs.
 - [ ] Every architecture decision references an ADR or a pattern (PR or file), or, when it matters only to this task, states its reason in the technical outline.
 - [ ] Where no ADR covers a rule the project will keep for later tasks (a library choice, a pattern every feature follows), a draft ADR was asked in the question round and approved by the user, and its full text is in the plan's Draft ADRs section.
+- [ ] Every new dependency names its exact version and the evidence that it installs against the repository's installed versions (command and result), and the framework or an existing library does not already provide the capability.
 - [ ] Build, test and lint commands are identified from the ADRs (or, when the user chose to proceed without ADRs, from the repository's scripts, named as such).
