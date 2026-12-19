@@ -392,6 +392,18 @@ test('leader result: report delivered through SubagentHandback is found in the t
   assert.equal(readState(ctx).stages.reviewer.verdict, 'approved');
 });
 
+test('leader result: the full hand-back is saved in the run under the leader and its round', () => {
+  const ctx = fixture({ state: { plan_approved: true, stages: { ...approved(...PLAN, 'engineer'), reviewer: { verdict: null, rounds: 2, rejections: 0 } } } });
+  const transcript = path.join(ctx.org, 'agent.jsonl');
+  const text = `## Verdict\n\nFull report.\n\n${resultText('reviewer')}`;
+  const entry = { type: 'assistant', message: { content: [{ type: 'tool_use', name: 'SubagentHandback', input: { message: text } }] } };
+  fs.writeFileSync(transcript, `${JSON.stringify(entry)}\n`);
+  hook(ctx, 'enforce-leader-result', { ...stop('reviewer', 'handed back'), agent_transcript_path: transcript });
+  const file = path.join(ctx.builder, 'runs', TASK, 'results', 'reviewer-round-2.md');
+  assert.equal(fs.readFileSync(file, 'utf8'), text.trimEnd() + '\n');
+  assert.equal(events(ctx).find((e) => e.event === 'leader_result').saved, path.join('results', 'reviewer-round-2.md'));
+});
+
 test('git: commit before tester approval is denied, allowed after', () => {
   const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer', 'reviewer', 'security-auditor') } });
   const commit = bash(ctx, 'committer', 'git commit -m "feat: add endpoint"');

@@ -223,6 +223,18 @@ function recordedIn(task, agentId) {
   });
 }
 
+export function saveResult(task, name, text) {
+  try {
+    const dir = path.join(runDir(task), 'results');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, `${name.replace(/[^A-Za-z0-9._-]/g, '-')}.md`);
+    fs.writeFileSync(file, `${text.trimEnd()}\n`);
+    return path.relative(runDir(task), file);
+  } catch {
+    return null;
+  }
+}
+
 export function resultRecorded(task, agentId) {
   if (!agentId) return false;
   return familyRuns(task).some((run) => recordedIn(run, agentId));
