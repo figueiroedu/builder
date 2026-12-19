@@ -40,6 +40,7 @@ Applies when the plan's Context names a slice; for a single delivery the items p
 - [ ] No vague terms (for example "improve", "fast", "adequate", "if necessary").
 - [ ] No missing number or limit the product needs: a value the user sees, or one the task, an ADR or the user states (for example how long a sign-in link lasts). Any other value (an internal timeout, a page size, a format) follows the repository pattern and is the Engineer's decision, not an ambiguity.
 - [ ] Error behavior is defined for every flow.
+- [ ] A flow that can end in more than two ways has one outcome table (plan template, Constraints), and the criteria, constraints and scenarios cite its rows instead of restating the cases in their own words.
 - [ ] It is clear who uses each feature and with which permission.
 - [ ] Every assumption was turned into a question and answered.
 

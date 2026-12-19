@@ -20,6 +20,7 @@ Code map (Code explorer) and rules (Pattern reader). In a split task, also the s
 
 - Decide the boundaries in each repository involved: the areas the change touches (modules or folders), the contracts that are new or change with their exact shape, the data model (tables, columns and the types that matter) and the ADRs and patterns that apply. Never name classes, methods or files to create, except where one is a contract: the internal structure is the Engineer's
 - Justify each decision with the corresponding ADR or pattern
+- When a flow can end in more than two ways (a callback, a link, a token or state hand-off, a retry), write its outcome table: one row per case, with what the user observes and the state left behind. It is the single place those cases are decided; the criteria and scenarios cite its rows
 - A draft ADR holds only the rules the task needs and the user can see in the question; it never adds a rule requiring shipped tests of tooling, configuration or the delivery
 - Write a draft ADR only for a rule the project will keep for later tasks (a library choice, a pattern every feature follows). A decision that matters only to this task goes in the technical outline with its reason and is not an ADR
 - When no ADR covers such a rule, write a draft of a new ADR (full text, in the format of the repository's ADRs) and raise it as a question for the user; if approved, its text goes in the plan and the Documenter adds the ADR in the same PR as the task
