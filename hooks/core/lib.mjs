@@ -198,8 +198,15 @@ export function appendEvent(task, event) {
   }
 }
 
-export function resultRecorded(task, agentId) {
-  if (!agentId) return false;
+function familyRuns(task) {
+  const state = loadState(task);
+  const parent = TASK_ID.test(state.parent || '') ? state.parent : null;
+  const top = parent ? loadState(parent) : state;
+  const runs = [parent || task, ...(top.slices || []).map((slice) => slice?.run).filter((run) => TASK_ID.test(run || ''))];
+  return [...new Set([task, ...runs])];
+}
+
+function recordedIn(task, agentId) {
   let lines;
   try {
     lines = fs.readFileSync(path.join(runDir(task), 'events.jsonl'), 'utf8').split('\n').filter(Boolean);
@@ -214,6 +221,11 @@ export function resultRecorded(task, agentId) {
       return false;
     }
   });
+}
+
+export function resultRecorded(task, agentId) {
+  if (!agentId) return false;
+  return familyRuns(task).some((run) => recordedIn(run, agentId));
 }
 
 export function runningChildren(task, names, ownerId) {

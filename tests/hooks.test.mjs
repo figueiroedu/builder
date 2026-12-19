@@ -897,6 +897,19 @@ test('slices: a returned slice left out of the parent slices dispatches no stage
   }
 });
 
+test('slices: a late stop of an earlier slice leader is not recorded in the next slice', () => {
+  const ctx = splitFixture();
+  activate(ctx, SLICES[0].run);
+  hook(ctx, 'enforce-leader-result', stop('task-finisher', resultText('task-finisher'), 'tf1'));
+  activate(ctx, SLICES[1].run);
+  assert.equal(hook(ctx, 'enforce-leader-result', stop('task-finisher', resultText('task-finisher'), 'tf1')).json, null);
+  const next = JSON.parse(fs.readFileSync(path.join(ctx.builder, 'runs', SLICES[1].run, 'state.json'), 'utf8'));
+  assert.equal(next.stages['task-finisher'], undefined);
+  hook(ctx, 'enforce-leader-result', stop('task-finisher', resultText('task-finisher'), 'tf2'));
+  const own = JSON.parse(fs.readFileSync(path.join(ctx.builder, 'runs', SLICES[1].run, 'state.json'), 'utf8'));
+  assert.equal(own.stages['task-finisher'].verdict, 'approved');
+});
+
 test('slices: a slice run never calls the harness improver', () => {
   const ctx = splitFixture();
   writeRun(ctx, SLICES[0].run, { parent: TASK, slice: '01-a', stages: FINISHED, report_written: true });
