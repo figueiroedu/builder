@@ -1431,7 +1431,7 @@ Support agent, outside the main flow: evolves the harness from the executions an
 
 **Deliverable:**
 
-A PR on the builder repository with the improvement proposal and the evidence (which runs and which corrections motivated the change). With no improvement to propose, it only records the analysis in the task's report.
+A PR on the builder repository with the improvement proposal and the reason for each change in harness terms; the evidence stays in `builder/runs/<task>/improvement-evidence.md`. With no improvement to propose, it only records the analysis in the task's report.
 
 **Executors:**
 
@@ -1440,7 +1440,7 @@ None: it works alone, outside the hierarchy of Leaders and Executors
 **May:**
 - Read the whole history of builder/runs and the PRs of the builder repository
 - Suggest adjustments to agents, checklists and the harness flow
-- Suggest ADRs for the product repositories, within the proposal
+- Suggest ADRs for the product repositories, in `builder/runs/<task>/adr-suggestions.md`, never in the PR
 
 **May not:**
 - Change agents, ADRs, the flow or code directly: everything goes through the user before it goes in
@@ -1548,18 +1548,19 @@ The history of builder/runs (records and reports). Runs at the end of each task,
 **Must do:**
 - Read the user's corrections and the skips and deviations in the reports
 - Classify each correction by cause: a rule was missing in the repository (suggests an ADR), the harness failed (suggests an adjustment to an agent, a checklist or the flow), or an isolated case (only records it)
-- Open the proposal as a PR on the builder repository, with the evidence: which runs and which corrections motivated the change
+- Open the proposal as a PR on the builder repository, with the reason for each change in harness terms; the evidence stays in `builder/runs/<task>/improvement-evidence.md`
 - Read the refused PRs and the reason, so it does not suggest the same thing again
 - After an improvement goes in, check whether the correction stopped appearing
-- Track across tasks: first-round approvals per gate, rounds per stage, skips per executor and how many times the user stepped in
+- Track across tasks: first-round approvals per gate, rounds per stage, skips per executor and how many times the user stepped in; these numbers go in the evidence file, not in the PR
+- Write nothing to the builder repository (files, commits, branch names, PR titles, descriptions and comments) that names or describes an organization, a product, a product repository, a task or run, a slice, a product's branch, file, ADR, framework, library or version, a link to a product's PR, or the user's words
 
 **Never does:**
 - Change agents, ADRs, the flow or code directly: everything goes through the user before it goes in
-- Open a PR on the product repositories: an ADR suggestion goes in the proposal and enters the repository through the normal flow
+- Open a PR on the product repositories: an ADR suggestion goes in `builder/runs/<task>/adr-suggestions.md` and enters the repository through the normal flow
 
 **Deliverable:**
 
-A PR on the builder repository with the proposal and the evidence.
+A PR on the builder repository with the proposal in harness terms, and the evidence in `builder/runs/<task>/improvement-evidence.md`.
 
 **Tools:**
 

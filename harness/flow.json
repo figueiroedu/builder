@@ -612,7 +612,9 @@
     ],
     "harness-improver": [
       "<builder worktree>",
-      "runs/*/report.md"
+      "runs/*/report.md",
+      "runs/*/improvement-evidence.md",
+      "runs/*/adr-suggestions.md"
     ],
     "test-executor": [
       "specs/<task>/evidence/ (through Bash)"

@@ -155,7 +155,7 @@ Pause for:
 An **end** closes the run: the PRs are open (draft, one per repository), or the user decided to stop a blocked run. A slice run ends with its `report.md` only and the flow goes on to the next slice (Slices); the parent run ends after the last slice. For a single delivery or the parent run, in this order:
 
 1. Write `runs/<task>/report.md`, then set `report_written` true. List the worktrees and baseline worktrees of the run, so the user can remove them after the merge.
-2. Call the `harness-improver` with the job described in the job contract.
+2. Call the `harness-improver` with the job described in the job contract. Show the user the PR link it returns together with the path of its `improvement-evidence.md` (and of `adr-suggestions.md` when written), where the run evidence stays.
 3. Close the run: empty `runs/.active`.
 
 Never stop with an active run that is missing a verdict on a stage, the `report.md` or the call to the Harness improver, unless the run is paused (`awaiting_user` true).

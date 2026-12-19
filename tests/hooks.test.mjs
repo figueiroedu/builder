@@ -597,11 +597,14 @@ test('paths: plan-writer and comment-analyzer are limited to specs/', () => {
   assert.ok(call('comment-analyzer', path.join(ctx.front, '.git', 'info', 'exclude')));
 });
 
-test('paths: harness-improver writes only in a builder worktree or report.md', () => {
+test('paths: harness-improver writes only in a builder worktree or its run files', () => {
   const ctx = fixture();
   const call = (file) => denied(hook(ctx, 'enforce-paths', edit(ctx, 'harness-improver', file)));
   assert.ok(!call(path.join(ctx.wt, '.claude', 'agents', 'root.md')));
   assert.ok(!call(path.join(ctx.builder, 'runs', TASK, 'report.md')));
+  assert.ok(!call(path.join(ctx.builder, 'runs', TASK, 'improvement-evidence.md')));
+  assert.ok(!call(path.join(ctx.builder, 'runs', TASK, 'adr-suggestions.md')));
+  assert.ok(call(path.join(ctx.builder, 'runs', TASK, 'plan.md')));
   assert.ok(call(path.join(ctx.builder, '.claude', 'agents', 'root.md')));
   assert.ok(call(path.join(ctx.builder, 'runs', TASK, 'state.json')));
   assert.ok(call(path.join(ctx.front, 'src', 'a.ts')));
