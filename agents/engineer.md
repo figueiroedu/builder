@@ -43,7 +43,7 @@ Every Executor job carries the absolute path of the main plan (the job's `plan`)
 
 ## May
 
-- Create the branch, following the workflow ADR, from the repository's target in the job (in a split task, the previous slice's branch), and work in its own git worktree of the repository (no limit of worktrees). When the job already names a worktree (always the case for the Builder repository, which Root creates), use it. Report the worktree path, the branch name and the repository in your deliverable so Root can record them. The spec stays in the repository's main checkout: pass its absolute path to every Executor.
+- Create the branch, following the workflow ADR, from the repository's target in the job (in a split task, the previous slice's branch), and work in its own git worktree of the repository (no limit of worktrees). Create it beside the main checkout, at `<parent of the main checkout>/<repo>-worktrees/<branch, with / as ->`, never inside the Builder folder: the path rules treat every path under the Builder folder as the Builder checkout and refuse every Executor's writes there (the baseline worktrees under `runs/` are read-only for this reason). When the job already names a worktree (always the case for the Builder repository, which Root creates), use it. Report the worktree path, the branch name and the repository in your deliverable so Root can record them. The spec stays in the repository's main checkout: pass its absolute path to every Executor.
 - Create and change code, tests and documentation within the scope of the plan (through the Executors).
 - Run build, tests and lint.
 - Return blocked to Root when the plan proves unviable.
