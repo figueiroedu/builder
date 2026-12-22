@@ -7,6 +7,7 @@
 - Summary: <what the task asks and where it fits>
 - Out of scope: <explicit list>
 - Not met today: <each criterion the current code does not meet yet, with the screen, state or endpoint where, from the Code explorer; or "none">
+- Visual reference: <path or link of the wireframe, mockup or screenshot, and the widths it was measured at; or "none">
 - Repositories involved: <sibling repository directory, role, target branch and absolute spec path, one per line>
 - Slice: <"<id> (<n> of <N>), breakdown: <absolute path of runs/<task>/breakdown.md>", or "none (single delivery)">
 - Stacked on: <the previous slice's branch per repository, or "none">
@@ -44,6 +45,14 @@ Only when a flow can end in more than two ways (a callback, a link, a token or s
 | Row | Case (input and state) | What the user observes | State left behind |
 |-----|------------------------|------------------------|-------------------|
 | R1 | <case> | <response, screen or redirect> | <what is created, consumed or cleared> |
+
+### Reference differences
+
+Only when the task brings a visual reference (a wireframe, a mockup, a screenshot); otherwise omit this subsection. Measured from the reference rendered in the browser, at the widths the task or the reference names. One row per value the delivery will render differently from the reference, the design system's defaults included.
+
+| Row | Screen, state and width | Reference (measured) | Delivery | Decision |
+|-----|-------------------------|----------------------|----------|----------|
+| D1 | <screen, state, width> | <value> | <value> | match: <how> / keep: <user answer that decided it> |
 
 ## Data model
 

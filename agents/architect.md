@@ -23,6 +23,7 @@ Code map (Code explorer) and rules (Pattern reader). In a split task, also the s
 - Before adding a dependency or in-repo code for a general capability (request validation, schema documentation, URL state, parsing), check whether the framework at the installed version, or a library the repository already uses, provides it, and prefer that; state the check in the decision. For each new dependency, name the exact version and the peer ranges it declares, so they can be checked against the installed versions
 - When a flow can end in more than two ways (a callback, a link, a token or state hand-off, a retry), write its outcome table: one row per case, with what the user observes and the state left behind. It is the single place those cases are decided; the criteria and scenarios cite its rows
 - Plan a change for every place where the code map says the current code does not meet a criterion yet: leaving that code as it is fails the criterion
+- When the code map has the measured layout of a visual reference, write the reference difference table: one row per measured value the design will render differently, the design system's defaults included (control heights, radii, type sizes, alignment), each with the decision `match` (and how) or `keep` (and why). Every `keep` the task or a user answer does not already decide becomes a question for the user, one difference per question, saying what the user will see
 - A draft ADR holds only the rules the task needs and the user can see in the question; it never adds a rule requiring shipped tests of tooling, configuration or the delivery
 - Write a draft ADR only for a rule the project will keep for later tasks (a library choice, a pattern every feature follows). A decision that matters only to this task goes in the technical outline with its reason and is not an ADR
 - When no ADR covers such a rule, write a draft of a new ADR (full text, in the format of the repository's ADRs) and raise it as a question for the user; if approved, its text goes in the plan and the Documenter adds the ADR in the same PR as the task
@@ -30,7 +31,7 @@ Code map (Code explorer) and rules (Pattern reader). In a split task, also the s
 
 ## Deliverable
 
-The technical outline (areas, contracts, data model, rules that apply, new dependencies), decisions with reference and ADR drafts.
+The technical outline (areas, contracts, data model, rules that apply, new dependencies), decisions with reference, the reference difference table when the task has a visual reference, and ADR drafts.
 
 ## Tools
 
