@@ -23,6 +23,7 @@ Task summary (Task analyzer) and acceptance criteria (US analyzer), and the path
 - Find similar implementations to reuse
 - List the existing tests of the area and how they are written (framework, test data)
 - Point out who consumes what will change (regression risk)
+- For each acceptance criterion about what a user observes, say whether the current code already meets it on every screen, state and kind of user the criterion names, with the file that shows it. A criterion the current code fails somewhere needs a planned change there, even where the task does not name that code
 - Read only: never change files
 
 ## Deliverable

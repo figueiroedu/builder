@@ -6,6 +6,7 @@
 - Epic: <link and one-line objective, or "none">
 - Summary: <what the task asks and where it fits>
 - Out of scope: <explicit list>
+- Not met today: <each criterion the current code does not meet yet, with the screen, state or endpoint where, from the Code explorer; or "none">
 - Repositories involved: <sibling repository directory, role, target branch and absolute spec path, one per line>
 - Slice: <"<id> (<n> of <N>), breakdown: <absolute path of runs/<task>/breakdown.md>", or "none (single delivery)">
 - Stacked on: <the previous slice's branch per repository, or "none">

@@ -53,6 +53,7 @@ Applies when the plan's Context names a slice; for a single delivery the items p
 - [ ] Every criterion is verifiable by a test or a command, with the expected result stated.
 - [ ] No criterion depends on judgment (for example "nice screen", or "good performance" without a number).
 - [ ] Every criterion has a validator (test-runner, test-executor or task-validator) and an expected evidence.
+- [ ] Every place the Context lists under "Not met today" (the current code does not meet a criterion there yet) has a planned change in the plan or the spec.
 
 ## Test scenarios (Test scenario validator)
 
