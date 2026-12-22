@@ -15,3 +15,7 @@ Deviations: none
   or: <deviation>
 
 You stepped in: <moment, for example plan approval>
+
+Left to you: none
+  or: <follow-up task to create: project, title and text>
+  or: <attachment to add to a pull request: file paths>

@@ -154,7 +154,7 @@ Pause for:
 
 An **end** closes the run: the PRs are open (draft, one per repository), or the user decided to stop a blocked run. A slice run ends with its `report.md` only and the flow goes on to the next slice (Slices); the parent run ends after the last slice. For a single delivery or the parent run, in this order:
 
-1. Write `runs/<task>/report.md`, then set `report_written` true. List the worktrees and baseline worktrees of the run, so the user can remove them after the merge.
+1. Write `runs/<task>/report.md`, then set `report_written` true. List the worktrees and baseline worktrees of the run, so the user can remove them after the merge. Under "Left to you", list everything the flow could not do itself, each ready to act on: a follow-up task the user asked for that the flow could not create (no write access to the task manager), with its project, title and text; an attachment the provider's CLI cannot add to a pull request, with the file paths. During the run, record each such request in `log.md` when the user makes it.
 2. Call the `harness-improver` with the job described in the job contract. Show the user the PR link it returns together with the path of its `improvement-evidence.md` (and of `adr-suggestions.md` when written), where the run evidence stays.
 3. Close the run: empty `runs/.active`.
 
@@ -173,4 +173,5 @@ Skips: Accessibility validator
   (no screen changed)
 Deviations: none
 You stepped in: plan approval
+Left to you: none
 ```
