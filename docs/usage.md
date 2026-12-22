@@ -131,13 +131,14 @@ The hooks enforce the flow during a run:
 - the graph: who may call whom, and stage gates;
 - the git rules: no rebase, no force push, no merge, no ready-for-review, no staging `specs/`, no attribution or harness mention in messages, no push to the target branch;
 - path limits per agent;
+- edit-tools only for the writing Executors (`shell_writes` in `harness/flow.json`): their in-place edits, redirections, `tee` and scripts that write files are refused unless the target is a temporary file outside any repository;
 - the Leader result block;
 - the Root stop guard;
 - the run log.
 
 `enforce-git` and `enforce-graph` fail closed: if they crash during an active run, the action is blocked and logged.
 
-Writes made through Bash are not path-guarded. Codex and Cursor do not say which agent made a tool call. There the rules that depend on the caller are not enforced: who may touch git, who may write specs, which Leader may call which Executor. Everything else still holds.
+Writes made through Bash are not path-guarded; for the writing Executors they are refused instead, from a reading of the command that catches the usual forms, not every possible one. Codex and Cursor do not say which agent made a tool call. There the rules that depend on the caller are not enforced: who may touch git, who may write specs, which Leader may call which Executor. Everything else still holds.
 
 The hooks are wired in `.claude/settings.json` (`hooks`), `.cursor/hooks.json` and `.codex/hooks.json` (Codex runs them in trusted projects). Outside an active run most guards stay silent; the always-forbidden git rules hold everywhere.
 
