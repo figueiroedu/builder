@@ -598,6 +598,23 @@
       ]
     }
   },
+  "shell_writes": {
+    "refused_for": [
+      "test-writer",
+      "coder",
+      "coder-simplifier",
+      "documenter"
+    ],
+    "allowed_dirs": [
+      "<os temp dir>",
+      "/tmp",
+      "/private/tmp",
+      "/var/folders",
+      "/private/var/folders",
+      "/dev"
+    ],
+    "note": "These Executors create and change files only with Write and Edit, which the path rules see. enforce-git refuses their in-place edits (sed -i, perl -i), redirections and tee to a file, and inline or temporary scripts that write files, unless the target is a temporary file."
+  },
   "paths": {
     "root": [
       "runs/"
