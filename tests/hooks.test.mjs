@@ -582,23 +582,6 @@ test('git: a commit in the builder repository refuses staged lines that name a p
   assert.ok(check());
 });
 
-test('git: a commit that carries a copy of an evidence file is refused on any branch', () => {
-  const ctx = fixture({ active: false });
-  const repo = path.join(ctx.org, 'repo-web');
-  spawnSync('git', ['init', '-q', repo]);
-  fs.mkdirSync(path.join(repo, 'specs', 'PROJ-1', 'evidence'), { recursive: true });
-  fs.writeFileSync(path.join(repo, 'specs', 'PROJ-1', 'evidence', 'state-1.png'), 'png bytes of a screenshot');
-  fs.mkdirSync(path.join(repo, 'docs'), { recursive: true });
-  fs.writeFileSync(path.join(repo, 'docs', 'logo.png'), 'png bytes of a logo');
-  spawnSync('git', ['-C', repo, 'add', 'docs/logo.png']);
-  const check = () => denied(hook(ctx, 'enforce-git', bash(ctx, 'committer', 'git commit -m "docs: add the logo"', repo)));
-  assert.ok(!check());
-  spawnSync('git', ['-C', repo, 'checkout', '-q', '-b', 'side']);
-  fs.copyFileSync(path.join(repo, 'specs', 'PROJ-1', 'evidence', 'state-1.png'), path.join(repo, 'docs', 'shot.png'));
-  spawnSync('git', ['-C', repo, 'add', 'docs/shot.png']);
-  assert.ok(check());
-});
-
 test('git: no active run allows ordinary commits and pushes', () => {
   const ctx = fixture({ active: false });
   assert.ok(!denied(hook(ctx, 'enforce-git', bash(ctx, 'root', 'git commit -m "docs: tidy"'))));

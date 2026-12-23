@@ -191,52 +191,6 @@ function stagesSpecs(info, cwd) {
   });
 }
 
-function evidenceFiles(root) {
-  const specs = path.join(root, 'specs');
-  const found = [];
-  const walk = (dir, inEvidence, depth) => {
-    if (depth > 8 || found.length > 5000) return;
-    let entries = [];
-    try {
-      entries = fs.readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full, inEvidence || entry.name === 'evidence', depth + 1);
-      else if (entry.isFile() && inEvidence) found.push(full);
-    }
-  };
-  if (fs.existsSync(specs)) walk(specs, false, 0);
-  return found;
-}
-
-function stagedEvidence(dir) {
-  const identity = fs.existsSync(dir) ? repoIdentity(dir) : null;
-  if (!identity) return null;
-  const files = evidenceFiles(identity.root);
-  if (!files.length) return null;
-  const git = (args, input) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', input, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
-  try {
-    const staged = git(['diff', '--cached', '--raw', '--no-abbrev', '--diff-filter=ACMR', '-z']).split('\0');
-    const blobs = new Map();
-    for (let i = 0; i + 1 < staged.length; i += 1) {
-      const meta = staged[i].match(/^:\d+ \d+ [0-9a-f]+ ([0-9a-f]+) ([ACMR])\d*$/);
-      if (!meta) continue;
-      const file = meta[2] === 'C' || meta[2] === 'R' ? staged[i + 2] : staged[i + 1];
-      blobs.set(meta[1], file);
-      i += meta[2] === 'C' || meta[2] === 'R' ? 2 : 1;
-    }
-    if (!blobs.size) return null;
-    const hashes = git(['hash-object', '--stdin-paths'], files.join('\n') + '\n').trim().split('\n');
-    for (const hash of hashes) if (blobs.has(hash)) return blobs.get(hash);
-  } catch {
-    return null;
-  }
-  return null;
-}
-
 function pushesProtected(info, extra = []) {
   const blocked = new Set([...PROTECTED_BRANCHES, ...extra]);
   return info.args.some((arg) => {
@@ -539,10 +493,6 @@ function analyze(input, flow) {
       }
       const branchHit = findMention(flow, target, createdBranches(git), true);
       if (branchHit) return branchHit;
-      if (git.sub === 'commit') {
-        const evidence = stagedEvidence(target);
-        if (evidence) return `evidence files are never committed to any branch (${evidence} is a copy of a file under specs/<task>/evidence/); attach them to the pull request through the browser with the pr-evidence skill`;
-      }
       if (git.sub === 'commit' && classifyPath(target).kind !== 'other') {
         const diffHit = findMention(flow, target, [stagedAdditions(target)], true);
         if (diffHit) return diffHit;
