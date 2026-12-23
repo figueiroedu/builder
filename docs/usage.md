@@ -64,6 +64,7 @@ You are asked only when the flow cannot decide for you:
 - a real secret found in the change (you must revoke it);
 - a new comment on the task that changes what was agreed;
 - a doubt while resolving conflicts with the target branch;
+- the browser could not attach the evidence to the pull request (Claude in Chrome not connected, or not signed in to the provider): connect it and say it is ready, or choose to leave the evidence off;
 - a review loop that stopped making progress: the same finding came back after 2 fix attempts, or a stage rejected 8 times since you last entered (each prompt or answer of yours resets both). A rejection with new findings never calls you;
 - the plan's open points: from the third round of a planning cycle on (a cycle restarts when you refuse the plan or it proves unviable), the Plan Analyzer stops rejecting and lists what is still open, and you decide on each while approving the plan.
 
