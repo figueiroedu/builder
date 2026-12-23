@@ -30,6 +30,12 @@ Prompts during the flow, rejected plans, answers to blocks and accepted PR comme
 
 - <timestamp> - <type> - <correction>
 
+## Left to the user
+
+Requests the flow cannot carry out itself, recorded when the user makes them (a follow-up task with no write access to the task manager, evidence that did not reach a pull request).
+
+- <timestamp> - <what is left, with everything needed to do it>, or "none"
+
 ## Deviations
 
 - <deviation, or "none">

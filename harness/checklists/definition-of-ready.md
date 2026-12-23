@@ -41,6 +41,7 @@ Applies when the plan's Context names a slice; for a single delivery the items p
 - [ ] No missing number or limit the product needs: a value the user sees, or one the task, an ADR or the user states (for example how long a sign-in link lasts). Any other value (an internal timeout, a page size, a format) follows the repository pattern and is the Engineer's decision, not an ambiguity.
 - [ ] Error behavior is defined for every flow.
 - [ ] A flow that can end in more than two ways has one outcome table (plan template, Constraints), and the criteria, constraints and scenarios cite its rows instead of restating the cases in their own words.
+- [ ] When the task brings a visual reference, the plan has its Reference differences table (plan template, Constraints), measured from the rendered reference, and every `keep` row cites the task or the user answer that decided it.
 - [ ] It is clear who uses each feature and with which permission.
 - [ ] Every assumption was turned into a question and answered.
 
@@ -53,6 +54,7 @@ Applies when the plan's Context names a slice; for a single delivery the items p
 - [ ] Every criterion is verifiable by a test or a command, with the expected result stated.
 - [ ] No criterion depends on judgment (for example "nice screen", or "good performance" without a number).
 - [ ] Every criterion has a validator (test-runner, test-executor or task-validator) and an expected evidence.
+- [ ] Every place the Context lists under "Not met today" (the current code does not meet a criterion there yet) has a planned change in the plan or the spec.
 
 ## Test scenarios (Test scenario validator)
 

@@ -25,6 +25,7 @@ The main plan (acceptance criteria and delivery validation).
 - For each criterion, describe how it would be proven: which test or command runs and which result is expected
 - Mark as failing a criterion that depends on judgment ("nice screen", "good performance" without a number)
 - Check that each criterion has a validator (test-runner, test-executor or task-validator) and an expected evidence
+- Check that every place the plan's Context lists under "Not met today" has a planned change in the plan or the spec
 
 ## Deliverable
 

@@ -512,6 +512,41 @@ test('git: the mention check reads only heredocs fed to the git or provider comm
   assert.ok(check("cat <<'EOF' | git commit -F -\nfix: x\n\nCo-Authored-By: Claude\nEOF"));
 });
 
+test('git: the writing executors change files only with Write and Edit', () => {
+  const ctx = fixture();
+  const tmp = fs.realpathSync(os.tmpdir());
+  const check = (command, caller = 'coder') => denied(hook(ctx, 'enforce-git', bash(ctx, caller, command)));
+  for (const caller of ['test-writer', 'coder', 'coder-simplifier', 'documenter']) {
+    assert.ok(check("sed -i '' 's/a/b/' src/app.ts", caller), caller);
+  }
+  assert.ok(check('sed -i.bak -e s/a/b/ src/app.ts'));
+  assert.ok(check('perl -pi -e s/a/b/ src/app.ts'));
+  assert.ok(check('echo x > src/app.ts'));
+  assert.ok(check('printf x >> README.md'));
+  assert.ok(check("cat > src/new.ts <<'EOF'\nexport const a = 1;\nEOF"));
+  assert.ok(check('echo x | tee src/app.ts'));
+  assert.ok(check("python3 - <<'EOF'\np='src/app.ts'\ns=open(p).read()\nopen(p,'w').write(s)\nEOF"));
+  assert.ok(check(`node -e "require('fs').writeFileSync('src/a.ts','x')"`));
+  assert.ok(check(`bash -c "sed -i s/a/b/ src/app.ts"`));
+  const script = path.join(tmp, `builder-hooks-script-${process.pid}.sh`);
+  fs.writeFileSync(script, "sed -i '' s/a/b/ src/app.ts\n");
+  assert.ok(check(`bash ${script}`));
+  fs.rmSync(script);
+  assert.ok(!check('npm test 2>&1 | tail -20'));
+  assert.ok(!check('npx eslint src/app.ts > /dev/null 2>&1'));
+  assert.ok(!check(`npm test > ${tmp}/out.txt 2>&1`));
+  assert.ok(!check(`S=${tmp}; npm test > $S/out.log 2>&1`));
+  assert.ok(check('S=src; echo x > $S/app.ts'));
+  assert.ok(!check("sed -n '1,20p' src/app.ts"));
+  assert.ok(!check("python3 - <<'EOF'\nprint(open('src/app.ts').read().count('x'))\nEOF"));
+  assert.ok(!check('node -e "console.log(1 > 0)"'));
+  assert.ok(!check('npx prettier --write src/app.ts'));
+  assert.ok(!check('git mv src/a.ts src/b.ts'));
+  assert.ok(!check('rm src/old.ts'));
+  assert.ok(!check('echo x > src/app.ts', 'test-executor'));
+  assert.ok(!check('echo x > src/app.ts', 'root'));
+});
+
 test('git: the builder repository refuses product and run details', () => {
   const ctx = fixture({ active: false });
   const product = path.join(ctx.org, 'acme-shop');

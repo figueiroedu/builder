@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { UNKNOWN_CALLER, activeTask, callerOf, classifyPath, currentBranch, repoIdentity, denyTool, isBuilderTarget, isMaintenance, loadFlow, loadState, patterns, productTerms, run, verdictOf } from './lib.mjs';
@@ -321,9 +322,150 @@ function requirementMet(flow, state, requirement) {
   return false;
 }
 
+const INTERPRETER = /^(python[\d.]*|node|nodejs|perl|ruby|bun|deno)$/;
+const CODE_FLAGS = new Set(['-c', '-e', '-E', '--eval', '-p', '--print']);
+const WRITE_CODE = /\bopen\s*\([^)]*,\s*(mode\s*=\s*)?['"][^'"]*[wax+]|\.write_(text|bytes)\s*\(|\b(write|append)File(Sync)?\s*\(|\bcreateWriteStream\s*\(|\bos\.(replace|rename)\s*\(|\bshutil\.(copy\w*|move)\s*\(|\bFile\.write\s*\(/;
+const MAX_SCRIPT = 256 * 1024;
+
+function allowedDirs(flow) {
+  return (flow.shell_writes?.allowed_dirs || []).map((dir) => (dir === '<os temp dir>' ? os.tmpdir() : dir));
+}
+
+function isTemporary(flow, cwd, target) {
+  const abs = path.resolve(cwd, target);
+  const inside = allowedDirs(flow).some((dir) => abs === dir || abs.startsWith(dir.endsWith(path.sep) ? dir : dir + path.sep));
+  if (!inside || abs.startsWith(`/dev${path.sep}`)) return inside;
+  return !repoIdentity(path.dirname(abs));
+}
+
+function redirectTargets(command) {
+  const targets = [];
+  let quote = null;
+  for (let i = 0; i < command.length; i += 1) {
+    const c = command[i];
+    if (quote) {
+      if (c === quote) quote = null;
+      else if (quote === '"' && c === '\\') i += 1;
+      continue;
+    }
+    if (c === "'" || c === '"') {
+      quote = c;
+      continue;
+    }
+    if (c === '\\') {
+      i += 1;
+      continue;
+    }
+    if (c !== '>' || command[i - 1] === '<' || command[i - 1] === '=') continue;
+    let j = i + 1;
+    if (command[j] === '>' || command[j] === '|') j += 1;
+    if (command[j] === '&' || command[j] === '(') continue;
+    while (command[j] === ' ' || command[j] === '\t') j += 1;
+    let word = '';
+    let inner = null;
+    while (j < command.length) {
+      const d = command[j];
+      if (inner) {
+        if (d === inner) inner = null;
+        else word += d;
+      } else if (d === "'" || d === '"') {
+        inner = d;
+      } else if (/[\s;&|<>()]/.test(d)) {
+        break;
+      } else {
+        word += d;
+      }
+      j += 1;
+    }
+    if (word) targets.push(word);
+    i = j - 1;
+  }
+  return targets;
+}
+
+function heredocsWithOpener(command) {
+  const found = [];
+  for (const match of command.matchAll(/<<-?\s*(['"]?)([A-Za-z_]\w*)\1/g)) {
+    const end = command.indexOf('\n', match.index);
+    if (end === -1) continue;
+    const opener = command.slice(command.lastIndexOf('\n', match.index) + 1, end).replace(/<<-?\s*(['"]?)[A-Za-z_]\w*\1/g, ' ');
+    const lines = command.slice(end + 1).split('\n');
+    const close = lines.findIndex((line) => line.trim() === match[2]);
+    found.push({ opener, body: (close === -1 ? lines : lines.slice(0, close)).join('\n') });
+  }
+  return found;
+}
+
+function readScript(flow, cwd, file) {
+  if (!file || !isTemporary(flow, cwd, file)) return null;
+  try {
+    const abs = path.resolve(cwd, file);
+    if (fs.statSync(abs).size > MAX_SCRIPT) return null;
+    return fs.readFileSync(abs, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+function shellWriteProblem(flow, command, cwd, depth = 0) {
+  if (depth > 3) return null;
+  const stripped = stripHeredocs(command);
+  const vars = { TMPDIR: os.tmpdir() };
+  for (const match of stripped.matchAll(/(?:^|[\s;&|(])([A-Za-z_]\w*)=(['"]?)([^\s;&|'"]+)\2/g)) vars[match[1]] = match[3];
+  for (const raw of redirectTargets(stripped)) {
+    const target = raw.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (whole, name) => vars[name] ?? whole);
+    if (target.includes('$')) continue;
+    if (!isTemporary(flow, cwd, target)) return `a redirection writes ${target}`;
+  }
+  for (const words of parse(command)) {
+    const name = path.basename(words[0]);
+    const args = words.slice(1);
+    if (name === 'sed' && args.some((arg) => /^-[A-Za-z]*i/.test(arg) || arg.startsWith('--in-place'))) return 'sed edits a file in place';
+    if (name === 'perl' && args.some((arg) => /^-[A-Za-z]*i/.test(arg))) return 'perl edits a file in place';
+    if (name === 'tee') {
+      const file = args.find((arg) => !arg.startsWith('-') && !isTemporary(flow, cwd, arg));
+      if (file) return `tee writes ${file}`;
+    }
+    if (SHELLS.has(name)) {
+      const flag = args.indexOf('-c');
+      if (flag !== -1 && args[flag + 1]) {
+        const nested = shellWriteProblem(flow, args[flag + 1], cwd, depth + 1);
+        if (nested) return nested;
+      } else {
+        const script = readScript(flow, cwd, args.find((arg) => !arg.startsWith('-')));
+        const nested = script && shellWriteProblem(flow, script, cwd, depth + 1);
+        if (nested) return nested;
+      }
+    }
+    if (INTERPRETER.test(name)) {
+      const flag = args.findIndex((arg) => CODE_FLAGS.has(arg));
+      const code = flag !== -1 ? args[flag + 1] : readScript(flow, cwd, args.find((arg) => !arg.startsWith('-')));
+      if (code && WRITE_CODE.test(code)) return `a ${name} script writes a file`;
+    }
+  }
+  for (const { opener, body } of heredocsWithOpener(command)) {
+    const commands = tokenize(opener).map((tokens) => path.basename(tokens.find((token) => !/^[A-Za-z_]\w*=/.test(token) && !WRAPPERS.has(token)) || ''));
+    if (commands.some((name) => SHELLS.has(name))) {
+      const nested = shellWriteProblem(flow, body, cwd, depth + 1);
+      if (nested) return nested;
+    } else if (commands.some((name) => INTERPRETER.test(name) || name === 'cat' || name === 'tee')) {
+      if (WRITE_CODE.test(body)) return 'an inline script writes a file';
+      if (/\.(sh|bash|zsh)\b/.test(opener)) {
+        const nested = shellWriteProblem(flow, body, cwd, depth + 1);
+        if (nested) return nested;
+      }
+    }
+  }
+  return null;
+}
+
 function analyze(input, flow) {
   const command = String(input.tool_input?.command || '');
   const caller = callerOf(input);
+  if ((flow.shell_writes?.refused_for || []).includes(caller)) {
+    const write = shellWriteProblem(flow, command, input.cwd || process.cwd());
+    if (write) return `${caller} creates and changes files only with the Write and Edit tools (${write}); the shell may write only temporary files`;
+  }
   const maintenance = isMaintenance(input, flow);
   const task = activeTask();
   const state = task && !maintenance ? loadState(task) : null;
