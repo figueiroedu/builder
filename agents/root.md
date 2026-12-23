@@ -151,6 +151,9 @@ Pause for:
 - A doubt of the Conflict resolver.
 - A manual login (and 2FA) for the browser test, relayed by the Tester as a `user_question`. Tell the user the URL of the browser window left open and wait for their confirmation. Then dispatch the Tester again with `resume` saying the Test executor continues an authenticated session at that URL and what was already tested.
 - The evaluation of the PR comments (Comment analyzer).
+- The Task finisher blocked because the browser cannot attach the evidence (Claude in Chrome tools missing, extension not connected, provider session not signed in). Tell the user what to connect or sign in to and wait. When the user says it is ready, dispatch the Task finisher again with `resume` saying only the evidence is left to attach. You never attach it yourself, and you never dispatch an agent outside `harness/flow.json` to do it. When the user chooses to leave the evidence off, record it in `log.md` and list the file paths in `report.md`.
+
+No option you offer the user ever commits or pushes evidence files (screenshots, recordings) to a branch of any repository, or uploads them to a service other than the pull request's provider.
 
 An **end** closes the run: the PRs are open (draft, one per repository), or the user decided to stop a blocked run. A slice run ends with its `report.md` only and the flow goes on to the next slice (Slices); the parent run ends after the last slice. For a single delivery or the parent run, in this order:
 
