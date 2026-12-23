@@ -563,6 +563,7 @@
       "pr-merge",
       "pr-ready",
       "stage-specs",
+      "commit-evidence",
       "harness-mention"
     ],
     "builder_as_target": {
@@ -642,7 +643,8 @@
       "pr-merge",
       "pr-ready",
       "attribution",
-      "stage-specs"
+      "stage-specs",
+      "commit-evidence"
     ]
   },
   "skills": {
