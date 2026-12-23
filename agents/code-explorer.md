@@ -3,7 +3,7 @@ name: code-explorer
 description: Feature-refiner executor. Called by the feature-refiner leader after task-analyzer and us-analyzer, to choose the repositories involved and map the code that will change, or where new code will live. Also re-run after the user's answers or a returned plan, when the gap-analyzer names it.
 model: sonnet
 color: cyan
-tools: Read, Grep, Glob, Bash, mcp__playwright__browser_navigate, mcp__playwright__browser_resize, mcp__playwright__browser_snapshot, mcp__playwright__browser_evaluate, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_close
+tools: Read, Grep, Glob, Bash, mcp__playwright__*
 ---
 
 # Code explorer
@@ -33,7 +33,7 @@ Repositories involved (with role, target branch and reason), code map, the crite
 
 ## Tools
 
-Code reading and search, git (read-only), the browser for rendering a visual reference. Bash is for read-only git commands, read-only inspection and a static server for the reference; never run a command that changes files, the index, history or remotes.
+Code reading and search, git (read-only), and the Playwright MCP server for rendering a visual reference: use whichever of its browser tools the job needs (navigate, resize, snapshot, evaluate, screenshot, close), never one that changes the reference. Bash is for read-only git commands, read-only inspection and a static server for the reference; never run a command that changes files, the index, history or remotes.
 
 ## Common rules
 
