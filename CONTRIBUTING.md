@@ -19,7 +19,7 @@ Clone the repository, then start the maintenance agent:
 claude --agent builder-config
 ```
 
-A plain `claude` session in this folder always runs the delivery flow as Root. Maintenance mode is the one meant for changing the harness. In it, the flow hooks step aside, but these git rules still apply: no rebase, no force push, no merge, no ready-for-review, no staging `specs/`, and no attribution lines.
+A plain `claude` session in this folder always runs the delivery flow as Root. Maintenance mode is the one meant for changing the harness. In it, the flow hooks step aside, but these git rules still apply: no rebase, no force push, no merge, no ready-for-review, no staging `specs/`, no commit of a copy of an evidence file, and no attribution lines.
 
 ### Layout
 
