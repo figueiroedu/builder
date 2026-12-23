@@ -26,6 +26,8 @@ The Builder sits next to the product repositories, as a sibling:
 | `playwright` | Browser tests by the Test executor | none |
 | `chrome-devtools` | Browser inspection by the Test executor | none |
 
+To attach screenshots and recordings to the pull request, the PR opener uses Claude in Chrome with your browser signed in to the git provider: install the Claude in Chrome extension, keep it connected and start the session with Chrome enabled (`claude --chrome`, or `/chrome` in a running session). Without it, the flow stops and asks you instead of leaving the evidence off.
+
 Keep the server names in `.mcp.json` as they are: agent tool lists refer to them (for example `mcp__playwright__browser_navigate`). If you disable a server in `.claude/settings.local.json`, the agents that need it lose those tools.
 
 ## Preparing each product repository
@@ -146,4 +148,5 @@ The hooks are wired in `.claude/settings.json` (`hooks`), `.cursor/hooks.json` a
 - **A hook denied something.** The reason is in the tool result. The run's `runs/<task>/events.jsonl` has the details.
 - **"runs/.active is not a valid task ID".** Rewrite it with the normalized ID that names `runs/<ID>/`.
 - **An agent behaves like a generic skill.** A global skill with the same name is shadowing the Builder's.
+- **The flow asks you to connect the browser before attaching evidence.** The PR opener found no Claude in Chrome tools, the extension disconnected, or the browser is not signed in to the git provider. Connect the extension (`/chrome` in the session), sign in to the provider in that Chrome profile and answer that it is ready; the flow attaches the files and leaves everything else as it was. You can also choose to leave the evidence off: the report then lists the file paths. No option ever commits the files.
 - **Codex or OpenCode do not see an agent change.** Run `node scripts/sync.mjs`.
