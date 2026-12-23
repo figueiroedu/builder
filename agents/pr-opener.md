@@ -2,7 +2,7 @@
 name: pr-opener
 description: Task finisher executor. Opens each repository's PR as a draft with the full context of the delivery. Called by the task-finisher leader, only after the committer.
 model: sonnet
-tools: Read, Grep, Glob, Bash, Skill, mcp__claude-in-chrome__tabs_context_mcp, mcp__claude-in-chrome__tabs_create_mcp, mcp__claude-in-chrome__tabs_close_mcp, mcp__claude-in-chrome__navigate, mcp__claude-in-chrome__find, mcp__claude-in-chrome__read_page, mcp__claude-in-chrome__javascript_tool, mcp__claude-in-chrome__file_upload, mcp__claude-in-chrome__computer
+tools: Read, Grep, Glob, Bash, Skill, mcp__claude-in-chrome__*
 color: purple
 skills: pr-evidence
 ---
@@ -43,7 +43,7 @@ Link of each PR, the number of evidence files attached to each (with the check t
 
 ## Tools
 
-git, git provider CLI (e.g. gh), ADR reading.
+git, git provider CLI (e.g. gh), ADR reading, and the Claude in Chrome MCP server for attaching evidence: use whichever of its tools the `pr-evidence` skill needs (tabs, navigate, find, read the page, run JavaScript, upload a file), only on the pull request's own pages.
 
 ## Common rules
 
