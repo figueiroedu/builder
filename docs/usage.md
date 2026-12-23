@@ -26,6 +26,8 @@ The Builder sits next to the product repositories, as a sibling:
 | `playwright` | Browser tests by the Test executor | none |
 | `chrome-devtools` | Browser inspection by the Test executor | none |
 
+To attach screenshots and recordings to the pull request, the PR opener uses Claude in Chrome with your browser signed in to the git provider: install the Claude in Chrome extension, keep it connected and start the session with Chrome enabled (`claude --chrome`, or `/chrome` in a running session). Without it, the flow stops and asks you instead of leaving the evidence off.
+
 Keep the server names in `.mcp.json` as they are: agent tool lists refer to them (for example `mcp__playwright__browser_navigate`). If you disable a server in `.claude/settings.local.json`, the agents that need it lose those tools.
 
 ## Preparing each product repository
@@ -62,6 +64,7 @@ You are asked only when the flow cannot decide for you:
 - a real secret found in the change (you must revoke it);
 - a new comment on the task that changes what was agreed;
 - a doubt while resolving conflicts with the target branch;
+- the browser could not attach the evidence to the pull request (Claude in Chrome not connected, or not signed in to the provider): connect it and say it is ready, or choose to leave the evidence off;
 - a review loop that stopped making progress: the same finding came back after 2 fix attempts, or a stage rejected 8 times since you last entered (each prompt or answer of yours resets both). A rejection with new findings never calls you;
 - the plan's open points: from the third round of a planning cycle on (a cycle restarts when you refuse the plan or it proves unviable), the Plan Analyzer stops rejecting and lists what is still open, and you decide on each while approving the plan.
 
@@ -84,7 +87,7 @@ When the flow ends you get:
 | `runs/<task>/baseline/<repo>` | Read-only worktrees at the target branch, for comparisons. |
 | `runs/<task>/worktrees/` | The Builder's own task worktree when a task targets the Builder, and the Harness improver's worktree. |
 | `<repo>/specs/<task>.md` | The repository's spec, in its main checkout. Never committed (`.git/info/exclude`). |
-| `<repo>/specs/<task>/evidence/` | The Tester's evidence. Never committed. |
+| `<repo>/specs/<task>/evidence/` | The Tester's evidence. Never committed, not even as a copy outside `specs/`; it reaches the pull request only as an upload through the browser. |
 | Task worktrees | One per repository, created by the Engineer (by Root for the Builder itself), listed in `report.md`. |
 
 `runs/` is local and outside git. After a PR is merged, remove its worktrees with `git worktree remove <path>`.
@@ -129,7 +132,7 @@ Run `node scripts/sync.mjs` after cloning, and after changing `agents/`, when yo
 
 The hooks enforce the flow during a run:
 - the graph: who may call whom, and stage gates;
-- the git rules: no rebase, no force push, no merge, no ready-for-review, no staging `specs/`, no attribution or harness mention in messages, no push to the target branch;
+- the git rules: no rebase, no force push, no merge, no ready-for-review, no staging `specs/`, no commit of a copy of an evidence file, no attribution or harness mention in messages, no push to the target branch;
 - path limits per agent;
 - edit-tools only for the writing Executors (`shell_writes` in `harness/flow.json`): their in-place edits, redirections, `tee` and scripts that write files are refused unless the target is a temporary file outside any repository;
 - the Leader result block;
@@ -147,4 +150,5 @@ The hooks are wired in `.claude/settings.json` (`hooks`), `.cursor/hooks.json` a
 - **A hook denied something.** The reason is in the tool result. The run's `runs/<task>/events.jsonl` has the details.
 - **"runs/.active is not a valid task ID".** Rewrite it with the normalized ID that names `runs/<ID>/`.
 - **An agent behaves like a generic skill.** A global skill with the same name is shadowing the Builder's.
+- **The flow asks you to connect the browser before attaching evidence.** The PR opener found no Claude in Chrome tools, the extension disconnected, or the browser is not signed in to the git provider. Connect the extension (`/chrome` in the session), sign in to the provider in that Chrome profile and answer that it is ready; the flow attaches the files and leaves everything else as it was. You can also choose to leave the evidence off: the report then lists the file paths. No option ever commits the files.
 - **Codex or OpenCode do not see an agent change.** Run `node scripts/sync.mjs`.

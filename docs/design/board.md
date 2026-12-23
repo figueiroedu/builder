@@ -392,6 +392,7 @@ Committer, PR opener and Conflict resolver, in this order; Comment analyzer only
 - Change code outside conflict resolution
 - Force push, or push to the target branch
 - Commit the specs folder
+- Commit, push or upload evidence files anywhere but the PR's provider, or offer that as an option
 - Mention the harness in commits, PRs or comments
 - Look for comments on the PR on its own: the trigger is always the user's prompt
 
@@ -1342,7 +1343,7 @@ Open each repository's PR as a draft, with the full context of the delivery.
 
 **Receives:**
 
-The commits, the plan, the specs, the evidence summary and the security notes.
+The commits, the plan, the specs, the evidence summary, the evidence folder with the files the PR must show and the security notes.
 
 **Must do:**
 - Only start after the Committer
@@ -1353,16 +1354,19 @@ The commits, the plan, the specs, the evidence summary and the security notes.
 - Push the branch and open one PR per repository, always as a draft (never directly ready for review)
 - In the description: the link of the task in the Task manager, the links of the other repositories' PRs, the evidence summary per criterion and the security notes (medium and low)
 - After opening them all, update each PR with the links of the others
+- Attach the screenshots and recordings the plan asks for through the user's signed-in browser (Claude in Chrome, `pr-evidence` skill), and only then write their links in the description
+- When the browser cannot run (tools missing, extension not connected, provider session not signed in), block with what the user must do, never skip it silently
+- Never commit or push evidence files to any branch, and never upload them to a service other than the PR's provider
 - Follow the CI status and report it
 - Never mention the harness: not in the title, the description or PR comments
 
 **Deliverable:**
 
-The link of each PR and the CI status.
+The link of each PR, the number of evidence files attached to each (checked to show) and the CI status.
 
 **Tools:**
 
-git, the git provider's CLI (e.g. gh), reading the ADRs
+git, the git provider's CLI (e.g. gh), reading the ADRs, Claude in Chrome for the uploads
 
 #### Conflict resolver
 

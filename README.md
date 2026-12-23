@@ -200,6 +200,7 @@ The detailed diagram of each stage is in [`docs/design/flow.md`](docs/design/flo
 | `atomic-commits` | Committer, Conflict resolver, Harness improver, builder-config | Small commits split by responsibility, in Conventional Commits, in English, never attributed to the harness. |
 | `accessibility` | Accessibility validator, Test executor | WCAG 2.2 AA (or what the ADR requires) and screen reader practice, on web and mobile. |
 | `browser-testing` | Test executor, Tester | Starts the application, logs in (asking you when needed) and walks every criterion as a real user, with evidence. |
+| `pr-evidence` | PR opener | Attaches screenshots and recordings to the pull request through your signed-in browser (Claude in Chrome), never committing them. |
 
 ## Getting started
 
@@ -210,6 +211,7 @@ The detailed diagram of each stage is in [`docs/design/flow.md`](docs/design/flo
 - git and your git provider's CLI (`gh`, `glab` or `az`), logged in.
 - Access to Jira or Linear.
 - Docker, if your projects run with it.
+- The Claude in Chrome extension, connected to the session (`claude --chrome`, or `/chrome`) and with Chrome signed in to your git provider, to attach screenshots and recordings to pull requests. Without it, the flow stops and asks you; evidence files are never committed.
 
 **Your product repositories need:**
 - ADRs, including the build, test and lint commands;
