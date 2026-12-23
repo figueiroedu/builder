@@ -670,9 +670,6 @@
     "browser-testing": [
       "test-executor",
       "tester"
-    ],
-    "pr-evidence": [
-      "pr-opener"
     ]
   }
 }
