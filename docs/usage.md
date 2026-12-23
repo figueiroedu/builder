@@ -26,6 +26,8 @@ The Builder sits next to the product repositories, as a sibling:
 | `playwright` | Browser tests by the Test executor | none |
 | `chrome-devtools` | Browser inspection by the Test executor | none |
 
+To attach screenshots and recordings to the pull request, the PR opener uses Claude in Chrome with your browser signed in to the git provider: install the Claude in Chrome extension, keep it connected and start the session with Chrome enabled (`claude --chrome`, or `/chrome` in a running session). Without it, the flow stops and asks you instead of leaving the evidence off.
+
 Keep the server names in `.mcp.json` as they are: agent tool lists refer to them (for example `mcp__playwright__browser_navigate`). If you disable a server in `.claude/settings.local.json`, the agents that need it lose those tools.
 
 ## Preparing each product repository
