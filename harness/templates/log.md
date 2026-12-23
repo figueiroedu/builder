@@ -32,7 +32,7 @@ Prompts during the flow, rejected plans, answers to blocks and accepted PR comme
 
 ## Left to the user
 
-Requests the flow cannot carry out itself, recorded when the user makes them (a follow-up task with no write access to the task manager, evidence the user chose to leave off a pull request).
+Requests the flow cannot carry out itself, recorded when the user makes them (a follow-up task with no write access to the task manager, an attachment the provider's CLI cannot add).
 
 - <timestamp> - <what is left, with everything needed to do it>, or "none"
 

@@ -18,4 +18,4 @@ You stepped in: <moment, for example plan approval>
 
 Left to you: none
   or: <follow-up task to create: project, title and text>
-  or: <evidence you chose to leave off a pull request: file paths>
+  or: <attachment to add to a pull request: file paths>
