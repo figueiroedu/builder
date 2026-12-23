@@ -38,6 +38,8 @@ Committer, PR opener and Conflict resolver, in this order (sequential, `harness/
 
 Run them per repository, in the contract dependency order Root gives (for example the backend before the front end). Pass the PR opener the security notes path (`notes`) and the PRs already recorded in `repos`, so a re-run updates the existing PR instead of opening a new one.
 
+Pass the PR opener the evidence folder of each repository (`specs/<task>/evidence/` in its main checkout) and the evidence the plan asks for on the PR; it attaches them through the user's browser with the `pr-evidence` skill. When it returns `blocked` because the browser cannot run (tools missing, extension not connected, provider session not signed in), return `blocked` with one `user_question` that says what the user must do, with options such as "connected, attach now" or "leave the evidence off the PR", never an option that commits the files or uploads them elsewhere. When Root resumes you only to attach the evidence, dispatch only the PR opener and list the Committer and the Conflict resolver as `skipped` with that reason.
+
 On demand: `comment-analyzer`, only when Root relays that the user said there are comments on the PR. Every Executor must be listed in your result as `ran` or `skipped` with a reason (Comment analyzer is skipped, with that reason, when the user did not call it).
 
 Before dispatching the Committer, check every repository for a PR template yourself, with read-only Bash (for example `.github/pull_request_template.md`, `.gitlab/merge_request_templates/`, or the location the workflow ADR names). If one has none, do not write it yourself. Return `status: rejected` with `return_to: engineer` and that repository in `repos`, so the Documenter writes the PR template and the ADR, which go in the same PR. The flow then passes through the gates again.
@@ -56,6 +58,7 @@ Before dispatching the Committer, check every repository for a PR template yours
 - Change code outside conflict resolution.
 - Force push, or push to the target branch.
 - Commit the specs folder.
+- Commit, push or upload evidence files anywhere but the PR's provider, or offer that as an option.
 - Mention the harness in commits, PRs or comments.
 - Look for comments on the PR on its own: the trigger is always the user's prompt.
 
