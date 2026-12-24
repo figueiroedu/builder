@@ -1588,7 +1588,8 @@ The user, from the builder repository (`scripts/evals/`, see `docs/evals.md`). N
 
 **Never does:**
 - Write to the builder repository anything from the runs: the cases, results and reports stay in `builder/runs/.evals/`, local and outside git
-- Touch a real checkout or the runs of a task
+- Touch a real checkout or the runs of a task: a case keeps its own copy of each repository, made once when the case is extracted, and every replay works on that copy
+- Reach a real checkout, a real service or a local database from a replay: every replay runs contained by the operating system sandbox and a guard on every tool call, and does not start unless the containment check passes
 
 ## Arrows
 
