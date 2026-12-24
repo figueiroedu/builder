@@ -567,6 +567,21 @@ test('git: the builder repository refuses product and run details', () => {
   assert.equal(check('git commit -m "fix: acme-shop"', ctx.front), null);
 });
 
+test('git: provider reads and writes to a product repository run from the builder checkout', () => {
+  const ctx = fixture({ active: false });
+  fs.mkdirSync(path.join(ctx.builder, 'runs', 'shop-checkout'), { recursive: true });
+  fs.writeFileSync(path.join(ctx.builder, 'runs', 'shop-checkout', 'state.json'), JSON.stringify({ task: 'shop-checkout', repos: { 'acme-shop': {} } }));
+  const check = (command) => hook(ctx, 'enforce-git', bash(ctx, 'root', command, ctx.builder)).json?.hookSpecificOutput?.permissionDecisionReason || null;
+  assert.equal(check(`gh api graphql -f query='{repository(owner:"acme-corp",name:"acme-shop"){pullRequest(number:3){isDraft}}}'`), null);
+  assert.equal(check('gh api repos/acme-corp/acme-shop/pulls/3/comments --paginate'), null);
+  assert.equal(check('gh pr view 3 -R acme-corp/acme-shop --json state'), null);
+  assert.equal(check('gh api repos/acme-corp/acme-shop/pulls/3/comments/9/replies -f body="done in acme-shop"'), null);
+  assert.match(check('gh api repos/acme-corp/acme-shop/pulls/3/comments/9/replies -f body="Co-authored-by: a bot"'), /must never be mentioned/);
+  assert.match(check(`gh api graphql -f query='mutation{addComment(input:{body:"acme-shop"}){clientMutationId}}'`), /matched acme-shop/);
+  assert.match(check('gh pr comment 4 --body "seen in acme-shop"'), /matched acme-shop/);
+  assert.match(check('gh api repos/acme-corp/builder/issues/4/comments -f body="seen in acme-shop"'), /matched acme-shop/);
+});
+
 test('git: a commit in the builder repository refuses staged lines that name a product', () => {
   const ctx = fixture({ active: false });
   fs.mkdirSync(path.join(ctx.builder, 'runs', 'shop-checkout'), { recursive: true });

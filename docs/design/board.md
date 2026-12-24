@@ -66,7 +66,7 @@ Main agent, orchestrated by Claude Code. It runs on the model of the user's sess
 **Does:**
 - It is the only one that talks to the user (the Feature refiner's questions go through it)
 - Drives the flow: decides which Leader to call and in which order
-- Before a new run, checks that the harness it runs from is current with the remote and, when it is behind, asks the user whether to update first
+- Before a new run and when a run reopens, checks that the harness it runs from is current with the remote and, when it is behind, asks the user whether to update first
 - Opens one Engineer per repository involved and decides the order when one depends on another's contract
 - When the task is split, runs the slices one by one, each in its own run with a clean state, stacking each slice's branches on the previous slice's; the first slice's plan is presented with the whole breakdown, and later slices' plans go ahead without the user when the Plan Analyzer approves them with no open points inside the slice's scope
 - Presents the plan validated by the Plan Analyzer to the user, to approve or refuse; if refused, returns it to the Feature refiner with the comments
@@ -1358,6 +1358,7 @@ The commits, the plan, the specs, the evidence summary, the evidence folder with
 - When the browser cannot run (tools missing, extension not connected, provider session not signed in), block with what the user must do, never skip it silently
 - Never commit or push evidence files to any branch, and never upload them to a service other than the PR's provider
 - Follow the CI status and report it
+- Post the checked replies to review comments, one per thread, after the push; never resolve a thread unless the user asked
 - Never mention the harness: not in the title, the description or PR comments
 
 **Deliverable:**
@@ -1410,8 +1411,10 @@ Called by the Task finisher after the delivery is finished, when the user says c
 - Never look for comments on its own
 - Read each comment in context: the code excerpt, the conversation, the plan and the task
 - Evaluate whether the comment makes sense, based on the ADRs, the plan and the repository's pattern
+- When the evaluation depends on whether a change works, prove it in a disposable copy of the worktree outside every repository, without the environment files, and report each command and its result
 - Return the evaluation of each comment to the Task finisher, which Root shows to the user: whether it makes sense or not, and why
 - For the ones that make sense, write a document on how to implement them (an adjustment spec at `specs/<task>-adjust-<n>.md`); after the user confirms, Root resumes the flow from the Engineer: Engineer, Reviewer, Security Auditor, Tester and Task finisher
+- When the user asked for answers, draft one reply per comment with the source of each statement; after the push, check every statement against the pushed code and the gates' reports, and correct or drop what they do not support
 
 **Deliverable:**
 
@@ -1419,7 +1422,7 @@ The evaluation of each comment and the adjustment spec.
 
 **Tools:**
 
-The git provider's CLI (reading the PR), reading the code, writing in the specs folder
+The git provider's CLI (reading the PR), reading the code, the repository's commands in a disposable copy, writing in the specs folder
 
 ## Harness improver
 

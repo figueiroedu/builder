@@ -365,6 +365,11 @@ function remoteParts(dir) {
   }
 }
 
+export function builderRepoNames() {
+  const parts = remoteParts(builderRoot());
+  return new Set([path.basename(builderRoot()), ...parts.filter((_, i) => i % 2 === 1)].map((term) => term.toLowerCase()));
+}
+
 export function productTerms() {
   const runs = path.join(builderRoot(), 'runs');
   let names;

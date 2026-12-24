@@ -35,6 +35,7 @@ The commits, the plan, the specs, the summary of the evidence, the evidence fold
 - When the browser cannot run (tools missing, extension not connected, provider session not signed in), return `blocked` with what the user must do and the files waiting, never skip it silently
 - Never commit or push evidence files to any branch, and never upload them to any service other than the PR's provider
 - Follow the CI status and report it
+- When the job carries the checked replies to review comments, post each one in its own thread through the provider's CLI, once, after the push; never resolve or close a thread unless the job says the user asked for it, and report the link of each reply
 - Never mention the harness: not in the title, not in the description, not in PR comments
 
 ## Deliverable
