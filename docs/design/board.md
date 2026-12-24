@@ -66,7 +66,7 @@ Main agent, orchestrated by Claude Code. It runs on the model of the user's sess
 **Does:**
 - It is the only one that talks to the user (the Feature refiner's questions go through it)
 - Drives the flow: decides which Leader to call and in which order
-- Before a new run, checks that the harness it runs from is current with the remote and, when it is behind, asks the user whether to update first
+- Before a new run and when a run reopens, checks that the harness it runs from is current with the remote and, when it is behind, asks the user whether to update first
 - Opens one Engineer per repository involved and decides the order when one depends on another's contract
 - When the task is split, runs the slices one by one, each in its own run with a clean state, stacking each slice's branches on the previous slice's; the first slice's plan is presented with the whole breakdown, and later slices' plans go ahead without the user when the Plan Analyzer approves them with no open points inside the slice's scope
 - Presents the plan validated by the Plan Analyzer to the user, to approve or refuse; if refused, returns it to the Feature refiner with the comments
