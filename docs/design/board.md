@@ -115,7 +115,7 @@ Sub-agents with a single responsibility.
 
 ## Leaders
 
-Every Leader receives from Root a job with the previous stage's deliverable, validates that deliverable before starting, and returns a status (approved, rejected or blocked), the stage's deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. A rejection is the gate working: Root calls the user only when a gate stalls (the same finding back after 2 fix attempts) or rejects 8 times since the user last entered, and then only the rework is held, never the gate. Each rejection lists its blocking findings with stable ids, so the hooks can tell a stall from new findings. From its second round on, the Plan Analyzer reviews only whether the earlier gaps closed and the text changed to close them; from the third round of a planning cycle on (a cycle restarts when the plan returns to planning for a reason other than its rejection: a refused plan, an open point to change, an unviable plan) it raises no new gap and approves, listing the gaps still open as open points that the user decides on when approving the plan, so planning never pauses for a rejection limit.
+Every Leader receives from Root a job with the previous stage's deliverable, validates that deliverable before starting, and returns a status (approved, rejected or blocked), the stage's deliverable, the evidence and, when rejecting, the reason. Rejections go back through Root. A rejection is the gate working: Root calls the user only when a gate stalls (the same finding back after 2 fix attempts) or rejects 8 times since the user last entered, and then only the rework is held, never the gate. Each rejection lists its blocking findings with stable ids, so the hooks can tell a stall from new findings, and names the Executor (or the Leader) that raised each one, so the evals can tell which agents earn their place. From its second round on, the Plan Analyzer reviews only whether the earlier gaps closed and the text changed to close them; from the third round of a planning cycle on (a cycle restarts when the plan returns to planning for a reason other than its rejection: a refused plan, an open point to change, an unviable plan) it raises no new gap and approves, listing the gaps still open as open points that the user decides on when approving the plan, so planning never pauses for a rejection limit.
 
 ### Task splitter
 
@@ -1569,6 +1569,26 @@ A PR on the builder repository with the proposal in harness terms, and the evide
 **Tools:**
 
 Reading builder/runs, git and the git provider's CLI on the builder repository
+
+### Evals
+
+**Objective:**
+
+Measure, per agent, whether it earns its place: whether it delivers without stretching the run or rejecting the flow for no reason. The number of findings an agent raises does not count; what counts is the findings that matter, change the flow and are not already covered by another agent. The evals measure before the harness is corrected; they never change an agent.
+
+**Who runs it:**
+
+The user, from the builder repository (`scripts/evals/`, see `docs/evals.md`). Not part of the flow: no agent dispatches it.
+
+**Phases:**
+- Metrics: from the records and the transcripts of past runs, the calls, own time, tokens and model of every agent, and the rounds, rejections, findings and stalls of every gate
+- Findings: a judge classifies each point an Executor raised, whether it is unique, accepted, substantive or only wording, addressed or overruled, and attributes to the planning agent that should have caught it every defect found later
+- Ablation: real past tasks are planned again in a sandbox, with the recorded user answers, with the full planning flow, with one planner alone, and without each suspect Executor; a judge scores each plan against the real outcome
+- Scorecard: per agent, its cost, its value and its harm, with a suggested verdict (keep, merge, make on demand, cut)
+
+**Never does:**
+- Write to the builder repository anything from the runs: the cases, results and reports stay in `builder/runs/.evals/`, local and outside git
+- Touch a real checkout or the runs of a task
 
 ## Arrows
 
