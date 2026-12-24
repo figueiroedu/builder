@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { UNKNOWN_CALLER, activeTask, callerOf, classifyPath, currentBranch, repoIdentity, denyTool, isBuilderTarget, isMaintenance, loadFlow, loadState, patterns, productTerms, run, verdictOf } from './lib.mjs';
+import { UNKNOWN_CALLER, activeTask, builderRepoNames, callerOf, classifyPath, currentBranch, repoIdentity, denyTool, isBuilderTarget, isMaintenance, loadFlow, loadState, patterns, productTerms, run, verdictOf } from './lib.mjs';
 
 const WRAPPERS = new Set(['env', 'command', 'sudo', 'time', 'nohup', 'exec', 'builtin']);
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash']);
@@ -172,6 +172,37 @@ function isReady(provider) {
   return provider.sub === 'update' && hasFlagValue(provider.args, '--draft', 'false');
 }
 
+const PR_READS = new Set(['view', 'list', 'checks', 'diff', 'status', 'show']);
+const API_FIELDS = new Set(['-f', '-F', '--field', '--raw-field', '--input', '--body']);
+
+function providerReads(provider) {
+  const { args } = provider;
+  if (provider.kind === 'pr') return PR_READS.has(provider.sub);
+  const index = args.findIndex((arg) => arg === '-X' || arg === '--method' || arg.startsWith('--method='));
+  if (index !== -1) return String(args[index].includes('=') ? args[index].split('=')[1] : args[index + 1]).toUpperCase() === 'GET';
+  if (args.includes('graphql')) return !args.some((arg) => /\bmutation\b/.test(arg));
+  return !args.some((arg) => API_FIELDS.has(arg.split('=')[0]));
+}
+
+function providerRepo(provider) {
+  const { args } = provider;
+  const index = args.findIndex((arg) => arg === '-R' || arg === '--repo' || arg.startsWith('--repo='));
+  if (index !== -1) return (args[index].includes('=') ? args[index].split('=')[1] : args[index + 1]) || null;
+  for (const arg of args) {
+    const rest = arg.match(/(?:^|\/)repos\/([^/\s]+)\/([^/\s?]+)/);
+    if (rest) return `${rest[1]}/${rest[2]}`;
+    const graph = arg.match(/repository\s*\(\s*owner\s*:\s*"([^"]+)"\s*,\s*name\s*:\s*"([^"]+)"/);
+    if (graph) return `${graph[1]}/${graph[2]}`;
+  }
+  return null;
+}
+
+function providerTargetsBuilder(provider, cwd) {
+  const repo = providerRepo(provider);
+  if (!repo || repo.includes('{')) return classifyPath(cwd).kind !== 'other';
+  return builderRepoNames().has(repo.split('/').pop().toLowerCase());
+}
+
 function isDraftCreate(provider) {
   const { args, cli } = provider;
   if (cli === 'gh' && args.some((arg) => arg === '-d' || /^-[A-Za-z]*d[A-Za-z]*$/.test(arg))) return true;
@@ -315,8 +346,7 @@ function termPattern(term) {
   return new RegExp(`(?<![\\p{L}\\p{N}_])${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`, 'iu');
 }
 
-function mentionChecks(flow, dir) {
-  const builderRepo = classifyPath(dir).kind !== 'other';
+function mentionChecks(flow, dir, builderRepo = classifyPath(dir).kind !== 'other') {
   const keys = builderRepo ? flow.git.mention_scope.builder_repo : flow.git.mention_scope.product_repos;
   return keys.flatMap((key) => {
     if (key === 'product_terms') return productTerms().map((term) => ({ pattern: termPattern(term), term }));
@@ -324,8 +354,8 @@ function mentionChecks(flow, dir) {
   });
 }
 
-function findMention(flow, dir, texts, productOnly = false) {
-  const checks = mentionChecks(flow, dir).filter((check) => !productOnly || check.term);
+function findMention(flow, dir, texts, productOnly = false, builderRepo = undefined) {
+  const checks = mentionChecks(flow, dir, builderRepo).filter((check) => !productOnly || check.term);
   for (const body of texts) {
     for (const check of checks) {
       if (!check.pattern.test(body)) continue;
@@ -553,7 +583,8 @@ function analyze(input, flow) {
 
     if (isMerge(provider)) return 'merging a pull request is forbidden';
     if (isReady(provider)) return 'marking a pull request ready for review is forbidden';
-    const hit = findMention(flow, cwd, [...messageTexts(words), ...fileTexts(words, cwd), ...heredocBodies(command)]);
+    if (providerReads(provider)) continue;
+    const hit = findMention(flow, cwd, [...messageTexts(words), ...fileTexts(words, cwd), ...heredocBodies(command)], false, providerTargetsBuilder(provider, cwd));
     if (hit) return hit;
     if (provider.kind === 'pr' && ['create', 'edit', 'update'].includes(provider.sub)) {
       writes.push({ action: `pr ${provider.sub}`, target: cwd, git: null, provider, words });
