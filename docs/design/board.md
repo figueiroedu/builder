@@ -1410,6 +1410,7 @@ Called by the Task finisher after the delivery is finished, when the user says c
 - Never look for comments on its own
 - Read each comment in context: the code excerpt, the conversation, the plan and the task
 - Evaluate whether the comment makes sense, based on the ADRs, the plan and the repository's pattern
+- When the evaluation depends on whether a change works, prove it in a disposable copy of the worktree outside every repository, without the environment files, and report each command and its result
 - Return the evaluation of each comment to the Task finisher, which Root shows to the user: whether it makes sense or not, and why
 - For the ones that make sense, write a document on how to implement them (an adjustment spec at `specs/<task>-adjust-<n>.md`); after the user confirms, Root resumes the flow from the Engineer: Engineer, Reviewer, Security Auditor, Tester and Task finisher
 
@@ -1419,7 +1420,7 @@ The evaluation of each comment and the adjustment spec.
 
 **Tools:**
 
-The git provider's CLI (reading the PR), reading the code, writing in the specs folder
+The git provider's CLI (reading the PR), reading the code, the repository's commands in a disposable copy, writing in the specs folder
 
 ## Harness improver
 

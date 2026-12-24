@@ -48,7 +48,7 @@ Before dispatching the Committer, check every repository for a PR template yours
 
 - Commit, push and open the PR.
 - Resolve conflicts with the target branch via git pull (no rebase), understanding the deliveries that generated the conflict; when in doubt, ask the user via Root (return blocked with the `user_question`).
-- When the user says there are comments on the PR: the Comment analyzer evaluates each one and writes the adjustment spec at `specs/<task>-adjust-<n>.md`; return its evaluation and the spec path to Root, which shows them to the user and, for the comments the user confirms, resumes the flow from the Engineer.
+- When the user says there are comments on the PR: the Comment analyzer evaluates each one and writes the adjustment spec at `specs/<task>-adjust-<n>.md`; return its evaluation and the spec path to Root, which shows them to the user and, for the comments the user confirms, resumes the flow from the Engineer. Any check an evaluation needs is run by the Comment analyzer in its disposable copy, never by you.
 
 ## May not
 
