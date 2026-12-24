@@ -1358,6 +1358,7 @@ The commits, the plan, the specs, the evidence summary, the evidence folder with
 - When the browser cannot run (tools missing, extension not connected, provider session not signed in), block with what the user must do, never skip it silently
 - Never commit or push evidence files to any branch, and never upload them to a service other than the PR's provider
 - Follow the CI status and report it
+- Post the checked replies to review comments, one per thread, after the push; never resolve a thread unless the user asked
 - Never mention the harness: not in the title, the description or PR comments
 
 **Deliverable:**
@@ -1413,6 +1414,7 @@ Called by the Task finisher after the delivery is finished, when the user says c
 - When the evaluation depends on whether a change works, prove it in a disposable copy of the worktree outside every repository, without the environment files, and report each command and its result
 - Return the evaluation of each comment to the Task finisher, which Root shows to the user: whether it makes sense or not, and why
 - For the ones that make sense, write a document on how to implement them (an adjustment spec at `specs/<task>-adjust-<n>.md`); after the user confirms, Root resumes the flow from the Engineer: Engineer, Reviewer, Security Auditor, Tester and Task finisher
+- When the user asked for answers, draft one reply per comment with the source of each statement; after the push, check every statement against the pushed code and the gates' reports, and correct or drop what they do not support
 
 **Deliverable:**
 
