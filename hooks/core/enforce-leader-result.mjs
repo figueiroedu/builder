@@ -6,14 +6,16 @@ const text = (value) => typeof value === 'string' && value.trim().length > 0;
 
 const isGate = (flow, leader) => (flow.leaders[leader].returns_to || []).length > 0;
 
-function findingProblems(value) {
-  if (!Array.isArray(value) || !value.length) return ['findings must list every blocking finding as {id, rule} when rejected'];
+function findingProblems(flow, leader, value) {
+  if (!Array.isArray(value) || !value.length) return ['findings must list every blocking finding as {id, rule, source} when rejected'];
+  const sources = [leader, ...flow.leaders[leader].executors];
   const problems = [];
   const ids = new Set();
   value.forEach((item, i) => {
     if (!item || !text(item.id) || !text(item.rule)) problems.push(`findings[${i}] needs an id and a rule`);
     else if (ids.has(item.id)) problems.push(`findings[${i}] repeats the id "${item.id}"`);
     else ids.add(item.id);
+    if (item && !sources.includes(item.source)) problems.push(`findings[${i}].source must be one of: ${sources.join(', ')}`);
   });
   return problems;
 }
@@ -53,7 +55,7 @@ function validate(flow, leader, raw, state) {
       problems.push(`return_to must be one of: ${allowed.join(', ')}`);
     }
     if (result.repos !== undefined && result.repos !== null && !Array.isArray(result.repos)) problems.push('repos must be a list of repository names');
-    if (isGate(flow, leader)) problems.push(...findingProblems(result.findings));
+    if (isGate(flow, leader)) problems.push(...findingProblems(flow, leader, result.findings));
   }
   if (result.status === 'blocked' && result.user_question !== null && result.user_question !== undefined) {
     problems.push(...questionProblems(result.user_question));
@@ -98,7 +100,7 @@ function record(flow, state, leader, result) {
   }
   if (result.status !== 'rejected') return null;
   const earlier = entry.finding_rounds || {};
-  const findings = result.findings.map((item) => ({ id: item.id, attempts: earlier[item.id] || 0 }));
+  const findings = result.findings.map((item) => ({ id: item.id, source: item.source, attempts: earlier[item.id] || 0 }));
   const stuck = findings.filter((item) => item.attempts >= flow.limits.stall_attempts).map((item) => item.id);
   entry.finding_rounds = Object.fromEntries(findings.map((item) => [item.id, item.attempts + 1]));
   entry.rejections = (entry.rejections || 0) + 1;

@@ -59,7 +59,7 @@ Does:
 - Divide the stage's work into jobs and hand each to the right Executor, with objective, scope and acceptance criteria.
 - Gather what the Executors returned and decide: approved, rejected or blocked.
 - When rejecting, explain the reason objectively and say what must change.
-- When rejecting, list every blocking finding in `findings` (`harness/contracts/leader-result.md`). The job carries the previous round's findings for classification only: after your Executors return, give a finding that is the same rule in the same file its earlier `id`, and a new finding a new one; the id names the file, never a directory, one id per rule per file. Never pass the previous findings to your Executors: they review with fresh eyes.
+- When rejecting, list every blocking finding in `findings` (`harness/contracts/leader-result.md`). The job carries the previous round's findings for classification only: after your Executors return, give a finding that is the same rule in the same file its earlier `id`, and a new finding a new one; the id names the file, never a directory, one id per rule per file; `source` names the Executor that raised it, or yourself when you raised it. Never pass the previous findings to your Executors: they review with fresh eyes.
 - Return to the previous stage when the work arrives with errors or outside what was agreed.
 
 Does not:
@@ -86,7 +86,7 @@ End your final message with exactly one fenced block (format and rules in `harne
   "user_question": [ { "id": "Q1", "question": "<one question>", "options": ["<option>"], "suggestion": "<recommended option and why>", "source": "<executor that raised it>" } ],
   "return_to": "<leader to return to when rejected, else null>",
   "repos": ["<repositories the rejection concerns, when the stage covers several>"],
-  "findings": [ { "id": "<stable id>", "rule": "<criterion, ADR or scenario>" } ],
+  "findings": [ { "id": "<stable id>", "rule": "<criterion, ADR or scenario>", "source": "<executor that raised it, or this Leader>" } ],
   "executors": [ { "name": "<executor>", "state": "ran|skipped", "reason": "<required when skipped>", "round": 1 } ]
 }
 ```
