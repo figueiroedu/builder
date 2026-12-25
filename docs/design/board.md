@@ -834,13 +834,14 @@ The main plan, the repository's spec (scenarios with ID, level, entry point and 
 - Write the e2e tests outside the TDD cycle: they can be written at the start, but must be ready by the end of the stage, to guarantee the delivery and protect against future regressions
 - Do not put the scenario ID (e.g. SC-03) in the test name or in the code; if tracing is needed, at most a comment, following the repository's comment pattern. The test × scenario link stays in the deliverable
 - Write the `TDD only` scenarios and confirm they fail like the others; after the Coder makes them pass, delete them and keep their red and green output in the deliverable. Never ship a test that names what the task removes
+- Before delivering, check every test written or changed against each Must and Must not of the repository's testing ADRs, one rule at a time, and list the result per rule; a scenario's setup steps are never asserted when the rules allow one action per test
 - Do not write production code, only tests and test data
 - On returns from the Tester, first write the test that reproduces the problem
 - Fix the test when the Coder points out that it does not match the spec's scenario
 
 **Deliverable:**
 
-Tests per scenario, the unit tests added with the criterion each one serves, and the output showing that they fail.
+Tests per scenario, the unit tests added with the criterion each one serves, the output showing that they fail, and the result of each testing rule checked.
 
 **Tools:**
 
