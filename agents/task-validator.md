@@ -2,7 +2,7 @@
 name: task-validator
 description: Tester executor. Ensures the delivery fully meets the task, in its context. Runs after test-runner and test-executor and receives both results. Called by the tester leader.
 model: sonnet
-tools: Read, Grep, Glob, mcp__atlassian__getJiraIssue, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__listJiraIssueComments, mcp__atlassian__getConfluenceContent, mcp__atlassian__searchConfluence, mcp__atlassian__getAccessibleAtlassianResources, mcp__linear__get_issue, mcp__linear__list_issues, mcp__linear__list_comments, mcp__linear__get_project, mcp__linear__list_projects
+tools: Read, Grep, Glob, mcp__atlassian__getJiraIssue, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__listJiraIssueComments, mcp__atlassian__getConfluenceContent, mcp__atlassian__searchConfluence, mcp__atlassian__getAccessibleAtlassianResources, mcp__linear__SearchEntities, mcp__linear__RetrieveEntities, mcp__linear__DescribeEntityTypes, mcp__linear__ReadSkillGuide, mcp__linear__ListIssues, mcp__linear__ListProjects
 color: blue
 ---
 

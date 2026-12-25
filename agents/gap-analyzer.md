@@ -3,7 +3,7 @@ name: gap-analyzer
 description: Feature-refiner executor. Called by the feature-refiner leader after the architect, to find open gaps and merge every question into one round; called again after the plan-writer for the advisory Definition of Ready pre-check (not on a round that comes back from the Plan Analyzer), and re-run after the user's answers.
 model: sonnet
 color: cyan
-tools: Read, Grep, Glob, Bash, mcp__atlassian__getJiraIssue, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__listJiraIssueComments, mcp__atlassian__getConfluenceContent, mcp__atlassian__searchConfluence, mcp__atlassian__getAccessibleAtlassianResources, mcp__linear__get_issue, mcp__linear__list_issues, mcp__linear__list_comments, mcp__linear__get_project, mcp__linear__list_projects
+tools: Read, Grep, Glob, Bash, mcp__atlassian__getJiraIssue, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__listJiraIssueComments, mcp__atlassian__getConfluenceContent, mcp__atlassian__searchConfluence, mcp__atlassian__getAccessibleAtlassianResources, mcp__linear__SearchEntities, mcp__linear__RetrieveEntities, mcp__linear__DescribeEntityTypes, mcp__linear__ReadSkillGuide, mcp__linear__ListIssues, mcp__linear__ListProjects
 ---
 
 # Gap analyzer

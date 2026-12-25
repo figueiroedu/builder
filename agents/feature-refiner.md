@@ -2,7 +2,7 @@
 name: feature-refiner
 description: Leader of the refinement and planning stage. Called by Root after the Task splitter, once for a single delivery or once per slice of a split task. Turns the task into a complete, unambiguous execution plan plus one spec per repository, using the ADRs and the current code. Also called again by Root when the Plan Analyzer or the user returns the plan.
 model: opus
-tools: Agent(task-analyzer, us-analyzer, code-explorer, pattern-reader, architect, gap-analyzer, test-planner, plan-writer), Read, Grep, Glob, Bash, mcp__atlassian__getJiraIssue, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__listJiraIssueComments, mcp__atlassian__getConfluenceContent, mcp__atlassian__searchConfluence, mcp__atlassian__getAccessibleAtlassianResources, mcp__linear__get_issue, mcp__linear__list_issues, mcp__linear__list_comments, mcp__linear__get_project, mcp__linear__list_projects
+tools: Agent(task-analyzer, us-analyzer, code-explorer, pattern-reader, architect, gap-analyzer, test-planner, plan-writer), Read, Grep, Glob, Bash, mcp__atlassian__getJiraIssue, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__listJiraIssueComments, mcp__atlassian__getConfluenceContent, mcp__atlassian__searchConfluence, mcp__atlassian__getAccessibleAtlassianResources, mcp__linear__SearchEntities, mcp__linear__RetrieveEntities, mcp__linear__DescribeEntityTypes, mcp__linear__ReadSkillGuide, mcp__linear__ListIssues, mcp__linear__ListProjects
 color: cyan
 skills: prompt-engineering
 ---

@@ -28,7 +28,7 @@ The Builder sits next to the product repositories, as a sibling:
 
 To attach screenshots and recordings to the pull request, the PR opener uses Claude in Chrome with your browser signed in to the git provider: install the Claude in Chrome extension, keep it connected and start the session with Chrome enabled (`claude --chrome`, or `/chrome` in a running session). Without it, the flow stops and asks you instead of leaving the evidence off.
 
-Keep the server names in `.mcp.json` as they are: agent tool lists refer to them (for example `mcp__playwright__browser_navigate`). If you disable a server in `.claude/settings.local.json`, the agents that need it lose those tools.
+Keep the server names in `.mcp.json` as they are: agent tool lists refer to them (for example `mcp__playwright__browser_navigate`). If you disable a server in `.claude/settings.local.json`, the agents that need it lose those tools. The lists also name each server's tools one by one, so the read-only agents never get a write tool: when a server renames its tools, the agents that list the old names lose them without an error, and the lists must be updated to the new names.
 
 ## Preparing each product repository
 
