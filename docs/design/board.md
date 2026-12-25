@@ -126,6 +126,7 @@ Look at the whole task once, at a coarse level, and decide whether it ships as a
 **Validates the input (the user's prompt, via Root):**
 - The prompt identifies the task in the Task manager and the task exists (the epic, when there is one, comes in as context)
 - If something is missing, returns blocked with the question for the user
+- A task the Task manager tools could not read counts as missing: the question offers to sign in again or to continue with the prompt as the only task text, and the flow continues without the task only when the user says so
 
 **Deliverable:**
 
