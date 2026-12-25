@@ -604,6 +604,7 @@ The code map (Code explorer) and the rules (Pattern reader).
 **Must do:**
 - Decide the boundaries in each repository involved: areas, contracts with their exact shape, data model and the rules that apply; never classes, methods or files to create, except a contract
 - Justify each decision with the corresponding ADR or pattern
+- When a decision needs a public fact that the task or a user answer points to, read that public page and give the value with its URL and date, or say it could not be read
 - Write a draft ADR only for a rule the project will keep for later tasks; a decision that matters only to this task goes in the technical outline with its reason
 - When no ADR covers such a rule, write a draft of a new ADR and mark it as a question for the user; if approved, the ADR goes in the same PR as the task
 - A draft ADR holds only the rules the task needs; it never adds a rule requiring shipped tests of tooling, configuration or the delivery
@@ -615,7 +616,7 @@ The technical outline (areas, contracts, data model, rules that apply, new depen
 
 **Tools:**
 
-Reading the code
+Reading the code; public web pages, only for a public fact the task or a user answer points to
 
 #### Gap analyzer
 
