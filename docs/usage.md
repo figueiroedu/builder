@@ -112,7 +112,7 @@ The panel only reads `harness/flow.json`, `runs/.active` and the active run's `s
 ## After the PR
 
 - **PR comments.** Tell Root that the PR has comments; it never looks for them on its own. It reopens the run and evaluates each comment. Once you confirm, it resumes from the Engineer with an adjustment spec and updates the same PR. When you ask for the comments to be answered, each thread gets one reply, checked against the pushed code before it is posted; no thread is resolved unless you ask.
-- **A change after the PR.** Ask Root for it in the same session. A change you name exactly, that moves no criterion, design or ADR, goes straight to the Engineer. Anything else returns to planning as an adjustment plan over the delivered code, with its own adjustment spec next to the delivered one, and comes back to you for approval before the Engineer.
+- **A change after the PR.** Ask Root for it in the same session. A change you name exactly, that moves no criterion, design or ADR, goes straight to the Engineer. So does a change you dictate file by file with its verification, even when it moves the design, as long as it moves no acceptance criterion and departs from no ADR; it is kept as a scope amendment that prevails over the plan where they differ. Anything else returns to planning as an adjustment plan over the delivered code, with its own adjustment spec next to the delivered one, and comes back to you for approval before the Engineer.
 - **A paused run.** When Root is waiting for you, the run stays active in `runs/.active`. A new session shows its state and asks whether to continue or close it.
 - **Abandoning a run.** Tell Root to close it, or empty `runs/.active`.
 
