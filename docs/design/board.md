@@ -178,6 +178,7 @@ Task analyzer, US analyzer, Code explorer, Pattern reader, Architect, Gap analyz
 - Break the task (or the slice) into smaller parts inside the same delivery
 - Return a slice or a single-delivery task to the Task splitter when it holds more than one user flow, or a slice that cannot work alone; size alone is never a reason
 - After a Plan Analyzer rejection, re-run only the Executor that owns each gap and then the Plan writer, without the Gap analyzer's pre-check
+- On a change asked after the end that returns to planning, plan only the change on top of the delivered code: an adjustment plan, and an adjustment spec at `specs/<task>-adjust-<n>.md` next to the delivered spec, which is never rewritten
 
 **May not:**
 - Change code
@@ -695,6 +696,7 @@ The deliverables of all the executors.
 - Keep the links: each criterion points to its scenarios and to who validates it; each decision points to its ADR or pattern
 - Write the main plan to `runs/<task>/plan.md`, which Root presents to the user to approve or refuse
 - Write one spec per repository involved (e.g. front, backend and infra), with only that repository's scope, in `specs/<task>.md` at its root
+- On a change after the end, write the adjustment spec to `specs/<task>-adjust-<n>.md` and never overwrite `specs/<task>.md`
 - Ensure the specs folder is never committed, by adding it to each repository's .git/info/exclude
 - In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap. Fill `Slice` and `Stacked on` in the plan's Context
 

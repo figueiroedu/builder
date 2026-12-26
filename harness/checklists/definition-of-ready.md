@@ -15,7 +15,7 @@ Only blocking findings fail an item of this list.
 
 - [ ] The main plan is at `runs/<task>/plan.md` (for a slice, `runs/<task>.<slice>/plan.md`) and contains every section of the plan template: Context, Objective, Acceptance criteria, Constraints, Data model, Test scenarios, Delivery validation, Breakdown, Draft ADRs, Open questions.
 - [ ] Open questions is empty.
-- [ ] One spec exists per repository involved, at `specs/<task>.md` in that repository's main checkout, containing only the scope of that repository.
+- [ ] One spec exists per repository involved, at `specs/<task>.md` in that repository's main checkout, containing only the scope of that repository. On a change after the end, the plan covers only the change, the delivered criteria it leaves untouched are checked as regressions, and each repository it touches has an adjustment spec at `specs/<task>-adjust-<n>.md` next to the delivered spec, which is unchanged.
 
 ## Context and scope (Context validator)
 

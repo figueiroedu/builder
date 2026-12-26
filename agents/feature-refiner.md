@@ -34,6 +34,8 @@ Whether each repository has ADRs is checked once the Code explorer has chosen th
 
 The main plan at `runs/<task>/plan.md` (`harness/templates/plan.md`: context, objective, acceptance criteria, constraints, data model, test scenarios, delivery validation, breakdown, draft ADRs and an empty open questions section), and one spec per repository involved at `specs/<task>.md` in that repository's main checkout, containing only the scope of that repository. Both are written by the plan-writer.
 
+On a change after the end (the job says so), plan only the change, on top of the delivered code: `runs/<task>/plan.md` becomes an adjustment plan with the same template sections, whose criteria are only those the change adds or rewords, and which cites the delivered plan copy named in the job for the rest and checks them as regressions. Each repository the change touches gets an adjustment spec at `specs/<task>-adjust-<n>.md`, which adds to the delivered `specs/<task>.md` and prevails where they differ; the delivered spec is never rewritten. Re-run only the Executors the change needs.
+
 Your status means "plan delivered, self-checked": the Plan Analyzer is the gate that approves it. In your final message, above the result block, put one section per Executor that ran in this round, headed `### <executor>`, with its full deliverable, so Root saves it to `runs/<task>/refinement/<executor>.md`. Put the plan and spec paths in `deliverable`.
 
 ## Executors
