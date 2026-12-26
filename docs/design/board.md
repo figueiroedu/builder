@@ -635,6 +635,7 @@ The deliverables of all the previous executors.
 - Merge every executor's questions with its own into a single round, with options and a suggestion for each
 - One decision per question; a question approving a draft ADR lists each rule it adds or changes
 - Ask a draft ADR only for a rule the project will keep for later tasks
+- Keep the question on an ADR that a design the user asked for departs from; only the user's answer on that ADR settles it
 - After the answers, say which executors need to run again
 - In the final pre-check, after the Plan writer, check the finished plan against the mechanical checklist (Definition of Ready), failing only on blocking findings; the pre-check is advisory, the Plan Analyzer is the gate, and it does not run on a round that comes back from the Plan Analyzer
 - In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
