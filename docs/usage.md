@@ -28,7 +28,7 @@ The Builder sits next to the product repositories, as a sibling:
 
 To attach screenshots and recordings to the pull request, the PR opener uses Claude in Chrome with your browser signed in to the git provider: install the Claude in Chrome extension, keep it connected and start the session with Chrome enabled (`claude --chrome`, or `/chrome` in a running session). Without it, the flow stops and asks you instead of leaving the evidence off.
 
-Keep the server names in `.mcp.json` as they are: agent tool lists refer to them (for example `mcp__playwright__browser_navigate`). If you disable a server in `.claude/settings.local.json`, the agents that need it lose those tools.
+Keep the server names in `.mcp.json` as they are: agent tool lists refer to them (for example `mcp__playwright__browser_navigate`). If you disable a server in `.claude/settings.local.json`, the agents that need it lose those tools. The lists also name each server's tools one by one, so the read-only agents never get a write tool: when a server renames its tools, the agents that list the old names lose them without an error, and the lists must be updated to the new names.
 
 ## Preparing each product repository
 
@@ -112,6 +112,7 @@ The panel only reads `harness/flow.json`, `runs/.active` and the active run's `s
 ## After the PR
 
 - **PR comments.** Tell Root that the PR has comments; it never looks for them on its own. It reopens the run and evaluates each comment. Once you confirm, it resumes from the Engineer with an adjustment spec and updates the same PR. When you ask for the comments to be answered, each thread gets one reply, checked against the pushed code before it is posted; no thread is resolved unless you ask.
+- **A change after the PR.** Ask Root for it in the same session. A change you name exactly, that moves no criterion, design or ADR, goes straight to the Engineer. So does a change you dictate file by file with its verification, even when it moves the design, as long as it moves no acceptance criterion and departs from no ADR; it is kept as a scope amendment that prevails over the plan where they differ. Anything else returns to planning as an adjustment plan over the delivered code, with its own adjustment spec next to the delivered one, and comes back to you for approval before the Engineer.
 - **A paused run.** When Root is waiting for you, the run stays active in `runs/.active`. A new session shows its state and asks whether to continue or close it.
 - **Abandoning a run.** Tell Root to close it, or empty `runs/.active`.
 

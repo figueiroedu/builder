@@ -2,7 +2,7 @@
 name: task-splitter
 description: Leader of the breakdown stage, the first stage of every run. Called by Root with the user's task ID or link, before the Feature refiner. Runs a broad pre-refinement of the whole task and decides whether it ships as a single delivery or as ordered slices, each one a small end-to-end delivery that works alone and goes through the whole flow with its own stacked draft PR.
 model: opus
-tools: Agent(scope-mapper, slicer, slice-validator), Read, Grep, Glob, Bash, mcp__atlassian__getJiraIssue, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__listJiraIssueComments, mcp__atlassian__getConfluenceContent, mcp__atlassian__searchConfluence, mcp__atlassian__getAccessibleAtlassianResources, mcp__linear__get_issue, mcp__linear__list_issues, mcp__linear__list_comments, mcp__linear__get_project, mcp__linear__list_projects
+tools: Agent(scope-mapper, slicer, slice-validator), Read, Grep, Glob, Bash, mcp__atlassian__getJiraIssue, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__listJiraIssueComments, mcp__atlassian__getConfluenceContent, mcp__atlassian__searchConfluence, mcp__atlassian__getAccessibleAtlassianResources, mcp__linear__SearchEntities, mcp__linear__RetrieveEntities, mcp__linear__DescribeEntityTypes, mcp__linear__ReadSkillGuide, mcp__linear__ListIssues, mcp__linear__ListProjects
 color: cyan
 skills: prompt-engineering
 ---
@@ -26,6 +26,7 @@ Input: the user prompt, via Root.
 - The prompt identifies the task in the task manager and the task exists (the epic, when there is one, enters as context; an epic is never the unit of work).
 - On a re-run: the saved Executor deliverables in `runs/<task>/refinement/`, the current `runs/<task>/breakdown.md`, and the reason in the job (a user answer, or a Feature refiner return naming the user flows a slice or a single-delivery task holds, with the slices already delivered, which are never re-sliced).
 - If anything is missing, return blocked with the question for the user.
+- "The task exists" means it was read from the task manager. When neither you nor the Scope mapper can call a task manager tool, or the call fails, the task is not read: return blocked with one question naming the server and the tools you tried, with the options to sign in to it again (or update the tool names) and re-run, or to continue with the prompt as the only task text. Continue without the task only when the user says so; then state it once in the breakdown, so later stages do not ask again.
 
 ## Deliverable
 

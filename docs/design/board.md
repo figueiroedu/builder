@@ -126,6 +126,7 @@ Look at the whole task once, at a coarse level, and decide whether it ships as a
 **Validates the input (the user's prompt, via Root):**
 - The prompt identifies the task in the Task manager and the task exists (the epic, when there is one, comes in as context)
 - If something is missing, returns blocked with the question for the user
+- A task the Task manager tools could not read counts as missing: the question offers to sign in again or to continue with the prompt as the only task text, and the flow continues without the task only when the user says so
 
 **Deliverable:**
 
@@ -177,6 +178,7 @@ Task analyzer, US analyzer, Code explorer, Pattern reader, Architect, Gap analyz
 - Break the task (or the slice) into smaller parts inside the same delivery
 - Return a slice or a single-delivery task to the Task splitter when it holds more than one user flow, or a slice that cannot work alone; size alone is never a reason
 - After a Plan Analyzer rejection, re-run only the Executor that owns each gap and then the Plan writer, without the Gap analyzer's pre-check
+- On a change asked after the end that returns to planning, plan only the change on top of the delivered code: an adjustment plan, and an adjustment spec at `specs/<task>-adjust-<n>.md` next to the delivered spec, which is never rewritten
 
 **May not:**
 - Change code
@@ -603,6 +605,7 @@ The code map (Code explorer) and the rules (Pattern reader).
 **Must do:**
 - Decide the boundaries in each repository involved: areas, contracts with their exact shape, data model and the rules that apply; never classes, methods or files to create, except a contract
 - Justify each decision with the corresponding ADR or pattern
+- When a decision needs a public fact that the task or a user answer points to, read that public page and give the value with its URL and date, or say it could not be read
 - Write a draft ADR only for a rule the project will keep for later tasks; a decision that matters only to this task goes in the technical outline with its reason
 - When no ADR covers such a rule, write a draft of a new ADR and mark it as a question for the user; if approved, the ADR goes in the same PR as the task
 - A draft ADR holds only the rules the task needs; it never adds a rule requiring shipped tests of tooling, configuration or the delivery
@@ -614,7 +617,7 @@ The technical outline (areas, contracts, data model, rules that apply, new depen
 
 **Tools:**
 
-Reading the code
+Reading the code; public web pages, only for a public fact the task or a user answer points to
 
 #### Gap analyzer
 
@@ -632,6 +635,7 @@ The deliverables of all the previous executors.
 - Merge every executor's questions with its own into a single round, with options and a suggestion for each
 - One decision per question; a question approving a draft ADR lists each rule it adds or changes
 - Ask a draft ADR only for a rule the project will keep for later tasks
+- Keep the question on an ADR that a design the user asked for departs from; only the user's answer on that ADR settles it
 - After the answers, say which executors need to run again
 - In the final pre-check, after the Plan writer, check the finished plan against the mechanical checklist (Definition of Ready), failing only on blocking findings; the pre-check is advisory, the Plan Analyzer is the gate, and it does not run on a round that comes back from the Plan Analyzer
 - In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
@@ -693,6 +697,7 @@ The deliverables of all the executors.
 - Keep the links: each criterion points to its scenarios and to who validates it; each decision points to its ADR or pattern
 - Write the main plan to `runs/<task>/plan.md`, which Root presents to the user to approve or refuse
 - Write one spec per repository involved (e.g. front, backend and infra), with only that repository's scope, in `specs/<task>.md` at its root
+- On a change after the end, write the adjustment spec to `specs/<task>-adjust-<n>.md` and never overwrite `specs/<task>.md`
 - Ensure the specs folder is never committed, by adding it to each repository's .git/info/exclude
 - In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap. Fill `Slice` and `Stacked on` in the plan's Context
 
@@ -832,13 +837,14 @@ The main plan, the repository's spec (scenarios with ID, level, entry point and 
 - Write the e2e tests outside the TDD cycle: they can be written at the start, but must be ready by the end of the stage, to guarantee the delivery and protect against future regressions
 - Do not put the scenario ID (e.g. SC-03) in the test name or in the code; if tracing is needed, at most a comment, following the repository's comment pattern. The test × scenario link stays in the deliverable
 - Write the `TDD only` scenarios and confirm they fail like the others; after the Coder makes them pass, delete them and keep their red and green output in the deliverable. Never ship a test that names what the task removes
+- Before delivering, check every test written or changed against each Must and Must not of the repository's testing ADRs, one rule at a time, and list the result per rule; a scenario's setup steps are never asserted when the rules allow one action per test
 - Do not write production code, only tests and test data
 - On returns from the Tester, first write the test that reproduces the problem
 - Fix the test when the Coder points out that it does not match the spec's scenario
 
 **Deliverable:**
 
-Tests per scenario, the unit tests added with the criterion each one serves, and the output showing that they fail.
+Tests per scenario, the unit tests added with the criterion each one serves, the output showing that they fail, and the result of each testing rule checked.
 
 **Tools:**
 
