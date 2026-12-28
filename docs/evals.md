@@ -104,6 +104,10 @@ node scripts/evals/grade.mjs --case <checkout>/runs/.evals/cases/<id>
 - `solo`: one planner alone, with the same templates and the Definition of Ready, writes the plan and the specs.
 - `without:<executor>`: the full flow, with that planning Executor refused at dispatch. Its Leader lists it as skipped and carries on.
 
+**Testing a harness change.** `--builder-dir <worktree>` replays another copy of the Builder, uncommitted changes included, so a change can be measured before it is committed. `--label <name>` stores the results under that name instead of the profile, so they sit next to the current flow's in the scorecard.
+
+**Limits.** A replay stops at `--budget` dollars, after `--timeout-min` minutes, or as `stalled` when no agent, user or result message arrives for `--idle-min` minutes (30 by default), such as when the connection drops. Run it again with `--force`.
+
 **Simulated user.** Each question asked is answered from the recorded answers and corrections. A question the record cannot answer gets the recommended option and counts as an extra question to the user.
 
 **What is stored.** Results go to `runs/.evals/results/<case>/<profile>/trial-<n>/`:
@@ -115,6 +119,10 @@ node scripts/evals/grade.mjs --case <checkout>/runs/.evals/cases/<id>
 **Grading.**
 - The deterministic part covers time, cost, tokens, rounds and rejections per planning stage, questions, plan size, criteria and template sections.
 - A judge scores each plan against the reference, blind to the setup. It checks the reference criteria covered, the recorded decisions respected and the escapes prevented, counts invented scope and wrong constraints, and rates whether an engineer could implement the plan without asking. The score goes from 0 to 100.
+- The score is 40 × criteria covered + 20 × decisions respected + 15 × escapes prevented + 25 × how executable the plan is, minus 2 points per invented scope or wrong constraint, with at most 20 points taken off.
+- A case whose task was split is left out of the comparison of setups: the full flow plans only the first slice, which may not be the slice the reference planned, while one planner alone plans the whole task.
+- A replay that splits a task the reference delivered whole plans only its first slice. It is left out of the scores and counted per setup, because how often a setup splits is a result in itself.
+- A replay has no network, so anything the original run fetched from the web (a linked design, a shared document) is missing for every setup alike. It lowers the score of every setup, not the delta between them.
 - Run `--calibrate` first: the reference must score above every calibration plan, or the rubric needs work before its numbers are used.
 
 **Triage order.**
