@@ -17,7 +17,7 @@ const repoRoot = path.resolve(here, '..', '..');
 const args = parseArgs(process.argv.slice(2));
 
 if (!args.case || !args.profile) {
-  process.stderr.write('usage: node scripts/evals/run.mjs --case <checkout>/runs/.evals/cases/<id> --profile <full|solo|without:<executor>[,<executor>]> [--trial 1] [--model opus] [--budget 60] [--timeout-min 240] [--idle-min 30] [--builder-ref HEAD] [--keep]\n');
+  process.stderr.write('usage: node scripts/evals/run.mjs --case <checkout>/runs/.evals/cases/<id> --profile <full|solo|without:<executor>[,<executor>]> [--trial 1] [--model opus] [--budget 60] [--timeout-min 240] [--idle-min 30] [--builder-ref HEAD] [--builder-dir <worktree>] [--label <name>] [--keep]\n');
   process.exit(2);
 }
 
@@ -44,7 +44,8 @@ const caseDir = path.resolve(args.case);
 const caseData = JSON.parse(fs.readFileSync(path.join(caseDir, 'case.json'), 'utf8'));
 const calls = JSON.parse(fs.readFileSync(path.join(caseDir, 'task-manager.json'), 'utf8'));
 const trial = Number(args.trial || 1);
-const resultDir = path.join(path.dirname(path.dirname(caseDir)), 'results', caseData.id, profile.replace(/[^A-Za-z0-9,-]/g, '_'), `trial-${trial}`);
+const label = String(args.label || profile);
+const resultDir = path.join(path.dirname(path.dirname(caseDir)), 'results', caseData.id, label.replace(/[^A-Za-z0-9,-]/g, '_'), `trial-${trial}`);
 if (fs.existsSync(path.join(resultDir, 'result.json')) && !args.force) {
   process.stdout.write(`already done: ${resultDir} (use --force to run again)\n`);
   process.exit(0);
@@ -52,7 +53,7 @@ if (fs.existsSync(path.join(resultDir, 'result.json')) && !args.force) {
 fs.rmSync(resultDir, { recursive: true, force: true });
 fs.mkdirSync(resultDir, { recursive: true });
 
-const sandbox = createSandbox({ label: `${caseData.id}-${profile}-${trial}`, builderRepo: repoRoot, builderRef: args['builder-ref'] || 'HEAD', repos: caseData.repos, caseDir });
+const sandbox = createSandbox({ label: `${caseData.id}-${profile}-${trial}`, builderRepo: args['builder-dir'] ? path.resolve(args['builder-dir']) : repoRoot, builderRef: args['builder-ref'] || 'HEAD', overlay: Boolean(args['builder-dir']), repos: caseData.repos, caseDir });
 const out = path.join(sandbox.org, 'out');
 fs.mkdirSync(path.join(out, 'specs'), { recursive: true });
 const { servers, log: stubLog } = await stubServers(calls);
@@ -246,14 +247,15 @@ if (solo) {
   if (runPath) {
     const events = parseJsonl(fs.readFileSync(path.join(sandbox.builder, 'runs', runPath, 'events.jsonl'), 'utf8'));
     const usage = loadTranscripts(defaultTranscriptsDir(path.join(sandbox.builder, 'runs')));
-    const run = analyzeRun(runPath, events, readRunState(sandbox.builder, runPath), usage, executorLeaders(flow));
+    const run = analyzeRun(runPath, events, readRunState(sandbox.builder, runPath), usage, executorLeaders(JSON.parse(fs.readFileSync(path.join(sandbox.builder, 'harness', 'flow.json'), 'utf8'))));
     metrics = { agents: Object.fromEntries(Object.entries(run.agents).map(([k, a]) => [k, { ...a, runs: a.runs.size, models: [...a.models] }])), gates: run.gates, corrections: run.corrections };
   }
 }
 
 const result = {
   case: caseData.id,
-  profile,
+  profile: label,
+  setup: profile,
   trial,
   status,
   plan_written: fs.existsSync(path.join(resultDir, 'out', 'plan.md')),
@@ -272,4 +274,4 @@ const result = {
 };
 fs.writeFileSync(path.join(resultDir, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
 if (!args.keep) fs.rmSync(sandbox.org, { recursive: true, force: true });
-process.stdout.write(`${caseData.id} ${profile} #${trial}: ${status}, plan ${result.plan_written ? 'written' : 'missing'}, ${Math.round(result.wall_ms / 60000)} min, $${(result.cost_usd ?? 0).toFixed(2)} -> ${resultDir}\n`);
+process.stdout.write(`${caseData.id} ${label} #${trial}: ${status}, plan ${result.plan_written ? 'written' : 'missing'}, ${Math.round(result.wall_ms / 60000)} min, $${(result.cost_usd ?? 0).toFixed(2)} -> ${resultDir}\n`);

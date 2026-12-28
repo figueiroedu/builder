@@ -19,12 +19,26 @@ export function isolateClone(dir, branch, sha) {
   git(['-C', dir, 'fetch', '-q', 'origin']);
 }
 
-export function createSandbox({ label, builderRepo, builderRef = 'HEAD', repos, caseDir }) {
+function overlayWorkingTree(from, to) {
+  const patch = spawnSync('git', ['-C', from, 'diff', 'HEAD', '--binary'], { encoding: 'utf8', maxBuffer: 1 << 28 }).stdout;
+  if (patch) {
+    const r = spawnSync('git', ['-C', to, 'apply', '--whitespace=nowarn', '-'], { input: patch, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`could not apply the working tree of ${from}: ${r.stderr.trim()}`);
+  }
+  for (const f of git(['-C', from, 'ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean)) {
+    fs.mkdirSync(path.dirname(path.join(to, f)), { recursive: true });
+    fs.copyFileSync(path.join(from, f), path.join(to, f));
+  }
+}
+
+export function createSandbox({ label, builderRepo, builderRef = 'HEAD', overlay = false, repos, caseDir }) {
   const org = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), `builder-eval-${label.replace(/[^A-Za-z0-9-]/g, '-')}-`)));
   const builder = path.join(org, 'builder');
   const builderSha = git(['-C', builderRepo, 'rev-parse', builderRef]);
   git(['clone', '-q', '--no-hardlinks', '--no-checkout', builderRepo, builder]);
-  isolateClone(builder, git(['-C', builderRepo, 'rev-parse', '--abbrev-ref', 'HEAD']) || 'main', builderSha);
+  const branch = git(['-C', builderRepo, 'rev-parse', '--abbrev-ref', 'HEAD']);
+  isolateClone(builder, branch && branch !== 'HEAD' ? branch : 'main', builderSha);
+  if (overlay) overlayWorkingTree(builderRepo, builder);
   const pinned = [];
   for (const r of repos) {
     if (!r.commit?.sha || !r.copy) throw new Error(`repository ${r.name} has no pinned copy in the case; extract the case again`);
