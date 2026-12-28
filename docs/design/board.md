@@ -133,7 +133,7 @@ The breakdown at `runs/<task>/breakdown.md`: the decision (single delivery or sp
 
 **Executors:**
 
-Scope mapper, Slicer and Slice validator
+Scope mapper and Slicer
 
 **May:**
 - Read the Task manager, the code and the ADRs
@@ -168,7 +168,7 @@ The main plan at `runs/<task>/plan.md` in the agreed format (context, objective,
 
 **Executors:**
 
-Task analyzer, US analyzer, Code explorer, Pattern reader, Architect, Gap analyzer, Test planner and Plan writer
+US analyzer, Code explorer, Architect, Test planner and Plan writer, in that order
 
 **May:**
 - Read the Task manager, the code and the ADRs
@@ -176,7 +176,7 @@ Task analyzer, US analyzer, Code explorer, Pattern reader, Architect, Gap analyz
 - Propose a draft of a new ADR when the decision is not covered
 - Break the task (or the slice) into smaller parts inside the same delivery
 - Return a slice or a single-delivery task to the Task splitter when it holds more than one user flow, or a slice that cannot work alone; size alone is never a reason
-- After a Plan Analyzer rejection, re-run only the Executor that owns each gap and then the Plan writer, without the Gap analyzer's pre-check
+- After a Plan Analyzer rejection, re-run only the Executor that owns each gap and then the Plan writer
 
 **May not:**
 - Change code
@@ -210,7 +210,7 @@ A verdict (approved, rejected or blocked) with the list of gaps. A gap blocks on
 
 **Executors:**
 
-Context validator, Ambiguity hunter, Criteria validator and Test scenario validator
+Plan validator
 
 **May:**
 - Reject and return with objective gaps, pointing to the section of the plan
@@ -440,7 +440,7 @@ Decide whether the task is split and, when it is, define the slices in delivery 
 
 **Receives:**
 
-The scope map; on a re-run, the Slice validator's findings or the Feature refiner's return.
+The scope map; on a re-run, the Feature refiner's return.
 
 **Must do:**
 - Apply the slicing checklist and give the decision with its reason
@@ -450,6 +450,7 @@ The scope map; on a re-run, the Slice validator's findings or the Feature refine
 - Create a setup slice only when two or more slices depend on a foundation that can be proven on its own
 - Order the slices so none depends on a later one; that order is the stack
 - Cover every capability exactly once
+- Before returning a split, check it against the slicing checklist and fix what fails: every slice end to end and working alone, one user flow each, none depending on a later one, the task covered exactly once with nothing added, a setup slice only when justified
 
 **Deliverable:**
 
@@ -459,71 +460,22 @@ The breakdown: decision, reason and the slices in order.
 
 Reading the scope map, the checklist and the code
 
-#### Slice validator
-
-**Objective:**
-
-Ensure the breakdown is safe to deliver slice by slice.
-
-**Receives:**
-
-The scope map and the breakdown.
-
-**Must do:**
-- Check the decision against the slicing checklist
-- Check that every slice is end to end and works alone on top of the earlier ones
-- Check that each slice is one user flow
-- Check that no slice depends on a later one
-- Check that the slices cover the task exactly once and add nothing to it
-- Check that a setup slice is justified
-- Classify each problem as blocking or advisory
-
-**Deliverable:**
-
-A list of problems, each with the slice and the check it breaks, or "no problems".
-
-**Tools:**
-
-Reading the scope map, the breakdown, the checklist and the code
-
 ### Feature refiner
-
-#### Task analyzer
-
-**Objective:**
-
-Understand the task and its context in the Task manager.
-
-**Receives:**
-
-The task ID or link, from the user's prompt.
-
-**Must do:**
-- Fetch the task from the Task manager, with comments, attachments and linked tasks (blocks or depends on)
-- If there is a parent item (epic), fetch it and summarize its objective and where the task fits; if there is none, continue with the task only
-- Extract the objective, the criteria already written, the business rules and the dependencies
-- Flag what is missing and what contradicts itself between the task and the epic
-- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
-
-**Deliverable:**
-
-A structured summary of the task and a list of gaps.
-
-**Tools:**
-
-Task manager (read)
 
 #### US analyzer
 
 **Objective:**
 
-Turn the task into verifiable acceptance criteria.
+Understand the task and its context in the Task manager, and turn it into verifiable acceptance criteria.
 
 **Receives:**
 
-The task ID or link (runs in parallel with the Task analyzer).
+The task ID or link (runs first).
 
 **Must do:**
+- Fetch the task from the Task manager, with comments, attachments and linked tasks (blocks or depends on)
+- If there is a parent item (epic), fetch it and summarize its objective and where the task fits; if there is none, continue with the task only
+- Extract the objective, the criteria already written, the business rules and the dependencies, and flag what is missing and what contradicts itself between the task and the epic
 - Identify who uses it, with which permission, what they need and why
 - Write the criteria as Given/When/Then: what a user (or an API client) does and observes, never a file, class, method, table, configuration or internal state
 - One criterion per outcome the user can tell apart: the success and each failure a user can reach and see; a case that exists only inside the code is not a criterion
@@ -533,7 +485,7 @@ The task ID or link (runs in parallel with the Task analyzer).
 
 **Deliverable:**
 
-Acceptance criteria (AC1, AC2...) and a list of assumptions.
+A structured summary of the task, acceptance criteria (AC1, AC2...), a list of assumptions and a list of gaps.
 
 **Tools:**
 
@@ -543,11 +495,11 @@ Task manager (read)
 
 **Objective:**
 
-Map the code that will change, or where the new code will live.
+Map the code that will change, or where the new code will live, and the rules and patterns it must follow.
 
 **Receives:**
 
-The task summary and the acceptance criteria.
+The task summary and the acceptance criteria (US analyzer).
 
 **Must do:**
 - Choose the repositories involved among the sibling repositories, with the role and target branch of each
@@ -555,40 +507,20 @@ The task summary and the acceptance criteria.
 - Find similar implementations to reuse
 - List the area's existing tests and how they are written (framework, test data)
 - Point out who consumes what will change (regression risk)
-- Read only: never change files
-
-**Deliverable:**
-
-A map of the code, the existing tests and the regression risks.
-
-**Tools:**
-
-Reading and searching the code, git (read only)
-
-#### Pattern reader
-
-**Objective:**
-
-Understand the rules and patterns the affected area must follow.
-
-**Receives:**
-
-The task summary and the acceptance criteria.
-
-**Must do:**
 - Find the relevant ADRs and extract what must and must not be done, with the examples
 - Extract the build, test and lint commands
 - For what the ADRs do not cover, understand the pattern from the code and the latest merged PRs: the path the repository has been following
 - Follow the precedence: ADR (the final rule) > pattern of the latest PRs > existing code
 - Point out when the task contradicts an ADR and when it needs a decision no ADR covers
+- Read only: never change files
 
 **Deliverable:**
 
-Rules with a reference (ADR and section, or an example PR), conflicts and gaps.
+A map of the code, the existing tests and the regression risks; rules with a reference (ADR and section, or an example PR), conflicts and gaps.
 
 **Tools:**
 
-Reading the code, the git history and the PRs
+Reading and searching the code, the git history and the PRs (read only)
 
 #### Architect
 
@@ -598,7 +530,7 @@ Define how the solution will be built within the rules and patterns.
 
 **Receives:**
 
-The code map (Code explorer) and the rules (Pattern reader).
+The task summary and criteria (US analyzer), the code map and the rules (Code explorer); on a re-run, the user's answers or the return reason.
 
 **Must do:**
 - Decide the boundaries in each repository involved: areas, contracts with their exact shape, data model and the rules that apply; never classes, methods or files to create, except a contract
@@ -607,42 +539,19 @@ The code map (Code explorer) and the rules (Pattern reader).
 - When no ADR covers such a rule, write a draft of a new ADR and mark it as a question for the user; if approved, the ADR goes in the same PR as the task
 - A draft ADR holds only the rules the task needs; it never adds a rule requiring shipped tests of tooling, configuration or the delivery
 - Break the task (or the slice) into parts that can be tested independently, inside the same delivery; when the parts are separate user flows, say so, so the task or the slice returns to the Task splitter
-
-**Deliverable:**
-
-The technical outline (areas, contracts, data model, rules that apply, new dependencies), decisions with references and ADR drafts.
-
-**Tools:**
-
-Reading the code
-
-#### Gap analyzer
-
-**Objective:**
-
-Ensure nothing essential was left open.
-
-**Receives:**
-
-The deliverables of all the previous executors.
-
-**Must do:**
-- First run, before the Test planner: check the sections already produced against what the executors delivered
+- Check that each new dependency installs against the versions the repository already has
 - Before asking, look for the answer in the Task manager, the code, the ADRs and the latest merged PRs
-- Merge every executor's questions with its own into a single round, with options and a suggestion for each
-- One decision per question; a question approving a draft ADR lists each rule it adds or changes
-- Ask a draft ADR only for a rule the project will keep for later tasks
+- Merge every executor's questions with its own into a single round, with options and a suggestion for each; one decision per question, and a question approving a draft ADR lists each rule it adds or changes
 - After the answers, say which executors need to run again
-- In the final pre-check, after the Plan writer, check the finished plan against the mechanical checklist (Definition of Ready), failing only on blocking findings; the pre-check is advisory, the Plan Analyzer is the gate, and it does not run on a round that comes back from the Plan Analyzer
-- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; the rest of the task is context, and what belongs to another slice is neither a criterion nor a gap
+- In a slice run, the unit is the slice's in scope in the parent's `breakdown.md`; what belongs to another slice is neither a criterion nor a question
 
 **Deliverable:**
 
-Questions (or "no gaps") and the list of executors to run again.
+The technical outline (areas, contracts, data model, rules that apply, new dependencies), decisions with references, ADR drafts, the questions (or "no gaps") and the list of executors to run again.
 
 **Tools:**
 
-Reading the code and the Task manager
+Reading the code; read-only commands and package registry queries
 
 #### Test planner
 
@@ -706,111 +615,31 @@ Writing only in the specs folder and in .git/info/exclude
 
 ### Plan Analyzer
 
-#### Context validator
+#### Plan validator
 
 **Objective:**
 
-Ensure the plan solves the right task, in the right context.
+Ensure the plan solves the right task, cannot be read more than one way, and that every criterion can be proven by its scenarios.
 
 **Receives:**
 
 The main plan and each repository's spec.
 
 **Must do:**
-- Reread the task and the epic (when there is one) directly in the Task manager, without relying on the Feature refiner's summary
-- Check that every requirement of the task became an acceptance criterion and that no criterion was invented
-- Check that what is out of scope is explicit and does not cut something the task asks for
-- Check that the specs of all repositories together cover the main plan and that the contracts between them match (e.g. the field the front expects is the one the backend returns)
-- Check that the plan does not conflict with other tasks of the same epic
+- Apply the whole Definition of Ready checklist
+- Reread the task and the epic (when there is one) directly in the Task manager, without relying on the Feature refiner's summary; every requirement became a criterion, none was invented, the out of scope is explicit, the specs together cover the plan and their contracts match, and the plan does not conflict with other tasks of the same epic
+- Look for vague terms, a missing number or limit the product needs, a flow without its error behavior, and an unclear user or permission
+- Check that each criterion is Given/When/Then, states what a user does and observes, can be proven by a test or a command, and has a validating agent and an expected evidence
+- Build the criterion × scenario table: every criterion has its scenario through the real entry point at integration or e2e level, the regressions the Code explorer named have one, the TDD cycle uses only integration scenarios, and no shipped scenario names what the task removes, tests configuration or tooling, or needs production code only tests would call
+- Classify each finding: "blocks" when only the user can answer, "blocking" when it changes what gets built or leaves a criterion without a way to prove it, otherwise "advisory"
 
 **Deliverable:**
 
-A list of divergences, each with the section of the plan.
+The criterion × scenario table and the list of findings, each with the plan section and its classification.
 
 **Tools:**
 
-Task manager (read), reading the plan and the specs
-
-#### Ambiguity hunter
-
-**Objective:**
-
-Find what can be read more than one way.
-
-**Receives:**
-
-The main plan and each repository's spec.
-
-**Must do:**
-- Look for vague terms ("improve", "fast", "appropriate", "if needed")
-- Look for a missing number or limit the product needs (a value the user sees, or one the task, an ADR or the user states); any other value is the Engineer's decision
-- Check that each flow defines the behavior in case of error
-- Check that it is clear who uses it and with which permission
-- Check that every architecture decision has a reference (ADR or pattern)
-- Classify each ambiguity: if only the user can answer, block; otherwise reject when it is blocking under the Definition of Ready severity, and mark it advisory when it is not
-
-**Deliverable:**
-
-A list of ambiguities, each marked as "reject", "block" or "advisory".
-
-**Tools:**
-
-Reading the plan, the specs and the ADRs
-
-#### Criteria validator
-
-**Objective:**
-
-Ensure each acceptance criterion can be proven.
-
-**Receives:**
-
-The plan's acceptance criteria.
-
-**Must do:**
-- Check the Given/When/Then format in every criterion
-- Check that each criterion states what a user does and observes, and that every flow has its success and the failures a user can reach
-- For each criterion, describe how it would be proven: which test or command runs and which result is expected
-- Reject a criterion that depends on judgment ("nice screen", "good performance" without a number)
-- Check that each criterion has a validating agent and an expected evidence
-
-**Deliverable:**
-
-The criteria split into verifiable and not verifiable, with the reason.
-
-**Tools:**
-
-Reading the plan
-
-#### Test scenario validator
-
-**Objective:**
-
-Ensure the test scenarios cover the criteria at the right level.
-
-**Receives:**
-
-The acceptance criteria, the test scenarios and each repository's spec.
-
-**Must do:**
-- Build the criterion × scenario table: every criterion has at least one scenario, except a criterion that only removes something, which may be proven by a command
-- Check that no shipped scenario names what the task removes, and never ask for a test of a removed path to close a gap
-- Check that every shipped scenario tests product behavior; configuration, tooling and setup state belong in Delivery validation
-- Check that no scenario requires production code that only tests would call, and that no app's e2e asserts another app's internal output; in a slice run, code the breakdown assigns to a later slice counts as used
-- Check that each scenario runs through the real entry point at integration or e2e level; a planned unit scenario is a finding
-- Check that the TDD cycle uses only integration tests and that the e2e tests are separate
-- Accept "not applicable" for e2e only with a justification (e.g. an infra or backend repository with no user journey); a repository with a front end requires e2e on the critical journeys
-- Check that every criterion has its scenario and the regressions the Code explorer named have one
-- Check that the scenarios describe behavior, not implementation
-- Check that the scenarios can run in the repository (the test infrastructure and test data exist)
-
-**Deliverable:**
-
-A coverage table and the gaps.
-
-**Tools:**
-
-Reading the plan, the specs and the test code
+Task manager (read), reading the plan, the specs, the ADRs and the test code
 
 ### Engineer
 
@@ -1601,7 +1430,6 @@ Every arrow of the board. A solid arrow moves the flow forward. A dashed arrow i
 | Feature refiner | Task splitter | dashed |
 | Task splitter | Scope mapper | solid |
 | Scope mapper | Slicer | solid |
-| Slicer | Slice validator | solid |
 | Feature refiner | Plan Analyzer | solid |
 | Plan Analyzer | Engineer | solid |
 | Reviewer | Security Auditor | solid |
@@ -1632,21 +1460,13 @@ Every arrow of the board. A solid arrow moves the flow forward. A dashed arrow i
 | Task finisher | Engineer | dashed |
 | Task finisher | Committer | solid |
 | Task finisher | Comment analyzer | dashed |
-| Plan Analyzer | Context validator | solid |
-| Plan Analyzer | Ambiguity hunter | solid |
-| Plan Analyzer | Criteria validator | solid |
-| Plan Analyzer | Test scenario validator | solid |
-| Feature refiner | Task analyzer | solid |
+| Plan Analyzer | Plan validator | solid |
 | Feature refiner | US analyzer | solid |
-| Task analyzer | Code explorer | solid |
-| US analyzer | Pattern reader | solid |
+| US analyzer | Code explorer | solid |
 | Code explorer | Architect | solid |
-| Pattern reader | Architect | solid |
-| Architect | Gap analyzer | solid |
-| Gap analyzer | Test planner | solid |
+| Architect | Test planner | solid |
 | Test planner | Plan writer | solid |
-| Gap analyzer | Task analyzer | dashed |
-| Plan writer | Gap analyzer | dashed |
+| Architect | US analyzer | dashed |
 | Security Auditor | Vulnerability hunter | solid |
 | Committer | PR opener | solid |
 | PR opener | Conflict resolver | solid |

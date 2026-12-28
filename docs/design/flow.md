@@ -54,65 +54,49 @@ flowchart LR
 
 ## Task splitter
 
-Executors, in order (`+` runs in parallel): Scope mapper → Slicer → Slice validator.
+Executors, in order (`+` runs in parallel): Scope mapper → Slicer.
 
 ```mermaid
 flowchart TD
   task_splitter(["Task splitter<br/>opus"])
   scope_mapper["Scope mapper"]
   slicer["Slicer"]
-  slice_validator["Slice validator"]
   task_splitter --> scope_mapper
   scope_mapper --> slicer
-  slicer --> slice_validator
   style task_splitter fill:#0c8599,color:#fff,stroke:#0c8599
 ```
 
 ## Feature refiner
 
-Executors, in order (`+` runs in parallel): Task analyzer + US analyzer → Code explorer + Pattern reader → Architect → Gap analyzer → Test planner → Plan writer → Gap analyzer (pre-check).
+Executors, in order (`+` runs in parallel): US analyzer → Code explorer → Architect → Test planner → Plan writer.
 
 ```mermaid
 flowchart TD
   feature_refiner(["Feature refiner<br/>opus"])
-  task_analyzer["Task analyzer"]
   us_analyzer["US analyzer"]
   code_explorer["Code explorer"]
-  pattern_reader["Pattern reader"]
   architect["Architect"]
-  gap_analyzer["Gap analyzer"]
   test_planner["Test planner"]
   plan_writer["Plan writer"]
-  feature_refiner --> task_analyzer
   feature_refiner --> us_analyzer
-  task_analyzer --> code_explorer
-  us_analyzer --> pattern_reader
   code_explorer --> architect
-  pattern_reader --> architect
-  architect --> gap_analyzer
-  gap_analyzer --> test_planner
   test_planner --> plan_writer
-  gap_analyzer -. return .-> task_analyzer
-  plan_writer -. return .-> gap_analyzer
+  us_analyzer --> code_explorer
+  architect --> test_planner
+  architect -. return .-> us_analyzer
   style feature_refiner fill:#0c8599,color:#fff,stroke:#0c8599
 ```
 
 ## Plan analyzer
 
-Executors, in order (`+` runs in parallel): Context validator + Ambiguity hunter + Criteria validator + Test scenario validator.
+Executors, in order (`+` runs in parallel): Plan validator.
 Returns to: Feature refiner (through Root).
 
 ```mermaid
 flowchart TD
   plan_analyzer(["Plan analyzer<br/>opus"])
-  context_validator["Context validator"]
-  ambiguity_hunter["Ambiguity hunter"]
-  criteria_validator["Criteria validator"]
-  test_scenario_validator["Test scenario validator"]
-  plan_analyzer --> context_validator
-  plan_analyzer --> ambiguity_hunter
-  plan_analyzer --> criteria_validator
-  plan_analyzer --> test_scenario_validator
+  plan_validator["Plan validator"]
+  plan_analyzer --> plan_validator
   style plan_analyzer fill:#c2255c,color:#fff,stroke:#c2255c
 ```
 
