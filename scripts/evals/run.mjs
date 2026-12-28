@@ -17,7 +17,7 @@ const repoRoot = path.resolve(here, '..', '..');
 const args = parseArgs(process.argv.slice(2));
 
 if (!args.case || !args.profile) {
-  process.stderr.write('usage: node scripts/evals/run.mjs --case <checkout>/runs/.evals/cases/<id> --profile <full|solo|without:<executor>[,<executor>]> [--trial 1] [--model opus] [--budget 60] [--timeout-min 240] [--builder-ref HEAD] [--keep]\n');
+  process.stderr.write('usage: node scripts/evals/run.mjs --case <checkout>/runs/.evals/cases/<id> --profile <full|solo|without:<executor>[,<executor>]> [--trial 1] [--model opus] [--budget 60] [--timeout-min 240] [--idle-min 30] [--builder-ref HEAD] [--keep]\n');
   process.exit(2);
 }
 
@@ -75,6 +75,13 @@ const timer = setTimeout(() => {
   status = 'timeout';
   abort.abort();
 }, Number(args['timeout-min'] || 240) * 60000);
+const idleMs = Number(args['idle-min'] || 30) * 60000;
+let lastActivity = Date.now();
+const idle = setInterval(() => {
+  if (Date.now() - lastActivity < idleMs) return;
+  status = 'stalled';
+  abort.abort();
+}, 60000);
 
 const STOP = 'The evaluation ends here. Stop now: do not dispatch, write or ask anything else, and end your turn.';
 const queue = [];
@@ -184,6 +191,7 @@ try {
     },
   })) {
     messageLog.write(`${JSON.stringify(m)}\n`);
+    if (['assistant', 'user', 'result'].includes(m.type)) lastActivity = Date.now();
     if (m.type === 'assistant') {
       for (const b of m.message.content || []) if (b.type === 'tool_use' && (b.name === 'Agent' || b.name === 'Task')) toolAgent[b.id] = b.input?.subagent_type || 'unknown';
       if (m.message.usage) {
@@ -213,6 +221,7 @@ try {
   fs.writeFileSync(path.join(resultDir, 'error.txt'), String(error?.stack || error));
 } finally {
   clearTimeout(timer);
+  clearInterval(idle);
   messageLog.end();
 }
 
