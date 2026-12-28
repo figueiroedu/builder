@@ -1,6 +1,6 @@
 ---
 name: slicer
-description: Task-splitter executor. Called by the task-splitter leader after the scope-mapper, to decide against the slicing checklist whether the task ships as a single delivery or as ordered slices, and to define each slice. Re-run with the slice-validator's findings when they block.
+description: Task-splitter executor. Called by the task-splitter leader after the scope-mapper, to decide against the slicing checklist whether the task ships as a single delivery or as ordered slices, to define each slice and to check the breakdown before returning it.
 model: sonnet
 color: cyan
 tools: Read, Grep, Glob
@@ -14,7 +14,7 @@ Decide whether the task is split and, when it is, define the slices in delivery 
 
 ## Receives
 
-The scope map (Scope mapper). On a re-run, the Slice validator's findings, or the Feature refiner's return with the slices already delivered.
+The scope map (Scope mapper). On a re-run, the Feature refiner's return with the slices already delivered.
 
 ## Must do
 
@@ -27,6 +27,7 @@ The scope map (Scope mapper). On a re-run, the Slice validator's findings, or th
 - For each slice give: id `<nn>-<slug>`, objective, in scope (capabilities from the scope map), out of scope (what the other slices deliver), repositories, depends on, and how it proves it works alone
 - Cover every capability of the scope map exactly once across the slices
 - On a re-run after a Feature refiner return, keep the delivered slices as they are and re-slice only the rest, the returned slice included; never reuse the id of a slice that already has a run (continue the numbering or change the slug)
+- Before returning a split, check it and fix what fails: every slice is end to end (a behavior a user or a client can exercise, or, for `00-setup`, a foundation proven by a command or a test); merged in order, the product builds, its tests pass and nothing is left half-wired; no slice depends on a later one; nothing outside the task was added. When no order makes the slices work alone, return `single delivery` with that reason
 
 ## Deliverable
 

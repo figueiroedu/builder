@@ -1,6 +1,6 @@
 # Slicing
 
-Checklist the Slicer applies and the Slice validator checks, in the Task splitter stage. It decides whether a task ships as a single delivery or as ordered slices, and what makes a slice valid. Each slice runs the whole flow on its own (refinement to draft PR) and its PR is stacked on the previous slice's branch.
+Checklist the Slicer applies and checks its breakdown against, in the Task splitter stage. It decides whether a task ships as a single delivery or as ordered slices, and what makes a slice valid. Each slice runs the whole flow on its own (refinement to draft PR) and its PR is stacked on the previous slice's branch.
 
 ## Split signals
 
