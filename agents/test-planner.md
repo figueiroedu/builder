@@ -1,6 +1,6 @@
 ---
 name: test-planner
-description: Feature-refiner executor. Called by the feature-refiner leader after the gap-analyzer to write the test scenarios used by the TDD cycle. Also re-run after the user's answers or a returned plan, when the gap-analyzer names it.
+description: Feature-refiner executor. Called by the feature-refiner leader after the architect to write the test scenarios used by the TDD cycle. Also re-run after the user's answers or a returned plan, when the architect names it.
 model: sonnet
 color: cyan
 tools: Read, Grep, Glob
@@ -22,7 +22,7 @@ Acceptance criteria, code map (with the existing tests) and rules.
 - Describe behavior, not implementation
 - Choose the level: integration for contracts, BFF and API, e2e for critical journeys. Never plan unit scenarios: the Engineer adds unit tests during the cycle where a rule has logic worth isolating
 - Give every criterion its scenario, and a scenario to each regression the Code explorer named
-- Indicate the entry point and the test data, following the test manual (its path comes from the Pattern reader); where the test lives follows the repository's test pattern and is decided when it is written
+- Indicate the entry point and the test data, following the test manual (its path comes from the Code explorer); where the test lives follows the repository's test pattern and is decided when it is written
 - Order for the TDD, which uses only integration scenarios: one criterion at a time
 - Separate the e2e scenarios: they stay outside the TDD cycle and serve to guarantee the delivery and protect against future regressions
 - Size the scenarios to the change: the behaviors the task changes and the regressions the Code explorer named. What the task only deletes needs one check that it is gone, not a scenario per file

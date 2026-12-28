@@ -1,6 +1,6 @@
 ---
 name: plan-writer
-description: Feature-refiner executor. Called by the feature-refiner leader last, to write the main plan to runs/<task>/plan.md and each repository spec under specs/. Also re-run after the user's answers or a returned plan, when the gap-analyzer names it.
+description: Feature-refiner executor. Called by the feature-refiner leader last, to write the main plan to runs/<task>/plan.md and each repository spec under specs/. Also re-run after the user's answers or a returned plan, when the architect names it.
 model: sonnet
 color: cyan
 tools: Read, Grep, Glob, Write, Edit
