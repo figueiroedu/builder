@@ -112,10 +112,10 @@ const stop = (leader, text, agentId = 'a1') => ({ hook_event_name: 'SubagentStop
 
 test('graph: calls outside flow.json are denied for every caller kind', () => {
   const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN) } });
-  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'task-analyzer'))));
+  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'us-analyzer'))));
   assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('root', 'general-purpose'))));
   assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('feature-refiner', 'reviewer'))));
-  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('reviewer', 'task-analyzer'))));
+  assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('reviewer', 'us-analyzer'))));
   assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('coder', 'tester'))));
   assert.ok(denied(hook(ctx, 'enforce-graph', agentCall('harness-improver', 'engineer'))));
   assert.ok(denied(hook(ctx, 'enforce-graph', { hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: {} })));
@@ -317,38 +317,38 @@ test('leader result: the recorded event carries the validated executors list', (
 
 test('leader result: missing executors list is blocked, third failure is converted to blocked', () => {
   const ctx = fixture();
-  const bad = resultText('plan-analyzer', { executors: [{ name: 'context-validator', state: 'ran' }] });
-  const first = hook(ctx, 'enforce-leader-result', stop('plan-analyzer', bad));
+  const bad = resultText('reviewer', { executors: [{ name: 'tests-validator', state: 'ran' }] });
+  const first = hook(ctx, 'enforce-leader-result', stop('reviewer', bad));
   assert.ok(blocked(first));
-  assert.match(first.json.reason, /ambiguity-hunter/);
-  assert.ok(blocked(hook(ctx, 'enforce-leader-result', stop('plan-analyzer', bad))));
-  const third = hook(ctx, 'enforce-leader-result', stop('plan-analyzer', bad));
+  assert.match(first.json.reason, /pattern-validator/);
+  assert.ok(blocked(hook(ctx, 'enforce-leader-result', stop('reviewer', bad))));
+  const third = hook(ctx, 'enforce-leader-result', stop('reviewer', bad));
   assert.equal(third.json, null);
   const state = readState(ctx);
-  assert.equal(state.stages['plan-analyzer'].verdict, 'blocked');
+  assert.equal(state.stages['reviewer'].verdict, 'blocked');
   assert.equal(state.deviations.length, 1);
   assert.equal(state.deviations[0].type, 'leader_result_converted_to_blocked');
-  assert.equal(state.leader_blocks['plan-analyzer'], 0);
+  assert.equal(state.leader_blocks['reviewer'], 0);
 });
 
 test('leader result: a stop while its executors run waits without spending an attempt', () => {
   const ctx = fixture();
   const start = (agent, id) => hook(ctx, 'log-events', { hook_event_name: 'SubagentStart', agent_type: agent, agent_id: id });
   const end = (agent, id) => hook(ctx, 'log-events', { hook_event_name: 'SubagentStop', agent_type: agent, agent_id: id });
-  start('context-validator', 'old');
+  start('plan-validator', 'old');
   start('plan-analyzer', 'a1');
-  start('context-validator', 'v1');
-  start('ambiguity-hunter', 'v2');
-  end('ambiguity-hunter', 'v2');
+  start('plan-validator', 'v1');
+  start('plan-validator', 'v2');
+  end('plan-validator', 'v2');
   for (let i = 0; i < 4; i += 1) {
     const res = hook(ctx, 'enforce-leader-result', stop('plan-analyzer', i % 2 ? rejectedBy('plan-analyzer', ['G1'], 'feature-refiner') : 'waiting'));
     assert.ok(blocked(res));
-    assert.match(res.json.reason, /still running: context-validator/);
+    assert.match(res.json.reason, /still running: plan-validator/);
   }
   const state = readState(ctx);
   assert.equal(state.leader_blocks['plan-analyzer'] ?? 0, 0);
   assert.equal(state.stages['plan-analyzer'], undefined);
-  end('context-validator', 'v1');
+  end('plan-validator', 'v1');
   assert.ok(blocked(hook(ctx, 'enforce-leader-result', stop('plan-analyzer', 'waiting'))));
   assert.equal(readState(ctx).leader_blocks['plan-analyzer'], 1);
   assert.equal(hook(ctx, 'enforce-leader-result', stop('plan-analyzer', resultText('plan-analyzer'))).json, null);
@@ -378,7 +378,7 @@ test('leader result: each invalid shape is blocked', () => {
 
 test('leader result: structured questions pass and per-repo results must name a registered repo', () => {
   const ctx = fixture();
-  const question = [{ id: 'Q1', question: 'Which API?', options: ['v1', 'v2'], suggestion: 'v2', source: 'gap-analyzer' }];
+  const question = [{ id: 'Q1', question: 'Which API?', options: ['v1', 'v2'], suggestion: 'v2', source: 'architect' }];
   assert.ok(!blocked(hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer', { status: 'blocked', reason: 'needs the user', user_question: question })))));
   const multi = fixture({ state: { repos: { 'repo-front': { worktree: '' }, 'repo-back': { worktree: '' } } } });
   assert.ok(blocked(hook(multi, 'enforce-leader-result', stop('engineer', resultText('engineer', { repo: 'front' })))));
