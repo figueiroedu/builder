@@ -19,20 +19,23 @@ export function countCriteria(plan) {
 
 const ratio = (part, total) => (total > 0 ? Math.min(1, part / total) : 1);
 
+const MAX_PENALTY = 20;
+
+export const slicedRuns = (names) => names.some((n) => /\.\d{2}-/.test(n));
+
 export function composite(j) {
   const score =
     40 * ratio(j.criteria.covered, j.criteria.reference_total) +
     20 * ratio(j.decisions.respected, j.decisions.total) +
     15 * ratio(j.escapes.prevented, j.escapes.total) +
     25 * ((Math.min(5, Math.max(1, j.executable)) - 1) / 4) -
-    5 * (j.invented_scope || 0) -
-    5 * (j.wrong_constraints || 0);
+    Math.min(MAX_PENALTY, 2 * ((j.invented_scope || 0) + (j.wrong_constraints || 0)));
   return Math.round(Math.max(0, Math.min(100, score)) * 10) / 10;
 }
 
 export function deterministic(result, plan, template) {
   const gates = result?.metrics?.gates || {};
-  const stage = (name) => ({ rounds: gates[name]?.rounds_max || 0, rejected: gates[name]?.rejected || 0 });
+  const stage = (name) => ({ rounds: gates[name]?.rounds_max ?? Math.max(0, ...(gates[name]?.rounds || [])), rejected: gates[name]?.rejected || 0 });
   const tokens = Object.values(result?.usage_by_agent || {}).reduce((n, u) => n + u.input + u.cache_write + u.output, 0);
   return {
     status: result?.status ?? null,

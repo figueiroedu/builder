@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { analyzeRun, executorLeaders, isUserCorrection, listRuns, mergeRuns, ownTime, pairIntervals, parseJsonl, projectDirName, transcriptUsage, unionLength } from '../scripts/evals/lib/metrics.mjs';
 import { parseArgs } from '../scripts/evals/lib/args.mjs';
-import { composite, countCriteria, deterministic, sectionCoverage } from '../scripts/evals/lib/grade.mjs';
+import { composite, countCriteria, deterministic, sectionCoverage, slicedRuns } from '../scripts/evals/lib/grade.mjs';
 import { duplicateTargets, profileStats, verdict } from '../scripts/evals/lib/report.mjs';
 import { NO_RECORD, matchCall } from '../scripts/evals/lib/stub.mjs';
 import { commitAt, copyRepo, dedupeCalls, degrade, firstUserPrompt, planningAnswers, stableJson, taskManagerCalls } from '../scripts/evals/lib/case.mjs';
@@ -154,8 +154,9 @@ test('grade helpers measure the template sections, the criteria and a bounded sc
   assert.equal(countCriteria(plan), 2);
   const perfect = { criteria: { reference_total: 4, covered: 4 }, decisions: { total: 2, respected: 2 }, escapes: { total: 0, prevented: 0 }, invented_scope: 0, wrong_constraints: 0, executable: 5 };
   assert.equal(composite(perfect), 100);
-  assert.equal(composite({ ...perfect, criteria: { reference_total: 4, covered: 2 }, executable: 3, invented_scope: 1 }), 62.5);
+  assert.equal(composite({ ...perfect, criteria: { reference_total: 4, covered: 2 }, executable: 3, invented_scope: 1 }), 65.5);
   assert.equal(composite({ ...perfect, criteria: { reference_total: 4, covered: 0 }, decisions: { total: 2, respected: 0 }, executable: 1, wrong_constraints: 9 }), 0);
+  assert.equal(composite({ ...perfect, wrong_constraints: 30 }), 80);
   const det = deterministic({ status: 'gate', wall_ms: 90000, cost_usd: 2, usage_by_agent: { root: { input: 1, cache_write: 2, cache_read: 50, output: 3 } }, questions: [{ grounded: true }, { grounded: false }], metrics: { gates: { 'plan-analyzer': { rounds_max: 3, rejected: 2 } } } }, plan, template);
   assert.deepEqual([det.wall_min, det.tokens_uncached, det.questions, det.questions_ungrounded, det.plan_analyzer.rounds, det.feature_refiner.rounds], [1.5, 6, 2, 1, 3, 0]);
 });
@@ -165,10 +166,13 @@ test('profileStats pairs each setup with the full flow of the same case and meas
   const stats = profileStats([
     { grades: [g('full', 70), g('full', 80), g('solo', 60), g('without:x', 76)] },
     { grades: [g('full', 50), g('solo', 52)] },
+    { split: true, grades: [g('full', 10), g('solo', 90)] },
+    { grades: [{ ...g('full', 5), sliced: true }, g('full', 60), g('full', 60), g('solo', 60)] },
   ]);
-  assert.equal(stats.noise, 10);
-  assert.equal(stats.profiles.full.cases, 2);
-  assert.equal(stats.profiles.solo.delta, (60 - 75 + 52 - 50) / 2);
+  assert.equal(stats.noise, 5);
+  assert.equal(stats.profiles.full.cases, 3);
+  assert.equal(stats.profiles.full.sliced, 1);
+  assert.equal(stats.profiles.solo.delta, (60 - 75 + 52 - 50 + 0) / 3);
   assert.equal(stats.profiles['without:x'].delta, 1);
 });
 
@@ -276,4 +280,9 @@ test('a replay works on a copy of the repository and never on the original', () 
   assert.equal(g(original, 'status', '--porcelain'), '?? wip.txt');
   fs.rmSync(sandbox.org, { recursive: true, force: true });
   fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('a replay that split a task delivered whole is told apart by its slice runs', () => {
+  assert.equal(slicedRuns(['TASK-1', 'TASK-1.01-first-part']), true);
+  assert.equal(slicedRuns(['TASK-1']), false);
 });

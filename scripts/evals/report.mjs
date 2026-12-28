@@ -50,12 +50,12 @@ for (const dir of args.results || []) {
 const stats = profileStats(cases);
 
 const lines = ['# Agent scorecard', ''];
-lines.push(`Sources: ${(args.metrics || []).length} metrics, ${(args.findings || []).length} findings, ${cases.length} ablation cases. Noise: ${stats.noise.toFixed(1)} points${stats.noise_measured ? '' : ' (floor, not measured)'}.`, '');
+lines.push(`Sources: ${(args.metrics || []).length} metrics, ${(args.findings || []).length} findings, ${cases.filter((c) => !c.split).length} ablation cases${cases.some((c) => c.split) ? ` (left out because the task was split: ${cases.filter((c) => c.split).map((c) => c.case).join(', ')})` : ''}. Noise: ${stats.noise.toFixed(1)} points${stats.noise_measured ? '' : ' (floor, not measured)'}.`, '');
 if (Object.keys(stats.profiles).length) {
-  lines.push('## Planning setups', '', '| profile | cases | score | delta vs full | wall min | cost $ | questions |', '|---|---:|---:|---:|---:|---:|---:|');
+  lines.push('## Planning setups', '', '| profile | cases | score | delta vs full | wall min | cost $ | questions | trials that split the task |', '|---|---:|---:|---:|---:|---:|---:|---:|');
   const f = (x, d = 1) => (x === null || x === undefined ? '-' : x.toFixed(d));
   for (const [p, s] of Object.entries(stats.profiles).sort((a, b) => (a[0] === 'full' ? -1 : b[0] === 'full' ? 1 : a[0].localeCompare(b[0])))) {
-    lines.push(`| ${p} | ${s.cases} | ${f(s.score)} | ${p === 'full' ? '-' : f(s.delta)} | ${f(s.wall_min, 0)} | ${f(s.cost_usd, 2)} | ${f(s.questions)} |`);
+    lines.push(`| ${p} | ${s.cases} | ${f(s.score)} | ${p === 'full' ? '-' : f(s.delta)} | ${f(s.wall_min, 0)} | ${f(s.cost_usd, 2)} | ${f(s.questions)} | ${s.sliced} |`);
   }
   lines.push('');
 }

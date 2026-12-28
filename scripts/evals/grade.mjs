@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from './lib/args.mjs';
 import { clip } from './lib/findings.mjs';
-import { composite, deterministic } from './lib/grade.mjs';
+import { composite, deterministic, slicedRuns } from './lib/grade.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..');
@@ -103,10 +103,12 @@ if (args.calibrate) {
           process.stderr.write(`judge failed for ${profile}/${t}: ${error.message}\n`);
         }
       }
-      grades.push({ kind: 'candidate', profile: result.profile, trial: result.trial, score: judged ? composite(judged) : 0, deterministic: det, judge: judged });
-      process.stdout.write(`${result.profile} #${result.trial}: score ${judged ? composite(judged) : 0}, ${det.wall_min} min\n`);
+      const runsDir = path.join(tdir, 'runs');
+      const sliced = !caseData.split && fs.existsSync(runsDir) && slicedRuns(fs.readdirSync(runsDir));
+      grades.push({ kind: 'candidate', profile: result.profile, trial: result.trial, sliced, score: judged ? composite(judged) : 0, deterministic: det, judge: judged });
+      process.stdout.write(`${result.profile} #${result.trial}: score ${judged ? composite(judged) : 0}, ${det.wall_min} min${sliced ? ', split the task (left out of the comparison)' : ''}\n`);
     }
   }
-  fs.writeFileSync(path.join(resultsDir, 'grades.json'), `${JSON.stringify({ case: caseData.id, grades }, null, 2)}\n`);
+  fs.writeFileSync(path.join(resultsDir, 'grades.json'), `${JSON.stringify({ case: caseData.id, split: Boolean(caseData.split), grades }, null, 2)}\n`);
 }
 process.stdout.write(`judge cost this call: $${cost.toFixed(2)}\n`);

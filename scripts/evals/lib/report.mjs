@@ -4,9 +4,13 @@ export const NOISE_FLOOR = 5;
 export function profileStats(cases) {
   const byProfile = {};
   const noise = [];
-  for (const c of cases) {
+  const sliced = {};
+  for (const c of cases.filter((x) => !x.split)) {
     const per = {};
-    for (const g of c.grades.filter((x) => x.kind === 'candidate')) (per[g.profile] ??= []).push(g);
+    for (const g of c.grades.filter((x) => x.kind === 'candidate')) {
+      if (g.sliced) sliced[g.profile] = (sliced[g.profile] || 0) + 1;
+      else (per[g.profile] ??= []).push(g);
+    }
     const full = per.full || [];
     if (full.length >= 2) noise.push(Math.max(...full.map((g) => g.score)) - Math.min(...full.map((g) => g.score)));
     const fullMean = mean(full.map((g) => g.score));
@@ -22,7 +26,7 @@ export function profileStats(cases) {
   }
   const out = {};
   for (const [p, s] of Object.entries(byProfile)) {
-    out[p] = { cases: s.cases, score: mean(s.scores), wall_min: mean(s.wall), cost_usd: mean(s.cost), questions: mean(s.questions), delta: mean(s.deltas) };
+    out[p] = { sliced: sliced[p] || 0, cases: s.cases, score: mean(s.scores), wall_min: mean(s.wall), cost_usd: mean(s.cost), questions: mean(s.questions), delta: mean(s.deltas) };
   }
   return { profiles: out, noise: Math.max(NOISE_FLOOR, mean(noise) ?? NOISE_FLOOR), noise_measured: noise.length > 0 };
 }
