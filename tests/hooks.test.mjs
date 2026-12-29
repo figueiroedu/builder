@@ -173,7 +173,7 @@ const rejectedBy = (leader, ids, returnTo = 'engineer') => resultText(leader, {
   status: 'rejected',
   reason: `${ids.join(', ')} fail`,
   return_to: returnTo,
-  findings: ids.map((id) => ({ id, rule: `rule of ${id}` }))
+  findings: ids.map((id) => ({ id, rule: `rule of ${id}`, source: leader }))
 });
 
 const reject = (ctx, leader, ids, agentId, returnTo) => hook(ctx, 'enforce-leader-result', stop(leader, rejectedBy(leader, ids, returnTo), agentId));
@@ -202,7 +202,7 @@ test('limits: a finding back after two fix attempts stalls the stage and holds t
   assert.equal(entry.stalled, true);
   const last = events(ctx).filter((e) => e.event === 'leader_result').pop();
   assert.deepEqual(last.stalled, ['F1']);
-  assert.deepEqual(last.findings, [{ id: 'F1', attempts: 2 }, { id: 'F3', attempts: 0 }]);
+  assert.deepEqual(last.findings, [{ id: 'F1', source: 'reviewer', attempts: 2 }, { id: 'F3', source: 'reviewer', attempts: 0 }]);
   const refused = hook(ctx, 'enforce-graph', agentCall('root', 'engineer'));
   assert.ok(denied(refused));
   assert.match(JSON.stringify(refused.json), /F1/);
@@ -262,8 +262,20 @@ test('limits: a gate rejection without findings is refused', () => {
   const res = hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer', { status: 'rejected', reason: 'CA1 fails', return_to: 'engineer' })));
   assert.ok(blocked(res));
   assert.match(res.json.reason, /findings/);
-  const repeated = rejectedBy('reviewer', ['F1']).replace('"findings":[', '"findings":[{"id":"F1","rule":"again"},');
+  const repeated = rejectedBy('reviewer', ['F1']).replace('"findings":[', '"findings":[{"id":"F1","rule":"again","source":"reviewer"},');
   assert.match(hook(ctx, 'enforce-leader-result', stop('reviewer', repeated)).json.reason, /repeats the id/);
+});
+
+test('limits: a gate finding must name the executor or the leader that raised it', () => {
+  const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer') } });
+  const missing = rejectedBy('reviewer', ['F1']).replace('"source":"reviewer"', '"source":null');
+  assert.match(hook(ctx, 'enforce-leader-result', stop('reviewer', missing)).json.reason, /source must be one of/);
+  const foreign = rejectedBy('reviewer', ['F1']).replace('"source":"reviewer"', '"source":"slicer"');
+  assert.match(hook(ctx, 'enforce-leader-result', stop('reviewer', foreign)).json.reason, /source must be one of/);
+  const byExecutor = rejectedBy('reviewer', ['F1']).replace('"source":"reviewer"', '"source":"adrs-validator"');
+  assert.equal(hook(ctx, 'enforce-leader-result', stop('reviewer', byExecutor, 'r9')).json, null);
+  const last = events(ctx).filter((e) => e.event === 'leader_result').pop();
+  assert.deepEqual(last.findings, [{ id: 'F1', source: 'adrs-validator', attempts: 0 }]);
 });
 
 test('leader result: valid blocks record the verdict, approval clears the counts', () => {
