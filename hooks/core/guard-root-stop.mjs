@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { activeTask, appendEvent, blockStop, callerOf, isMaintenance, loadFlow, loadState, parentState, run, runDir, sliceStates, verdictOf } from './lib.mjs';
+import { activeTask, appendEvent, blockStop, callerOf, isMaintenance, loadFlow, loadState, parentState, run, runDir, runningLeaders, sliceStates, verdictOf } from './lib.mjs';
 
 function missingSlices(flow, state) {
   for (const slice of sliceStates(state)) {
@@ -37,7 +37,9 @@ run((input) => {
   if (!task) return;
   const state = loadState(task);
   if (state.awaiting_user) return;
-  const missing = missingWork(loadFlow(), state, task);
+  const flow = loadFlow();
+  if (runningLeaders(task, flow).length) return;
+  const missing = missingWork(flow, state, task);
   if (missing.length && input.stop_hook_active) {
     appendEvent(task, { event: 'stop_forced', missing });
     return;

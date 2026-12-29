@@ -48,7 +48,7 @@ Every Leader ends its final message with exactly one fenced `builder-result` blo
 - The hook blocks the end of a Leader when the block is missing, the status is invalid, the reason or evidence is missing, or an Executor is not listed as `ran` or `skipped` with a reason.
 - The hook refuses a gate's rejection without `findings`.
 - After 3 blocks, the result is converted to `blocked` and returned to Root, where it is recorded as a deviation.
-- While an Executor the Leader dispatched is still running, the hook blocks the end of the Leader with the names of the running Executors, whatever the message holds. That block does not count toward the 3 attempts: the Leader waits for every Executor and decides on their results, never on a partial set.
+- While an Executor the Leader dispatched is still running, the hook blocks the end of the Leader with the names of the running Executors, whatever the message holds. That block does not count toward the 3 attempts: the Leader waits for every Executor and decides on their results, never on a partial set. The block gives the command to wait with (`scripts/wait-executors.mjs`), which ends as soon as the running Executors do. A fixed `sleep` outlives them and wakes the Leader again after it has delivered.
 
 ## Rejection limits
 

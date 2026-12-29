@@ -207,20 +207,7 @@ function familyRuns(task) {
 }
 
 function recordedIn(task, agentId) {
-  let lines;
-  try {
-    lines = fs.readFileSync(path.join(runDir(task), 'events.jsonl'), 'utf8').split('\n').filter(Boolean);
-  } catch {
-    return false;
-  }
-  return lines.some((line) => {
-    try {
-      const event = JSON.parse(line);
-      return event.agent_id === agentId && (event.event === 'leader_result' || event.event === 'leader_result_converted');
-    } catch {
-      return false;
-    }
-  });
+  return readEvents(task).some((event) => event.agent_id === agentId && (event.event === 'leader_result' || event.event === 'leader_result_converted'));
 }
 
 export function saveResult(task, name, text) {
@@ -240,23 +227,27 @@ export function resultRecorded(task, agentId) {
   return familyRuns(task).some((run) => recordedIn(run, agentId));
 }
 
-export function runningChildren(task, names, ownerId) {
-  if (!ownerId) return [];
+function readEvents(task) {
   let lines;
   try {
     lines = fs.readFileSync(path.join(runDir(task), 'events.jsonl'), 'utf8').split('\n').filter(Boolean);
   } catch {
     return [];
   }
-  const open = new Map();
-  let owned = false;
-  for (const line of lines) {
-    let event;
+  return lines.flatMap((line) => {
     try {
-      event = JSON.parse(line);
+      return [JSON.parse(line)];
     } catch {
-      continue;
+      return [];
     }
+  });
+}
+
+export function openChildren(task, names, ownerId) {
+  const open = new Map();
+  if (!ownerId) return open;
+  let owned = false;
+  for (const event of readEvents(task)) {
     if (!owned) {
       owned = event.event === 'subagent_start' && event.agent_id === ownerId;
       continue;
@@ -265,7 +256,26 @@ export function runningChildren(task, names, ownerId) {
     if (event.event === 'subagent_start') open.set(event.agent_id, event.agent);
     if (event.event === 'subagent_stop') open.delete(event.agent_id);
   }
-  return [...new Set(open.values())];
+  return open;
+}
+
+export function runningChildren(task, names, ownerId) {
+  return [...new Set(openChildren(task, names, ownerId).values())];
+}
+
+export function runningLeaders(task, flow) {
+  const leaders = new Map();
+  for (const event of readEvents(task)) {
+    if (event.event === 'session_start') leaders.clear();
+    if (!event.agent_id || !flow.leaders[event.agent]) continue;
+    if (event.event === 'subagent_start' && !leaders.get(event.agent_id)?.done) leaders.set(event.agent_id, { name: event.agent, stops: 0, held: 0, done: false });
+    const entry = leaders.get(event.agent_id);
+    if (!entry) continue;
+    if (event.event === 'subagent_stop') entry.stops += 1;
+    if (event.event === 'leader_waiting' || event.event === 'leader_result_blocked') entry.held += 1;
+    if (event.event === 'leader_result' || event.event === 'leader_result_converted') entry.done = true;
+  }
+  return [...new Set([...leaders.values()].filter((entry) => !entry.done && entry.stops <= entry.held).map((entry) => entry.name))];
 }
 
 export function denyTool(reason) {

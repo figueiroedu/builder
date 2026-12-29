@@ -1,6 +1,9 @@
+import { fileURLToPath } from 'node:url';
 import { activeTask, appendEvent, blockStop, extractResult, isMaintenance, leaderResultText, loadFlow, loadState, resultRecorded, run, runningChildren, saveResult, saveState, stageOf } from './lib.mjs';
 
 const STATUSES = ['approved', 'rejected', 'blocked'];
+
+const waitScript = fileURLToPath(new URL('../../scripts/wait-executors.mjs', import.meta.url));
 
 const text = (value) => typeof value === 'string' && value.trim().length > 0;
 
@@ -116,8 +119,8 @@ run((input) => {
   if (resultRecorded(task, input.agent_id)) return;
   const running = runningChildren(task, flow.leaders[leader].executors, input.agent_id);
   if (running.length) {
-    appendEvent(task, { event: 'leader_waiting', agent: leader, running });
-    blockStop(`Your Executors are still running: ${running.join(', ')}. Wait for their results, then end with the builder-result block built on them. This stop does not count as an attempt.`);
+    appendEvent(task, { event: 'leader_waiting', agent: leader, agent_id: input.agent_id ?? null, running });
+    blockStop(`Your Executors are still running: ${running.join(', ')}. Wait for them with \`node "${waitScript}" ${task} ${leader} ${input.agent_id}\` in the foreground (Bash timeout 600000), which ends when they do; never wait with a fixed sleep. Then end with the builder-result block built on them. This stop does not count as an attempt.`);
     return;
   }
   const state = loadState(task);
@@ -140,7 +143,7 @@ run((input) => {
   if (blocks < max) {
     state.leader_blocks[leader] = blocks;
     saveState(task, state);
-    appendEvent(task, { event: 'leader_result_blocked', agent: leader, attempt: blocks, problems });
+    appendEvent(task, { event: 'leader_result_blocked', agent: leader, agent_id: input.agent_id ?? null, attempt: blocks, problems });
     blockStop(`Invalid builder-result (attempt ${blocks} of ${max}). Fix and end again with a complete builder-result block: ${problems.join('; ')}.`);
     return;
   }
