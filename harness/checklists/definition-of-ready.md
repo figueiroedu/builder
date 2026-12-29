@@ -6,7 +6,7 @@ Mechanical checklist applied to the main plan and to every repository spec. The 
 
 Every finding is classified, by the validators, the pre-check and the gate alike:
 
-- **Blocking**: the gap changes what gets built or leaves a criterion without a way to prove it. That is: the plan contradicts the task, a criterion, an ADR or a user decision; a criterion has no test or command that can prove it, or no expected result; a question that changes scope or behavior is open; or the Engineer could not tell what to build or how the result is proven.
+- **Blocking**: the gap changes what gets built or leaves a criterion without a way to prove it. That is: the plan contradicts the task, a criterion, an ADR or a user decision; a criterion has no test or command that can prove it, or no expected result; a question that changes scope or behavior is open; or the Engineer could not tell what to build or how the result is proven. A design the user asked for that departs from an ADR still contradicts it until a recorded user answer says how (amend the ADR, an exception for this task only, or follow the ADR), and a decision the plan attributes to the user without a recorded answer is an open question.
 - **Advisory**: anything else, such as internal structure, names, any value the plan does not need to fix, wording, the exact flags or polling of a verification command, line numbers that may drift, or the final text of a comment or document the user did not dictate. Advisory findings never reject the plan: they go with the verdict as notes for the Engineer, and the execution gates (Reviewer and Tester) check the result.
 
 Only blocking findings fail an item of this list.
@@ -15,7 +15,7 @@ Only blocking findings fail an item of this list.
 
 - [ ] The main plan is at `runs/<task>/plan.md` (for a slice, `runs/<task>.<slice>/plan.md`) and contains every section of the plan template: Context, Objective, Acceptance criteria, Constraints, Data model, Test scenarios, Delivery validation, Breakdown, Draft ADRs, Open questions.
 - [ ] Open questions is empty.
-- [ ] One spec exists per repository involved, at `specs/<task>.md` in that repository's main checkout, containing only the scope of that repository.
+- [ ] One spec exists per repository involved, at `specs/<task>.md` in that repository's main checkout, containing only the scope of that repository. On a change after the end, the plan covers only the change, the delivered criteria it leaves untouched are checked as regressions, and each repository it touches has an adjustment spec at `specs/<task>-adjust-<n>.md` next to the delivered spec, which is unchanged.
 
 ## Context and scope (Context validator)
 

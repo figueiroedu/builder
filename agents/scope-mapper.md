@@ -3,7 +3,7 @@ name: scope-mapper
 description: Task-splitter executor. Called by the task-splitter leader first, to run the broad pre-refinement of the whole task - the capabilities and user journeys it asks for, the repositories and code areas involved at a coarse level, and the dependencies between them.
 model: sonnet
 color: cyan
-tools: Read, Grep, Glob, Bash, mcp__atlassian__getJiraIssue, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__listJiraIssueComments, mcp__atlassian__getConfluenceContent, mcp__atlassian__searchConfluence, mcp__atlassian__getAccessibleAtlassianResources, mcp__linear__get_issue, mcp__linear__list_issues, mcp__linear__list_comments, mcp__linear__get_project, mcp__linear__list_projects
+tools: Read, Grep, Glob, Bash, mcp__atlassian__getJiraIssue, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__listJiraIssueComments, mcp__atlassian__getConfluenceContent, mcp__atlassian__searchConfluence, mcp__atlassian__getAccessibleAtlassianResources, mcp__linear__SearchEntities, mcp__linear__RetrieveEntities, mcp__linear__DescribeEntityTypes, mcp__linear__ReadSkillGuide, mcp__linear__ListIssues, mcp__linear__ListProjects
 ---
 
 # Scope mapper
