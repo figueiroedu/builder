@@ -67,13 +67,7 @@ function stage(flow, leader) {
 }
 
 function steps(info) {
-  const seen = new Set();
-  const named = (name) => {
-    const text = seen.has(name) ? `${label(name)} (pre-check)` : label(name);
-    seen.add(name);
-    return text;
-  };
-  const parts = (info.steps || []).map((group) => group.map(named).join(' + '));
+  const parts = (info.steps || []).map((group) => group.map(label).join(' + '));
   return parts.length ? parts.join(' → ') : info.executors.map(label).join(', ');
 }
 
