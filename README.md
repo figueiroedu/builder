@@ -11,7 +11,7 @@ Ship product work with minimal human intervention, without lowering the bar. Eve
 ## Philosophy
 
 - **Your repository is the source of truth.** Builder brings no language, framework or architecture rules. It learns each project from its ADRs, then the pattern of its latest merged PRs, then its existing code.
-- **Generic agents, single responsibilities.** It has no agent per stack. A few Leaders orchestrate 34 small Executors, and each Executor does exactly one thing.
+- **Generic agents, single responsibilities.** It has no agent per stack. A few Leaders orchestrate 30 small Executors, and each Executor does exactly one thing.
 - **Gates over trust.**
   - The plan is questioned until it is unambiguous, and approved by you before any code.
   - Review, security and tests must each approve, with evidence.
