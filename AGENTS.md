@@ -19,7 +19,7 @@ The guard hooks enforce the flow; see docs/usage.md, "Hooks". To contribute, see
 
 The harness core lives at the root and is independent of any tool:
 
-- `agents/`: every agent definition: Root, 7 Leaders, 34 Executors, the Harness improver and builder-config.
+- `agents/`: every agent definition: Root, 8 Leaders, 30 Executors, the Harness improver and builder-config.
 - `hooks/core/`: the guards. `hooks/adapters/` translate each tool's hook payload.
 - `skills/`, `commands/`: shared skills and commands.
 - `harness/flow.json`: the graph, order, parallelism, returns, limits and git rules.

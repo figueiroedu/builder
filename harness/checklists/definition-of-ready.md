@@ -1,23 +1,23 @@
 # Definition of Ready
 
-Mechanical checklist applied to the main plan and to every repository spec. The Plan Analyzer is the gate: its validators own the sections below, as named in each heading. The Gap analyzer runs the same list as an advisory pre-check before the plan leaves refinement; its result never approves the plan. Every item must pass. Any failure is reported with the plan section it refers to.
+Mechanical checklist applied to the main plan and to every repository spec. The Plan Analyzer is the gate: its Plan validator owns every section below. Every item must pass. Any failure is reported with the plan section it refers to.
 
 ## Severity
 
-Every finding is classified, by the validators, the pre-check and the gate alike:
+Every finding is classified, by the validator and the gate alike:
 
 - **Blocking**: the gap changes what gets built or leaves a criterion without a way to prove it. That is: the plan contradicts the task, a criterion, an ADR or a user decision; a criterion has no test or command that can prove it, or no expected result; a question that changes scope or behavior is open; or the Engineer could not tell what to build or how the result is proven.
 - **Advisory**: anything else, such as internal structure, names, any value the plan does not need to fix, wording, the exact flags or polling of a verification command, line numbers that may drift, or the final text of a comment or document the user did not dictate. Advisory findings never reject the plan: they go with the verdict as notes for the Engineer, and the execution gates (Reviewer and Tester) check the result.
 
 Only blocking findings fail an item of this list.
 
-## Plan structure (Context validator)
+## Plan structure
 
 - [ ] The main plan is at `runs/<task>/plan.md` (for a slice, `runs/<task>.<slice>/plan.md`) and contains every section of the plan template: Context, Objective, Acceptance criteria, Constraints, Data model, Test scenarios, Delivery validation, Breakdown, Draft ADRs, Open questions.
 - [ ] Open questions is empty.
 - [ ] One spec exists per repository involved, at `specs/<task>.md` in that repository's main checkout, containing only the scope of that repository.
 
-## Context and scope (Context validator)
+## Context and scope
 
 - [ ] The context matches the task and the epic (when there is one).
 - [ ] Every requirement of the task became an acceptance criterion, and no criterion was invented: each one traces to the task, the epic or a user answer.
@@ -26,7 +26,7 @@ Only blocking findings fail an item of this list.
 - [ ] The plan does not conflict with other tasks of the same epic.
 - [ ] The plan states behavior, contracts and data model, and leaves the internal structure to the Engineer.
 
-## Slice (Context validator)
+## Slice
 
 Applies when the plan's Context names a slice; for a single delivery the items pass as not applicable.
 
@@ -35,7 +35,7 @@ Applies when the plan's Context names a slice; for a single delivery the items p
 - [ ] The slice works alone on top of the earlier slices: no criterion depends on a later slice.
 - [ ] The repositories' target branches are the previous slice's branches (Stacked on), or the original target for the first slice that touches a repository.
 
-## Ambiguity (Ambiguity hunter)
+## Ambiguity
 
 - [ ] No vague terms (for example "improve", "fast", "adequate", "if necessary").
 - [ ] No missing number or limit the product needs: a value the user sees, or one the task, an ADR or the user states (for example how long a sign-in link lasts). Any other value (an internal timeout, a page size, a format) follows the repository pattern and is the Engineer's decision, not an ambiguity.
@@ -45,7 +45,7 @@ Applies when the plan's Context names a slice; for a single delivery the items p
 - [ ] It is clear who uses each feature and with which permission.
 - [ ] Every assumption was turned into a question and answered.
 
-## Acceptance criteria (Criteria validator)
+## Acceptance criteria
 
 - [ ] Every criterion uses the Given/When/Then format.
 - [ ] Every criterion states what a user (or an API client) does and observes, and names no file, class, method, table, configuration or internal state.
@@ -56,7 +56,7 @@ Applies when the plan's Context names a slice; for a single delivery the items p
 - [ ] Every criterion has a validator (test-runner, test-executor or task-validator) and an expected evidence.
 - [ ] Every place the Context lists under "Not met today" (the current code does not meet a criterion there yet) has a planned change in the plan or the spec.
 
-## Test scenarios (Test scenario validator)
+## Test scenarios
 
 - [ ] Every criterion has its scenario (criterion x scenario table is complete). A criterion that only removes something may instead be proven by a command in Delivery validation (a search or an absent path).
 - [ ] No shipped scenario names what the task removes. A removal is proven by a command or by a scenario marked `TDD only` (run red then green, then deleted); a behavior that must remain where something was removed (an access gate, a listing) is tested on a path or case that still exists.
@@ -70,7 +70,7 @@ Applies when the plan's Context names a slice; for a single delivery the items p
 - [ ] End-to-end scenarios are separate from the TDD cycle. "Not applicable" is accepted only with a justification; a repository with a front end requires e2e for critical journeys.
 - [ ] Scenarios can run in the repository: test infrastructure and test data exist.
 
-## ADRs and patterns (Context validator)
+## ADRs and patterns
 
 - [ ] The plan respects the repository ADRs.
 - [ ] Every architecture decision references an ADR or a pattern (PR or file), or, when it matters only to this task, states its reason in the technical outline.

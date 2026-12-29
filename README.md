@@ -11,7 +11,7 @@ Ship product work with minimal human intervention, without lowering the bar. Eve
 ## Philosophy
 
 - **Your repository is the source of truth.** Builder brings no language, framework or architecture rules. It learns each project from its ADRs, then the pattern of its latest merged PRs, then its existing code.
-- **Generic agents, single responsibilities.** It has no agent per stack. A few Leaders orchestrate 34 small Executors, and each Executor does exactly one thing.
+- **Generic agents, single responsibilities.** It has no agent per stack. A few Leaders orchestrate 30 small Executors, and each Executor does exactly one thing.
 - **Gates over trust.**
   - The plan is questioned until it is unambiguous, and approved by you before any code.
   - Review, security and tests must each approve, with evidence.
@@ -36,45 +36,29 @@ flowchart TB
     task_splitter(["Task splitter"])
     scope_mapper["Scope mapper"]
     slicer["Slicer"]
-    slice_validator["Slice validator"]
     task_splitter --> scope_mapper
     scope_mapper --> slicer
-    slicer --> slice_validator
   end
   subgraph feature_refiner_stage["2. Feature refiner"]
     direction TB
     feature_refiner(["Feature refiner"])
-    task_analyzer["Task analyzer"]
     us_analyzer["US analyzer"]
     code_explorer["Code explorer"]
-    pattern_reader["Pattern reader"]
     architect["Architect"]
-    gap_analyzer["Gap analyzer"]
     test_planner["Test planner"]
     plan_writer["Plan writer"]
-    feature_refiner --> task_analyzer
     feature_refiner --> us_analyzer
-    task_analyzer --> code_explorer
-    us_analyzer --> pattern_reader
     code_explorer --> architect
-    pattern_reader --> architect
-    architect --> gap_analyzer
-    gap_analyzer --> test_planner
     test_planner --> plan_writer
-    gap_analyzer -. return .-> task_analyzer
-    plan_writer -. return .-> gap_analyzer
+    us_analyzer --> code_explorer
+    architect --> test_planner
+    architect -. return .-> us_analyzer
   end
   subgraph plan_analyzer_stage["3. Plan analyzer"]
     direction TB
     plan_analyzer(["Plan analyzer"])
-    context_validator["Context validator"]
-    ambiguity_hunter["Ambiguity hunter"]
-    criteria_validator["Criteria validator"]
-    test_scenario_validator["Test scenario validator"]
-    plan_analyzer --> context_validator
-    plan_analyzer --> ambiguity_hunter
-    plan_analyzer --> criteria_validator
-    plan_analyzer --> test_scenario_validator
+    plan_validator["Plan validator"]
+    plan_analyzer --> plan_validator
   end
   subgraph engineer_stage["4. Engineer"]
     direction TB
@@ -177,16 +161,16 @@ flowchart TB
 
 | Stage | Executors, in order (`+` = in parallel) | Returns to |
 |-------|------------------------------------------|------------|
-| 1. Task splitter | Scope mapper → Slicer → Slice validator | — |
-| 2. Feature refiner | Task analyzer + US analyzer → Code explorer + Pattern reader → Architect → Gap analyzer → Test planner → Plan writer → Gap analyzer (pre-check) | — |
-| 3. Plan analyzer | Context validator + Ambiguity hunter + Criteria validator + Test scenario validator | Feature refiner |
+| 1. Task splitter | Scope mapper → Slicer | — |
+| 2. Feature refiner | US analyzer → Code explorer → Architect → Test planner → Plan writer | — |
+| 3. Plan analyzer | Plan validator | Feature refiner |
 | 4. Engineer | Test writer → Coder → Coder simplifier → Documenter (one Engineer per repository) | — |
 | 5. Reviewer | Tests validator + Pattern validator + ADRs validator + Performance validator + Documentation validator + Accessibility validator + Semantic validator | Engineer |
 | 6. Security auditor | Access controller + Secret hunter + Dependency analyzer + Vulnerability hunter | Engineer |
 | 7. Tester | Test runner + Test executor → Task validator | Engineer |
 | 8. Task finisher | Committer → PR opener → Conflict resolver; on demand: Comment analyzer | Engineer |
 
-Solid arrows move the flow forward. Dashed arrows are returns, the Gap analyzer's pre-check loop, or calls that only happen on demand. The Engineer stage runs once per repository involved, and every other stage covers every repository.
+Solid arrows move the flow forward. Dashed arrows are returns, or calls that only happen on demand. The Engineer stage runs once per repository involved, and every other stage covers every repository.
 
 <!-- agent-flow:end -->
 

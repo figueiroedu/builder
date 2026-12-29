@@ -67,13 +67,7 @@ function stage(flow, leader) {
 }
 
 function steps(info) {
-  const seen = new Set();
-  const named = (name) => {
-    const text = seen.has(name) ? `${label(name)} (pre-check)` : label(name);
-    seen.add(name);
-    return text;
-  };
-  const parts = (info.steps || []).map((group) => group.map(named).join(' + '));
+  const parts = (info.steps || []).map((group) => group.map(label).join(' + '));
   return parts.length ? parts.join(' → ') : info.executors.map(label).join(', ');
 }
 
@@ -130,7 +124,7 @@ export function renderReadme(flow, text) {
   const start = text.indexOf(README_START);
   const end = text.indexOf(README_END);
   if (start === -1 || end === -1 || end < start) return null;
-  const block = `${README_START}\n\n\`\`\`mermaid\n${agentMap(flow)}\n\`\`\`\n\n${orderTable(flow)}\n\nSolid arrows move the flow forward. Dashed arrows are returns, the Gap analyzer's pre-check loop, or calls that only happen on demand. The Engineer stage runs once per repository involved, and every other stage covers every repository.\n\n${README_END}`;
+  const block = `${README_START}\n\n\`\`\`mermaid\n${agentMap(flow)}\n\`\`\`\n\n${orderTable(flow)}\n\nSolid arrows move the flow forward. Dashed arrows are returns, or calls that only happen on demand. The Engineer stage runs once per repository involved, and every other stage covers every repository.\n\n${README_END}`;
   return text.slice(0, start) + block + text.slice(end + README_END.length);
 }
 

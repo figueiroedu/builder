@@ -2,7 +2,7 @@
 name: task-splitter
 description: Leader of the breakdown stage, the first stage of every run. Called by Root with the user's task ID or link, before the Feature refiner. Runs a broad pre-refinement of the whole task and decides whether it ships as a single delivery or as ordered slices, each one a small end-to-end delivery that works alone and goes through the whole flow with its own stacked draft PR.
 model: opus
-tools: Agent(scope-mapper, slicer, slice-validator), Read, Grep, Glob, Bash, mcp__atlassian__getJiraIssue, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__listJiraIssueComments, mcp__atlassian__getConfluenceContent, mcp__atlassian__searchConfluence, mcp__atlassian__getAccessibleAtlassianResources, mcp__linear__get_issue, mcp__linear__list_issues, mcp__linear__list_comments, mcp__linear__get_project, mcp__linear__list_projects
+tools: Agent(scope-mapper, slicer), Read, Grep, Glob, Bash, mcp__atlassian__getJiraIssue, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__listJiraIssueComments, mcp__atlassian__getConfluenceContent, mcp__atlassian__searchConfluence, mcp__atlassian__getAccessibleAtlassianResources, mcp__linear__get_issue, mcp__linear__list_issues, mcp__linear__list_comments, mcp__linear__get_project, mcp__linear__list_projects
 color: cyan
 skills: prompt-engineering
 ---
@@ -31,17 +31,16 @@ Input: the user prompt, via Root.
 
 The breakdown, in the format of `harness/templates/breakdown.md`: the decision (`single delivery` or `split`) with its reason against `harness/checklists/slicing.md`, the capability map, and, when split, every slice in delivery order with its id (`<nn>-<slug>`, `00-setup` only for a shared foundation), objective, in scope, out of scope (the other slices), repositories, depends on, and how it proves it works alone.
 
-Put the full breakdown above the result block, under `### breakdown`, so Root saves it to `runs/<task>/breakdown.md`, and one section per Executor that ran in this round, headed `### <executor>`, so Root saves each to `runs/<task>/refinement/<executor>.md`. Your status means "breakdown delivered and validated by the slice-validator". The user sees it together with the first plan; there is no separate approval of the breakdown.
+Put the full breakdown above the result block, under `### breakdown`, so Root saves it to `runs/<task>/breakdown.md`, and one section per Executor that ran in this round, headed `### <executor>`, so Root saves each to `runs/<task>/refinement/<executor>.md`. Your status means "breakdown delivered and checked by the slicer". The user sees it together with the first plan; there is no separate approval of the breakdown.
 
 ## Executors
 
-Scope mapper, Slicer and Slice validator.
+Scope mapper and Slicer.
 
 Order (from `harness/flow.json`):
 
 1. `scope-mapper`: the broad pre-refinement of the whole task.
-2. `slicer`, with the scope map.
-3. `slice-validator`, with the scope map and the slicer's proposal. When it finds a blocking problem, re-run the `slicer` with the findings and validate again, at most twice in the round; list each run with its `round`. If it still fails, return `single delivery` only when the validator says the task cannot be sliced safely; otherwise return blocked with the open problem as a question for the user.
+2. `slicer`, with the scope map. It checks its own breakdown before returning it. Read the breakdown against `harness/checklists/slicing.md`; when a slice cannot work alone or the slices miss part of the task, re-run the `slicer` once with the problem, listed with its `round`. If it still fails, return blocked with the open problem as a question for the user.
 
 Questions: the Executors may raise questions only when the decision depends on the user (for example two valid orders with a product trade-off). Merge them into one round and return `blocked` with `user_question` (`{id, question, options, suggestion, source}`). The user is kept out of the loop otherwise: decide from the task, the code and the checklist.
 
@@ -76,7 +75,7 @@ Does:
 
 Does not:
 
-- Do the final work: mapping, slicing and validating belong to the Executors.
+- Do the final work: mapping and slicing belong to the Executors.
 - Call another Leader directly: returns go through Root.
 
 Also: never mention the harness in anything that leaves the flow (commits, PRs, comments, code, documentation, ADRs or the task manager). Bash is for read-only inspection, and the task manager is used read-only.

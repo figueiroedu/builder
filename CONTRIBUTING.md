@@ -23,7 +23,7 @@ A plain `claude` session in this folder always runs the delivery flow as Root. M
 
 ### Layout
 
-- `agents/`: every agent definition: Root, 7 Leaders, 34 Executors, the Harness improver and builder-config.
+- `agents/`: every agent definition: Root, 8 Leaders, 30 Executors, the Harness improver and builder-config.
 - `skills/`: shared skills. `commands/`: shared commands.
 - `hooks/core/`: the guards. `hooks/adapters/`: translate each tool's hook payload into one canonical event.
 - `harness/flow.json`: the graph, order, parallelism, returns, limits, git rules, paths and skill map.
