@@ -343,6 +343,21 @@ test('leader result: a stop while its executors run waits without spending an at
   assert.equal(readState(ctx).stages['plan-analyzer'].verdict, 'approved');
 });
 
+test('leader result: the wait command ends when the running executors end', () => {
+  const ctx = fixture();
+  const start = (agent, id) => hook(ctx, 'log-events', { hook_event_name: 'SubagentStart', agent_type: agent, agent_id: id });
+  const end = (agent, id) => hook(ctx, 'log-events', { hook_event_name: 'SubagentStop', agent_type: agent, agent_id: id });
+  start('plan-analyzer', 'a1');
+  start('context-validator', 'v1');
+  const res = hook(ctx, 'enforce-leader-result', stop('plan-analyzer', 'waiting'));
+  const [, script, args] = res.json.reason.match(/node "([^"]+)" ([^`]+)`/);
+  end('context-validator', 'v1');
+  const wait = spawnSync('node', [script, ...args.split(' ')], { env: ctx.env, encoding: 'utf8', timeout: 10000 });
+  assert.equal(wait.status, 0);
+  assert.match(wait.stdout, /Every Executor ended/);
+  assert.equal(spawnSync('node', [script, TASK, 'nobody', 'a1'], { env: ctx.env }).status, 2);
+});
+
 test('leader result: each invalid shape is blocked', () => {
   const cases = {
     'no block': 'I am done.',
@@ -740,6 +755,35 @@ test('resume: an invalid runs/.active is reported', () => {
 test('stop: awaiting_user releases the root', () => {
   const ctx = fixture({ state: { awaiting_user: true } });
   assert.equal(hook(ctx, 'guard-root-stop', { hook_event_name: 'Stop' }).json, null);
+});
+
+test('stop: root ends its turn while a leader it dispatched is still running', () => {
+  const ctx = fixture({ state: { stages: approved(...PLAN) } });
+  const leader = (name) => hook(ctx, 'log-events', { hook_event_name: name, agent_type: 'engineer', agent_id: 'a1' });
+  const rootStop = () => hook(ctx, 'guard-root-stop', { hook_event_name: 'Stop' });
+  leader('SubagentStart');
+  assert.equal(rootStop().json, null);
+  hook(ctx, 'log-events', { hook_event_name: 'SubagentStart', agent_type: 'coder', agent_id: 'c1' });
+  assert.ok(blocked(hook(ctx, 'enforce-leader-result', stop('engineer', 'waiting'))));
+  leader('SubagentStop');
+  assert.equal(rootStop().json, null);
+  leader('SubagentStop');
+  assert.ok(blocked(rootStop()));
+});
+
+test('stop: a delivered leader or one from an earlier session does not count as running', () => {
+  const ctx = fixture({ state: { stages: approved('task-splitter', 'feature-refiner') } });
+  const start = (id) => hook(ctx, 'log-events', { hook_event_name: 'SubagentStart', agent_type: 'plan-analyzer', agent_id: id });
+  const rootStop = () => hook(ctx, 'guard-root-stop', { hook_event_name: 'Stop' });
+  start('a1');
+  hook(ctx, 'enforce-leader-result', stop('plan-analyzer', resultText('plan-analyzer')));
+  start('a1');
+  assert.ok(blocked(rootStop()));
+  start('a2');
+  hook(ctx, 'resume-context', { hook_event_name: 'SessionStart', source: 'compact' });
+  assert.equal(rootStop().json, null);
+  hook(ctx, 'resume-context', { hook_event_name: 'SessionStart', source: 'resume' });
+  assert.ok(blocked(rootStop()));
 });
 
 test('stop: finished run needs the report on disk and the improver call', () => {

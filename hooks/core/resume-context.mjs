@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { activeLine, activeTask, addContext, loadFlow, loadState, parentState, run, runDir, sliceStates, verdictOf } from './lib.mjs';
+import { activeLine, activeTask, addContext, appendEvent, loadFlow, loadState, parentState, run, runDir, sliceStates, verdictOf } from './lib.mjs';
 
 const STALE_MS = 24 * 60 * 60 * 1000;
 
@@ -19,6 +19,7 @@ run((input) => {
     if (line) addContext('SessionStart', `runs/.active contains "${line.slice(0, 80)}", which is not a valid task ID (letters, digits, dot, underscore, hyphen), so every flow gate is off. Rewrite runs/.active with the normalized task ID that names the runs/<ID>/ directory.`);
     return;
   }
+  if (input.source !== 'compact') appendEvent(task, { event: 'session_start', source: input.source ?? null });
   const flow = loadFlow();
   const state = loadState(task);
   const lines = [
