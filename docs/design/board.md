@@ -310,7 +310,7 @@ Audit the security of what changed: access control, application vulnerabilities,
 
 **Deliverable:**
 
-A verdict with security findings, each with severity, evidence and how to reproduce. Critical and high reject; medium and low become notes in the PR description, unless an ADR says otherwise.
+A verdict with security findings, each with severity, evidence and how to reproduce. Critical and high reject; medium and low become notes in the PR description, unless an ADR says otherwise. A reproduced breach of a criterion, an outcome table row or an ADR's Must rule rejects at any severity.
 
 **Executors:**
 

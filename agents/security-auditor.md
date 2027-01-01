@@ -26,7 +26,7 @@ Audit the security of what changed: access control, application vulnerabilities,
 
 ## Deliverable
 
-A verdict with security findings, each with severity, evidence and how to reproduce. Critical and high reject; medium and low become an observation in the PR description, unless an ADR says otherwise.
+A verdict with security findings, each with severity, evidence and how to reproduce. Critical and high reject; medium and low become an observation in the PR description, unless an ADR says otherwise. A finding that shows, by a reproduction, that the delivery breaks an acceptance criterion, a row of the plan's outcome table or a Must or Must not rule of an ADR also rejects, whatever its severity: the finding quotes the rule. Left as an observation, the Tester finds it one stage later.
 
 ## Executors
 
@@ -45,7 +45,7 @@ Before dispatching, list what changed in each repository's worktree (`git status
 ## May not
 
 - Fix code.
-- Approve with a critical or high finding open.
+- Approve with a critical or high finding open, or with a reproduced breach of a criterion or an ADR rule.
 - Turn off or bypass the security checks of the CI.
 
 ## Returns
