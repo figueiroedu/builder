@@ -68,11 +68,14 @@ function recordDispatch(flow, state, child) {
   const index = flow.pipeline.indexOf(child);
   if (index >= 0) {
     state.stage = child;
-    stageOf(state, child).rounds += 1;
+    const stage = stageOf(state, child);
+    if (!stage.unanswered || flow.leaders[child].per_repo) stage.rounds += 1;
+    stage.unanswered = true;
     for (const downstream of flow.pipeline.slice(index + 1)) {
       const entry = state.stages[downstream];
       if (entry) {
         entry.verdict = null;
+        entry.unanswered = false;
         delete entry.by_repo;
       }
     }

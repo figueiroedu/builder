@@ -60,6 +60,8 @@ You are asked only when the flow cannot decide for you:
 
 - the Task splitter's or the Feature refiner's questions, all in one round, with options and a suggestion;
 - the plan, to approve or refuse. For a split task you approve once: the first slice's plan, shown with the whole breakdown. Later slices go ahead on their own when the Plan Analyzer approves them with no open points, inside the slice's scope;
+- something only you can provide for the tests (a credential, a test account): the plan approval lists it with the place where it goes, and Root asks again before the testing stage only if it is missing;
+- a gate's question about a case the plan does not settle. A fix you choose that moves no acceptance criterion and departs from no ADR goes straight to the Engineer as a scope amendment;
 - a manual login (and 2FA) in the browser window the Test executor left open, when the testing manual has no test credentials;
 - a real secret found in the change (you must revoke it);
 - a new comment on the task that changes what was agreed;
@@ -133,7 +135,7 @@ Run `node scripts/sync.mjs` after cloning, and after changing `agents/`, when yo
 
 The hooks enforce the flow during a run:
 - the graph: who may call whom, and stage gates;
-- the git rules: no rebase, no force push, no merge, no ready-for-review, no staging `specs/`, no commit of a copy of an evidence file, no attribution or harness mention in messages, no push to the target branch;
+- the git rules: no rebase, no force push, no merge, no ready-for-review, no staging `specs/`, no commit of a copy of an evidence file, no staging and committing in one command where the staged files must be checked, no attribution or harness mention in messages, no push to the target branch;
 - path limits per agent;
 - edit-tools only for the writing Executors (`shell_writes` in `harness/flow.json`): their in-place edits, redirections, `tee` and scripts that write files are refused unless the target is a temporary file outside any repository;
 - the Leader result block;

@@ -277,6 +277,42 @@ test('leader result: valid blocks record the verdict, approval clears the counts
   assert.deepEqual(entry.finding_rounds, {});
 });
 
+test('leader result: a leader dispatched again before it answered changes no verdict', () => {
+  const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer') } });
+  const dispatch = (id) => {
+    assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
+    hook(ctx, 'log-events', { hook_event_name: 'SubagentStart', agent_type: 'reviewer', agent_id: id });
+  };
+  dispatch('r1');
+  dispatch('r2');
+  assert.equal(readState(ctx).stages.reviewer.rounds, 1);
+  hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer', { status: 'blocked', reason: 'open case' }), 'r2'));
+  assert.equal(hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer'), 'r1')).json, null);
+  assert.equal(readState(ctx).stages.reviewer.verdict, 'blocked');
+  const results = path.join(ctx.builder, 'runs', TASK, 'results');
+  assert.match(fs.readFileSync(path.join(results, 'reviewer-round-1.md'), 'utf8'), /"blocked"/);
+  assert.match(fs.readFileSync(path.join(results, 'reviewer-superseded-r1.md'), 'utf8'), /"approved"/);
+  dispatch('r3');
+  assert.equal(readState(ctx).stages.reviewer.rounds, 2);
+});
+
+test('leader result: a gate whose earlier stage was dispatched again is superseded, a parallel engineer is not', () => {
+  const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer'), repos: { 'repo-front': {}, 'repo-back': {} } } });
+  const start = (leader, id) => hook(ctx, 'log-events', { hook_event_name: 'SubagentStart', agent_type: leader, agent_id: id });
+  const dispatch = (leader, id) => {
+    hook(ctx, 'enforce-graph', agentCall('root', leader));
+    start(leader, id);
+  };
+  writeState(ctx, { stages: { ...approved(...PLAN), engineer: { verdict: 'approved', rounds: 1, rejections: 0, by_repo: { 'repo-front': 'approved', 'repo-back': 'approved' } } } });
+  dispatch('reviewer', 'r1');
+  dispatch('engineer', 'e1');
+  dispatch('engineer', 'e2');
+  hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer'), 'r1'));
+  assert.equal(readState(ctx).stages.reviewer.verdict, null);
+  hook(ctx, 'enforce-leader-result', stop('engineer', resultText('engineer', { repo: 'repo-front' }), 'e1'));
+  assert.equal(readState(ctx).stages.engineer.by_repo['repo-front'], 'approved');
+});
+
 test('leader result: repeated stops of one finished leader record its result once', () => {
   const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer') } });
   const rejection = rejectedBy('reviewer', ['F1']);
@@ -612,6 +648,32 @@ test('git: a commit that carries a copy of an evidence file is refused on any br
   fs.copyFileSync(path.join(repo, 'specs', 'PROJ-1', 'evidence', 'state-1.png'), path.join(repo, 'docs', 'shot.png'));
   spawnSync('git', ['-C', repo, 'add', 'docs/shot.png']);
   assert.ok(check());
+});
+
+test('git: a command that stages and commits is refused where the staged files must be checked', () => {
+  const ctx = fixture({ active: false });
+  const repo = path.join(ctx.org, 'repo-web');
+  spawnSync('git', ['init', '-q', repo]);
+  const check = (command) => denied(hook(ctx, 'enforce-git', bash(ctx, 'committer', command, repo)));
+  assert.ok(!check('git add docs && git commit -m "docs: add a shot"'));
+  fs.mkdirSync(path.join(repo, 'specs', 'PROJ-1', 'evidence'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'specs', 'PROJ-1', 'evidence', 'state-1.png'), 'png');
+  assert.ok(check('git add docs && git commit -m "docs: add a shot"'));
+  assert.ok(check('git apply --cached part.patch; git commit -F message'));
+  assert.ok(check('git commit -am "docs: add a shot"'));
+  assert.ok(!check('git commit -m "docs: add a page" && git add docs'));
+  assert.ok(!check('git commit --amend -m "docs: add a page"'));
+});
+
+test('git: variables assigned in the command are resolved', () => {
+  const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer', 'reviewer', 'security-auditor', 'tester') } });
+  const check = (command) => denied(hook(ctx, 'enforce-git', bash(ctx, 'committer', command, ctx.builder)));
+  assert.ok(!check(`W=${ctx.front}\ncd "$W"\ngit commit -m "feat: add endpoint"`));
+  assert.ok(!check(`O=${ctx.org}; W=$O/repo-front; git -C "\${W}" commit -m "feat: add endpoint"`));
+  assert.ok(check(`W=${ctx.builder}; cd "$W"; git commit -m "feat: add endpoint"`));
+  const message = path.join(ctx.org, 'message');
+  fs.writeFileSync(message, 'feat: add endpoint\n\nCo-authored-by: someone');
+  assert.ok(check(`M=${ctx.org}; cd ${ctx.front} && git commit -F "$M/message"`));
 });
 
 test('git: no active run allows ordinary commits and pushes', () => {

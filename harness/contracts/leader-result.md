@@ -45,6 +45,7 @@ Every Leader ends its final message with exactly one fenced `builder-result` blo
 
 ## Enforcement
 
+- A Leader dispatched again before it answered, or whose earlier stage was dispatched again, is superseded: its message is saved as `results/<leader>-superseded-<agent id>.md` and changes no verdict. The repeated dispatch keeps the round number.
 - The hook blocks the end of a Leader when the block is missing, the status is invalid, the reason or evidence is missing, or an Executor is not listed as `ran` or `skipped` with a reason.
 - The hook refuses a gate's rejection without `findings`.
 - After 3 blocks, the result is converted to `blocked` and returned to Root, where it is recorded as a deviation.

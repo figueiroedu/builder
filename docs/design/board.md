@@ -257,7 +257,7 @@ Test writer, Coder, Coder simplifier and Documenter, in this order; the Test wri
 - Change approved acceptance criteria or scenarios
 - Delete or loosen tests to make them pass
 - Make changes outside the plan's scope
-- Add a dependency that is not in the plan
+- Add a dependency that is in neither the plan nor a scope amendment
 - Commit or open a PR
 
 **Returns:**
@@ -310,7 +310,7 @@ Audit the security of what changed: access control, application vulnerabilities,
 
 **Deliverable:**
 
-A verdict with security findings, each with severity, evidence and how to reproduce. Critical and high reject; medium and low become notes in the PR description, unless an ADR says otherwise.
+A verdict with security findings, each with severity, evidence and how to reproduce. Critical and high reject; medium and low become notes in the PR description, unless an ADR says otherwise. A reproduced breach of a criterion, an outcome table row or an ADR's Must rule rejects at any severity.
 
 **Executors:**
 
@@ -606,6 +606,7 @@ The code map (Code explorer) and the rules (Pattern reader).
 - Decide the boundaries in each repository involved: areas, contracts with their exact shape, data model and the rules that apply; never classes, methods or files to create, except a contract
 - Justify each decision with the corresponding ADR or pattern
 - When a decision needs a public fact that the task or a user answer points to, read that public page and give the value with its URL and date, or say it could not be read
+- For two outcome table rows that end differently, state what the code sees that tells them apart and where it was checked; when nothing does, ask the user
 - Write a draft ADR only for a rule the project will keep for later tasks; a decision that matters only to this task goes in the technical outline with its reason
 - When no ADR covers such a rule, write a draft of a new ADR and mark it as a question for the user; if approved, the ADR goes in the same PR as the task
 - A draft ADR holds only the rules the task needs; it never adds a rule requiring shipped tests of tooling, configuration or the delivery
@@ -837,7 +838,7 @@ The main plan, the repository's spec (scenarios with ID, level, entry point and 
 - Write the e2e tests outside the TDD cycle: they can be written at the start, but must be ready by the end of the stage, to guarantee the delivery and protect against future regressions
 - Do not put the scenario ID (e.g. SC-03) in the test name or in the code; if tracing is needed, at most a comment, following the repository's comment pattern. The test × scenario link stays in the deliverable
 - Write the `TDD only` scenarios and confirm they fail like the others; after the Coder makes them pass, delete them and keep their red and green output in the deliverable. Never ship a test that names what the task removes
-- Before delivering, check every test written or changed against each Must and Must not of the repository's testing ADRs, one rule at a time, and list the result per rule; a scenario's setup steps are never asserted when the rules allow one action per test
+- Before delivering, check every test written or changed against each Must and Must not of the repository's testing ADRs and of the ADRs on code form, one rule at a time, and list the result per rule; a scenario's setup steps are never asserted when the rules allow one action per test
 - Do not write production code, only tests and test data
 - On returns from the Tester, first write the test that reproduces the problem
 - Fix the test when the Coder points out that it does not match the spec's scenario
@@ -867,7 +868,8 @@ The main plan, the repository's spec, the failing tests, the technical outline a
 - Never change a test to make it pass: if the test does not match the scenario, return it to the Test writer (via the Engineer); if the scenario itself is wrong, the Engineer returns blocked to Root and the work goes back to planning
 - Never add production code that only tests call
 - Run build, tests and lint (commands from the ADRs) until everything passes
-- Use only the dependencies planned in the plan
+- Use only the dependencies planned in the plan or in a scope amendment
+- Before delivering, check the code against each Must and Must not of the ADRs that apply, one rule at a time, and list the result per rule
 - On returns (Reviewer, Security Auditor, Tester or Task finisher), fix only what was pointed out
 
 **Deliverable:**
@@ -1276,6 +1278,7 @@ The plan (acceptance criteria), the worktrees and the project's testing manual.
 - Only console errors, warnings and failed requests the change introduced fail a criterion; pre-existing ones and failures the plan expects are observations
 - Return a complete report per criterion for the Task validator
 - Use only credentials and test data from the manual, never production ones
+- Remove the disposable copies, copied environment files and throwaway scripts of the stage, unless an open criterion needs them in the next round
 
 **Deliverable:**
 

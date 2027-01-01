@@ -31,6 +31,7 @@ The plan (acceptance criteria), the worktrees, the baseline worktrees at the tar
 - Test accessibility with the application running: keyboard, focus and screen reader on the changed screens
 - Record evidence of each criterion in `specs/<task>/evidence/` in the main checkout of the repository that owns it (written with Bash): screenshots, request and response of the calls, with secrets masked
 - Use only credentials and test data from the manual, never production ones
+- Before delivering, remove what you created outside the evidence folder (disposable copies, environment files copied with them, throwaway scripts, containers, databases), and what an earlier round left for this one. Keep something only when a criterion is still open and the next round needs it, and give its path and what it is for
 
 ## Deliverable
 

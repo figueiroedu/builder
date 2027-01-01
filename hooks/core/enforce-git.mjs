@@ -96,6 +96,16 @@ function parse(command, depth = 0) {
   return out;
 }
 
+function expandVariables(text, vars) {
+  return text.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (whole, name) => vars[name] ?? whole);
+}
+
+function assignedVariables(command) {
+  const vars = { TMPDIR: os.tmpdir(), HOME: os.homedir() };
+  for (const match of command.matchAll(/(?:^|[\s;&|(])([A-Za-z_]\w*)=(['"]?)([^\s;&|'"]+)\2/g)) vars[match[1]] = expandVariables(match[3], vars);
+  return vars;
+}
+
 function gitInfo(words) {
   if (path.basename(words[0]) !== 'git') return null;
   let dir = null;
@@ -266,6 +276,17 @@ function stagedEvidence(dir) {
     return null;
   }
   return null;
+}
+
+function stagesFiles(info) {
+  if (['add', 'stage'].includes(info.sub)) return true;
+  if (info.sub === 'apply') return info.args.some((arg) => ['--cached', '--index'].includes(arg));
+  return info.sub === 'commit' && info.args.some((arg) => arg === '--all' || /^-[A-Za-z]*a/.test(arg));
+}
+
+function stagingNeedsCheck(dir) {
+  const identity = fs.existsSync(dir) ? repoIdentity(dir) : null;
+  return classifyPath(dir).kind !== 'other' || Boolean(identity && evidenceFiles(identity.root).length);
 }
 
 function pushesProtected(info, extra = []) {
@@ -486,10 +507,9 @@ function readScript(flow, cwd, file) {
 function shellWriteProblem(flow, command, cwd, depth = 0) {
   if (depth > 3) return null;
   const stripped = stripHeredocs(command);
-  const vars = { TMPDIR: os.tmpdir() };
-  for (const match of stripped.matchAll(/(?:^|[\s;&|(])([A-Za-z_]\w*)=(['"]?)([^\s;&|'"]+)\2/g)) vars[match[1]] = match[3];
+  const vars = assignedVariables(stripped);
   for (const raw of redirectTargets(stripped)) {
-    const target = raw.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (whole, name) => vars[name] ?? whole);
+    const target = expandVariables(raw, vars);
     if (target.includes('$')) continue;
     if (!isTemporary(flow, cwd, target)) return `a redirection writes ${target}`;
   }
@@ -547,8 +567,11 @@ function analyze(input, flow) {
   const state = task && !maintenance ? loadState(task) : null;
   let cwd = input.cwd || process.cwd();
   const writes = [];
+  const staged = new Set();
+  const vars = assignedVariables(stripHeredocs(command));
 
-  for (const words of parse(command)) {
+  for (const raw of parse(command)) {
+    const words = raw.map((word) => expandVariables(word, vars));
     if (words[0] === 'cd' && words[1]) {
       cwd = path.resolve(cwd, words[1]);
       continue;
@@ -569,6 +592,10 @@ function analyze(input, flow) {
       }
       const branchHit = findMention(flow, target, createdBranches(git), true);
       if (branchHit) return branchHit;
+      if (stagesFiles(git)) staged.add(target);
+      if (git.sub === 'commit' && staged.has(target) && stagingNeedsCheck(target)) {
+        return 'stage and commit in separate commands: what a command stages can only be checked before the next one runs';
+      }
       if (git.sub === 'commit') {
         const evidence = stagedEvidence(target);
         if (evidence) return `evidence files are never committed to any branch (${evidence} is a copy of a file under specs/<task>/evidence/); attach them to the pull request through the browser with the pr-evidence skill`;
