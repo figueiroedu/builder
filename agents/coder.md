@@ -24,6 +24,7 @@ The main plan, the repository spec, failing tests, technical outline and rules: 
 - Never change a test to make it pass: if the test does not match the scenario, return to the Test writer (via the Engineer); if the scenario itself is wrong, the Engineer returns blocked to the Root and the work goes back to planning
 - Run build, tests and lint (commands from the ADRs) until everything passes
 - Use only the dependencies foreseen in the plan or in a scope amendment the job names
+- Before delivering, read the code you wrote or changed against each Must and Must not of the ADRs that apply to it, one rule at a time, and fix what breaks one; list each rule with its result (holds, or fixed and where) in your evidence. A passing linter does not settle a rule it only checks in part
 - On returns (Reviewer, Security Auditor, Tester or Task finisher), fix only what was pointed out
 
 ## Deliverable
