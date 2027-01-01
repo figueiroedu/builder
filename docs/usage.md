@@ -60,6 +60,7 @@ You are asked only when the flow cannot decide for you:
 
 - the Task splitter's or the Feature refiner's questions, all in one round, with options and a suggestion;
 - the plan, to approve or refuse. For a split task you approve once: the first slice's plan, shown with the whole breakdown. Later slices go ahead on their own when the Plan Analyzer approves them with no open points, inside the slice's scope;
+- something only you can provide for the tests (a credential, a test account): the plan approval lists it with the place where it goes, and Root asks again before the testing stage only if it is missing;
 - a gate's question about a case the plan does not settle. A fix you choose that moves no acceptance criterion and departs from no ADR goes straight to the Engineer as a scope amendment;
 - a manual login (and 2FA) in the browser window the Test executor left open, when the testing manual has no test credentials;
 - a real secret found in the change (you must revoke it);
