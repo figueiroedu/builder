@@ -1278,6 +1278,7 @@ The plan (acceptance criteria), the worktrees and the project's testing manual.
 - Only console errors, warnings and failed requests the change introduced fail a criterion; pre-existing ones and failures the plan expects are observations
 - Return a complete report per criterion for the Task validator
 - Use only credentials and test data from the manual, never production ones
+- Remove the disposable copies, copied environment files and throwaway scripts of the stage, unless an open criterion needs them in the next round
 
 **Deliverable:**
 

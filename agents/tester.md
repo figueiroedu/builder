@@ -41,6 +41,8 @@ On a round after your own rejection, the job carries your previous report and th
 
 When the job is a `resume` after a manual login, dispatch only the Test executor with what was already tested; list the Test runner as skipped with the reason "already ran in this round" and run the Task validator with both results. Every Executor must be listed in your result as `ran` or `skipped` with a reason.
 
+Name in each Test executor job what an earlier round left for it. Do not approve while a copy, a script or a copied environment file of this stage remains, including any throwaway script the plan says to remove: send the Test executor to remove it.
+
 ## May
 
 - Run the full suite and the e2e.
