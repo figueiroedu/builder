@@ -650,6 +650,17 @@ test('git: a commit that carries a copy of an evidence file is refused on any br
   assert.ok(check());
 });
 
+test('git: variables assigned in the command are resolved', () => {
+  const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer', 'reviewer', 'security-auditor', 'tester') } });
+  const check = (command) => denied(hook(ctx, 'enforce-git', bash(ctx, 'committer', command, ctx.builder)));
+  assert.ok(!check(`W=${ctx.front}\ncd "$W"\ngit commit -m "feat: add endpoint"`));
+  assert.ok(!check(`O=${ctx.org}; W=$O/repo-front; git -C "\${W}" commit -m "feat: add endpoint"`));
+  assert.ok(check(`W=${ctx.builder}; cd "$W"; git commit -m "feat: add endpoint"`));
+  const message = path.join(ctx.org, 'message');
+  fs.writeFileSync(message, 'feat: add endpoint\n\nCo-authored-by: someone');
+  assert.ok(check(`M=${ctx.org}; cd ${ctx.front} && git commit -F "$M/message"`));
+});
+
 test('git: no active run allows ordinary commits and pushes', () => {
   const ctx = fixture({ active: false });
   assert.ok(!denied(hook(ctx, 'enforce-git', bash(ctx, 'root', 'git commit -m "docs: tidy"'))));

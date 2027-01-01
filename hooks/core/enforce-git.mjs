@@ -96,6 +96,16 @@ function parse(command, depth = 0) {
   return out;
 }
 
+function expandVariables(text, vars) {
+  return text.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (whole, name) => vars[name] ?? whole);
+}
+
+function assignedVariables(command) {
+  const vars = { TMPDIR: os.tmpdir(), HOME: os.homedir() };
+  for (const match of command.matchAll(/(?:^|[\s;&|(])([A-Za-z_]\w*)=(['"]?)([^\s;&|'"]+)\2/g)) vars[match[1]] = expandVariables(match[3], vars);
+  return vars;
+}
+
 function gitInfo(words) {
   if (path.basename(words[0]) !== 'git') return null;
   let dir = null;
@@ -486,10 +496,9 @@ function readScript(flow, cwd, file) {
 function shellWriteProblem(flow, command, cwd, depth = 0) {
   if (depth > 3) return null;
   const stripped = stripHeredocs(command);
-  const vars = { TMPDIR: os.tmpdir() };
-  for (const match of stripped.matchAll(/(?:^|[\s;&|(])([A-Za-z_]\w*)=(['"]?)([^\s;&|'"]+)\2/g)) vars[match[1]] = match[3];
+  const vars = assignedVariables(stripped);
   for (const raw of redirectTargets(stripped)) {
-    const target = raw.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (whole, name) => vars[name] ?? whole);
+    const target = expandVariables(raw, vars);
     if (target.includes('$')) continue;
     if (!isTemporary(flow, cwd, target)) return `a redirection writes ${target}`;
   }
@@ -547,8 +556,10 @@ function analyze(input, flow) {
   const state = task && !maintenance ? loadState(task) : null;
   let cwd = input.cwd || process.cwd();
   const writes = [];
+  const vars = assignedVariables(stripHeredocs(command));
 
-  for (const words of parse(command)) {
+  for (const raw of parse(command)) {
+    const words = raw.map((word) => expandVariables(word, vars));
     if (words[0] === 'cd' && words[1]) {
       cwd = path.resolve(cwd, words[1]);
       continue;
