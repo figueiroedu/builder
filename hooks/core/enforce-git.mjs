@@ -278,6 +278,17 @@ function stagedEvidence(dir) {
   return null;
 }
 
+function stagesFiles(info) {
+  if (['add', 'stage'].includes(info.sub)) return true;
+  if (info.sub === 'apply') return info.args.some((arg) => ['--cached', '--index'].includes(arg));
+  return info.sub === 'commit' && info.args.some((arg) => arg === '--all' || /^-[A-Za-z]*a/.test(arg));
+}
+
+function stagingNeedsCheck(dir) {
+  const identity = fs.existsSync(dir) ? repoIdentity(dir) : null;
+  return classifyPath(dir).kind !== 'other' || Boolean(identity && evidenceFiles(identity.root).length);
+}
+
 function pushesProtected(info, extra = []) {
   const blocked = new Set([...PROTECTED_BRANCHES, ...extra]);
   return info.args.some((arg) => {
@@ -556,6 +567,7 @@ function analyze(input, flow) {
   const state = task && !maintenance ? loadState(task) : null;
   let cwd = input.cwd || process.cwd();
   const writes = [];
+  const staged = new Set();
   const vars = assignedVariables(stripHeredocs(command));
 
   for (const raw of parse(command)) {
@@ -580,6 +592,10 @@ function analyze(input, flow) {
       }
       const branchHit = findMention(flow, target, createdBranches(git), true);
       if (branchHit) return branchHit;
+      if (stagesFiles(git)) staged.add(target);
+      if (git.sub === 'commit' && staged.has(target) && stagingNeedsCheck(target)) {
+        return 'stage and commit in separate commands: what a command stages can only be checked before the next one runs';
+      }
       if (git.sub === 'commit') {
         const evidence = stagedEvidence(target);
         if (evidence) return `evidence files are never committed to any branch (${evidence} is a copy of a file under specs/<task>/evidence/); attach them to the pull request through the browser with the pr-evidence skill`;

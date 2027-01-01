@@ -133,7 +133,7 @@ Run `node scripts/sync.mjs` after cloning, and after changing `agents/`, when yo
 
 The hooks enforce the flow during a run:
 - the graph: who may call whom, and stage gates;
-- the git rules: no rebase, no force push, no merge, no ready-for-review, no staging `specs/`, no commit of a copy of an evidence file, no attribution or harness mention in messages, no push to the target branch;
+- the git rules: no rebase, no force push, no merge, no ready-for-review, no staging `specs/`, no commit of a copy of an evidence file, no staging and committing in one command where the staged files must be checked, no attribution or harness mention in messages, no push to the target branch;
 - path limits per agent;
 - edit-tools only for the writing Executors (`shell_writes` in `harness/flow.json`): their in-place edits, redirections, `tee` and scripts that write files are refused unless the target is a temporary file outside any repository;
 - the Leader result block;
