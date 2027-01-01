@@ -277,6 +277,42 @@ test('leader result: valid blocks record the verdict, approval clears the counts
   assert.deepEqual(entry.finding_rounds, {});
 });
 
+test('leader result: a leader dispatched again before it answered changes no verdict', () => {
+  const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer') } });
+  const dispatch = (id) => {
+    assert.ok(!denied(hook(ctx, 'enforce-graph', agentCall('root', 'reviewer'))));
+    hook(ctx, 'log-events', { hook_event_name: 'SubagentStart', agent_type: 'reviewer', agent_id: id });
+  };
+  dispatch('r1');
+  dispatch('r2');
+  assert.equal(readState(ctx).stages.reviewer.rounds, 1);
+  hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer', { status: 'blocked', reason: 'open case' }), 'r2'));
+  assert.equal(hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer'), 'r1')).json, null);
+  assert.equal(readState(ctx).stages.reviewer.verdict, 'blocked');
+  const results = path.join(ctx.builder, 'runs', TASK, 'results');
+  assert.match(fs.readFileSync(path.join(results, 'reviewer-round-1.md'), 'utf8'), /"blocked"/);
+  assert.match(fs.readFileSync(path.join(results, 'reviewer-superseded-r1.md'), 'utf8'), /"approved"/);
+  dispatch('r3');
+  assert.equal(readState(ctx).stages.reviewer.rounds, 2);
+});
+
+test('leader result: a gate whose earlier stage was dispatched again is superseded, a parallel engineer is not', () => {
+  const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer'), repos: { 'repo-front': {}, 'repo-back': {} } } });
+  const start = (leader, id) => hook(ctx, 'log-events', { hook_event_name: 'SubagentStart', agent_type: leader, agent_id: id });
+  const dispatch = (leader, id) => {
+    hook(ctx, 'enforce-graph', agentCall('root', leader));
+    start(leader, id);
+  };
+  writeState(ctx, { stages: { ...approved(...PLAN), engineer: { verdict: 'approved', rounds: 1, rejections: 0, by_repo: { 'repo-front': 'approved', 'repo-back': 'approved' } } } });
+  dispatch('reviewer', 'r1');
+  dispatch('engineer', 'e1');
+  dispatch('engineer', 'e2');
+  hook(ctx, 'enforce-leader-result', stop('reviewer', resultText('reviewer'), 'r1'));
+  assert.equal(readState(ctx).stages.reviewer.verdict, null);
+  hook(ctx, 'enforce-leader-result', stop('engineer', resultText('engineer', { repo: 'repo-front' }), 'e1'));
+  assert.equal(readState(ctx).stages.engineer.by_repo['repo-front'], 'approved');
+});
+
 test('leader result: repeated stops of one finished leader record its result once', () => {
   const ctx = fixture({ state: { plan_approved: true, stages: approved(...PLAN, 'engineer') } });
   const rejection = rejectedBy('reviewer', ['F1']);

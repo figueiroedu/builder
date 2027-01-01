@@ -1,4 +1,5 @@
 import { activeTask, appendEvent, blockStop, extractResult, isMaintenance, leaderResultText, loadFlow, loadState, resultRecorded, run, runningChildren, saveResult, saveState, stageOf } from './lib.mjs';
+import { isSuperseded } from './superseded.mjs';
 
 const STATUSES = ['approved', 'rejected', 'blocked'];
 
@@ -85,6 +86,7 @@ function record(flow, state, leader, result) {
   const config = flow.leaders[leader];
   entry.verdict = result.status;
   entry.last_reason = result.reason || null;
+  entry.unanswered = false;
   if (config.per_repo && result.repo) {
     entry.by_repo = { ...(entry.by_repo || {}), [result.repo]: result.status };
   }
@@ -114,6 +116,11 @@ run((input) => {
   const task = activeTask();
   if (!task) return;
   if (resultRecorded(task, input.agent_id)) return;
+  if (isSuperseded(task, flow, leader, input.agent_id)) {
+    const saved = saveResult(task, `${leader}-superseded-${input.agent_id}`, leaderResultText(input));
+    appendEvent(task, { event: 'leader_result_superseded', agent: leader, agent_id: input.agent_id, saved });
+    return;
+  }
   const running = runningChildren(task, flow.leaders[leader].executors, input.agent_id);
   if (running.length) {
     appendEvent(task, { event: 'leader_waiting', agent: leader, running });
@@ -149,6 +156,7 @@ run((input) => {
   const entry = stageOf(state, leader);
   entry.verdict = 'blocked';
   entry.last_reason = reason;
+  entry.unanswered = false;
   state.leader_blocks[leader] = 0;
   state.deviations.push({ at: new Date().toISOString(), stage: leader, type: 'leader_result_converted_to_blocked', detail: reason });
   saveState(task, state);
