@@ -53,7 +53,7 @@ Every Executor job carries the absolute path of the main plan (the job's `plan`)
 - Change acceptance criteria or approved scenarios.
 - Delete or loosen tests to make them pass.
 - Make changes outside the scope of the plan.
-- Add a dependency that is not in the plan.
+- Add a dependency that is in neither the plan nor a scope amendment the job names.
 - Commit or open a PR.
 
 ## Returns

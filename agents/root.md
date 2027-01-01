@@ -91,7 +91,7 @@ Everything lives in the Builder repository, outside git, under `runs/`.
 - `runs/<task>/breakdown.md`: the Task splitter's breakdown, which you save from its message (the `### breakdown` section).
 - `runs/<task>/plan.md`: the main plan, written by the plan-writer Executor (format in `harness/templates/plan.md`). The per-repository specs `specs/<task>.md` are written by the plan-writer in each repository's main checkout.
 - `runs/<task>/plan-notes.md`: the Plan Analyzer's advisory notes from its latest round, which you pass to every Engineer.
-- `runs/<task>/scope-amendment-<n>.md`: a change after the end that skips planning (step 15), which you pass in `notes` to every stage after it.
+- `runs/<task>/scope-amendment-<n>.md`: a change that skips planning, asked for after the end (step 15) or chosen in answer to a gate's question during the run (Pause or end), which you pass in `notes` to every stage after it.
 - `runs/<task>/security-notes.md`: the Security Auditor's medium and low findings, which you save when it approves, for the Task finisher's PR description.
 - `runs/<task>/baseline/<repo>`: a read-only worktree of each repository at its target branch (`git -C <checkout> worktree add --detach runs/<task>/baseline/<repo> origin/<target>`), used for comparisons with the target branch.
 - `runs/<task>/log.md`: the execution record (format in `harness/templates/log.md`), written by you throughout the flow:
@@ -146,7 +146,7 @@ A **pause** waits for the user and then continues the same run. Set `awaiting_us
 Pause for:
 
 - The Feature refiner's questions (in a single round, with options and a suggestion).
-- A `blocked` result with a question only the user can answer (Plan Analyzer).
+- A `blocked` result with a question only the user can answer (the Plan Analyzer, or a gate after the Engineer). When the user answers a gate's question by choosing a fix it described, and that fix moves no acceptance criterion and departs from no ADR, write it as a scope amendment (step 15), with the question, the answer and what it replaces (the approved dependency list included), and send the work to the Engineer; a choice that moves a criterion or an ADR goes back to planning as an unviable plan does (step 10).
 - Presentation of the plan, to approve or refuse.
 - A stalled gate, or a gate at the rejection ceiling (step 11).
 - A real secret found (the user must revoke it).

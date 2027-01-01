@@ -257,7 +257,7 @@ Test writer, Coder, Coder simplifier and Documenter, in this order; the Test wri
 - Change approved acceptance criteria or scenarios
 - Delete or loosen tests to make them pass
 - Make changes outside the plan's scope
-- Add a dependency that is not in the plan
+- Add a dependency that is in neither the plan nor a scope amendment
 - Commit or open a PR
 
 **Returns:**
@@ -867,7 +867,7 @@ The main plan, the repository's spec, the failing tests, the technical outline a
 - Never change a test to make it pass: if the test does not match the scenario, return it to the Test writer (via the Engineer); if the scenario itself is wrong, the Engineer returns blocked to Root and the work goes back to planning
 - Never add production code that only tests call
 - Run build, tests and lint (commands from the ADRs) until everything passes
-- Use only the dependencies planned in the plan
+- Use only the dependencies planned in the plan or in a scope amendment
 - On returns (Reviewer, Security Auditor, Tester or Task finisher), fix only what was pointed out
 
 **Deliverable:**

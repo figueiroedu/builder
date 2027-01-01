@@ -23,7 +23,7 @@ The main plan, the repository spec, failing tests, technical outline and rules: 
 - Keep inside the technical outline: the contracts, the data model, the ADRs and, where the ADRs are silent, the pattern of the latest PRs. The internal structure (classes, methods, files) is yours. When the outline itself proves wrong (a contract or the data model cannot work), the Engineer returns blocked
 - Never change a test to make it pass: if the test does not match the scenario, return to the Test writer (via the Engineer); if the scenario itself is wrong, the Engineer returns blocked to the Root and the work goes back to planning
 - Run build, tests and lint (commands from the ADRs) until everything passes
-- Use only the dependencies foreseen in the plan
+- Use only the dependencies foreseen in the plan or in a scope amendment the job names
 - On returns (Reviewer, Security Auditor, Tester or Task finisher), fix only what was pointed out
 
 ## Deliverable
